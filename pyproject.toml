@@ -1,0 +1,16 @@
+[project]
+name = "deephedge"
+version = "0.1.0"
+description = "DSC 6013 final project: Deep Hedging replication and a real-data test on Bitcoin options"
+requires-python = ">=3.10"
+dependencies = [
+  "torch>=2.4", "numpy>=1.26", "scipy>=1.11", "pandas>=2.0", "polars>=1.0", "pyarrow>=15",
+  "matplotlib>=3.8", "pyyaml>=6", "tqdm>=4.66", "requests>=2.31",
+]
+[project.optional-dependencies]
+dev = ["pytest>=8", "QuantLib>=1.33"]
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools.packages.find]
+include = ["deephedge*"]
