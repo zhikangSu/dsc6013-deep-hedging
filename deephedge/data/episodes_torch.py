@@ -1,0 +1,59 @@
+"""Load long-format episode parquet files into padded tensors for training and evaluation."""
+from __future__ import annotations
+
+import glob
+import os
+
+import numpy as np
+import pandas as pd
+import torch
+
+FEATURES = ["moneyness", "ttm", "iv", "bs_delta", "is_call"]
+
+
+def load_episode_frames(episode_dir: str, start: str | None = None, end: str | None = None) -> pd.DataFrame:
+    """Concatenate daily episode parquet files whose day is in [start, end] (inclusive, 'YYYY-MM-DD')."""
+    files = sorted(glob.glob(os.path.join(episode_dir, "*.parquet")))
+    frames = []
+    for f in files:
+        day = os.path.basename(f).replace(".parquet", "")
+        if start and day < start:
+            continue
+        if end and day > end:
+            continue
+        df = pd.read_parquet(f)
+        if "day" not in df.columns:
+            df["day"] = day
+        frames.append(df)
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True)
+
+
+def frames_to_tensors(df: pd.DataFrame, max_steps: int = 24, device="cpu", dtype=torch.float32):
+    """Returns dict with padded tensors: feat [N, T, F], S [N, T], V [N, T], mask [N, T], day_idx [N], ids."""
+    if df.empty:
+        raise ValueError("no episodes")
+    df = df.sort_values(["episode_id", "step"])
+    df["is_call"] = (df["type"].astype(str).str.lower().str.startswith("c")).astype(float)
+    if "iv" in df.columns:
+        df["iv"] = df["iv"].clip(upper=3.0)
+    groups = df.groupby("episode_id", sort=False)
+    ids = list(groups.groups.keys())
+    N = len(ids)
+    feat = np.zeros((N, max_steps, len(FEATURES)), dtype=np.float32)
+    S = np.zeros((N, max_steps), dtype=np.float32)
+    V = np.zeros((N, max_steps), dtype=np.float32)
+    mask = np.zeros((N, max_steps), dtype=bool)
+    days = []
+    for i, (eid, g) in enumerate(groups):
+        n = min(len(g), max_steps)
+        feat[i, :n] = g[FEATURES].to_numpy(dtype=np.float32)[:n]
+        S[i, :n] = g["underlying_price"].to_numpy(dtype=np.float32)[:n]
+        V[i, :n] = g["option_value_usd"].to_numpy(dtype=np.float32)[:n]
+        mask[i, :n] = True
+        days.append(str(g["day"].iloc[0]))
+    day_codes, day_idx = np.unique(np.array(days), return_inverse=True)
+    t = lambda a: torch.as_tensor(a, device=device)
+    return {"feat": t(feat).to(dtype), "S": t(S).to(dtype), "V": t(V).to(dtype), "mask": t(mask),
+            "day_idx": t(day_idx.astype(np.int64)), "days": list(day_codes), "ids": ids}
