@@ -16,6 +16,7 @@ def main():
     ap.add_argument("--out", default="jobs_replication.txt")
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--diag-seeds", type=int, default=3)
+    ap.add_argument("--ntb-only", action="store_true", help="only the NTB training jobs for the I2 benchmark")
     args = ap.parse_args()
     jobs = []
     seeds = range(args.seeds)
@@ -45,6 +46,13 @@ def main():
                 jobs.append(f"{PY} --config {H} --seed {s} --set world.instruments=[stock] --set loss.alpha=0.95 "
                             f"--set cost_eps={c} --set model.use_prev={prev} --set test.baselines=[heston_model,bs_delta] "
                             f"--out results/W4_I1_diagnosis/cost_{c}/prev_{prev}/seed{s}")
+    if args.ntb_only:
+        jobs = []
+        for s in range(args.diag_seeds):
+            for c in ("0", "0.0005", "0.001", "0.002", "0.005", "0.01"):
+                jobs.append(f"{PY} --config {H} --seed {s} --set world.instruments=[stock] --set loss.alpha=0.95 "
+                            f"--set cost_eps={c} --set model.type=ntb --set test.baselines=[] "
+                            f"--out results/W4_I1_ntb/cost_{c}/seed{s}")
     with open(args.out, "w") as f:
         f.write("\n".join(jobs) + "\n")
     print(f"wrote {len(jobs)} jobs to {args.out}")

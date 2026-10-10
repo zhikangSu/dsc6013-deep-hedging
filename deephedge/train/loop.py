@@ -8,10 +8,13 @@ import torch
 from torch import nn
 
 from deephedge.sim.heston import HestonParams, simulate_heston, simulate_gbm
+from deephedge.sim.bates import BatesParams, simulate_bates
 from deephedge.instruments.variance_swap import variance_swap_path
 from deephedge.instruments.payoffs import call_payoff, put_payoff, call_spread_payoff
 from deephedge.hedgers.deep import DeepHedger, pnl_from_deltas
+from deephedge.hedgers.ntb import NTBHedger
 from deephedge.hedgers.classical import heston_model_hedge, bs_delta_hedge
+from deephedge.pricing.bs import bs_delta
 from deephedge.risk.measures import cvar_oce, entropic, quadratic
 from deephedge.eval.metrics import summarize_pnl, risk_value
 
@@ -32,6 +35,12 @@ class World:
         if self.model == "heston":
             self.p = HestonParams(**cfg.get("heston", {}))
             self.n_features = 2
+        elif self.model == "bates":
+            self.pb = BatesParams(**cfg.get("bates", {}))
+            self.p = self.pb.heston
+            self.n_features = 2
+            if "varswap" in self.instruments:
+                raise ValueError("variance swap pricing is only implemented for the pure heston world")
         elif self.model == "gbm":
             self.sigma = float(cfg.get("sigma", 0.2))
             self.s0 = float(cfg.get("s0", 100.0))
@@ -55,6 +64,9 @@ class World:
         if self.model == "heston":
             paths = simulate_heston(self.p, n, self.n_steps, self.dt, device, dtype, self.int_rule)
             feats = torch.stack([torch.log(paths["S"][:, :-1]), paths["V"][:, :-1]], dim=-1)
+        elif self.model == "bates":
+            paths = simulate_bates(self.pb, n, self.n_steps, self.dt, device, dtype)
+            feats = torch.stack([torch.log(paths["S"][:, :-1]), paths["V"][:, :-1]], dim=-1)
         else:
             paths = simulate_gbm(self.s0, self.sigma, n, self.n_steps, self.dt, device, dtype)
             feats = torch.log(paths["S"][:, :-1]).unsqueeze(-1)
@@ -65,12 +77,22 @@ class World:
         Z = self.payoff(paths["S"][:, -1])
         return paths, feats, prices, Z
 
+    @torch.no_grad()
+    def ref_delta(self, paths: dict) -> torch.Tensor:
+        """Black-Scholes delta with the instantaneous vol, [N, n_steps]; the NTB reference."""
+        S, V = paths["S"][:, :-1], paths["V"][:, :-1]
+        N, n = S.shape
+        k = torch.arange(n, device=S.device, dtype=torch.float64).unsqueeze(0).expand(N, -1)
+        tau = (n - k) * self.dt
+        sig = V.double().clamp_min(1e-8).sqrt()
+        return bs_delta(S.double(), self.K, sig, tau).to(S.dtype)
+
     def baseline_deltas(self, name: str, paths: dict) -> torch.Tensor:
         if name == "heston_model":
             deltas, _ = heston_model_hedge(paths, self.p, self.dt, self.K, d=self.d)
             return deltas
         if name == "bs_delta":
-            sigma = None if self.model == "heston" else self.sigma
+            sigma = None if self.model in ("heston", "bates") else self.sigma
             return bs_delta_hedge(paths, self.dt, self.K, sigma=sigma, d=self.d)
         if name == "no_hedge":
             return torch.zeros(paths["S"].shape[0], self.n_steps, self.d, device=paths["S"].device, dtype=paths["S"].dtype)
@@ -96,9 +118,17 @@ class Objective:
         raise ValueError(self.type)
 
 
-def build_model(cfg: dict, world: World, device) -> DeepHedger:
+def build_model(cfg: dict, world: World, device):
     m = cfg.get("model", {})
+    if m.get("type", "deep") == "ntb":
+        return NTBHedger(world.n_steps, world.d, world.n_features, hidden=m.get("hidden")).to(device)
     return DeepHedger(world.n_steps, world.d, world.n_features, hidden=m.get("hidden"), use_prev=bool(m.get("use_prev", True))).to(device)
+
+
+def policy_deltas(model, world: World, paths, feats, prices):
+    if isinstance(model, NTBHedger):
+        return model(feats, prices, delta_ref=world.ref_delta(paths))
+    return model(feats, prices)
 
 
 def train(cfg: dict, device, seed: int, log=print):
@@ -119,14 +149,14 @@ def train(cfg: dict, device, seed: int, log=print):
     sched = torch.optim.lr_scheduler.ExponentialLR(opt, gamma)
 
     torch.manual_seed(seed + 10_000)
-    _, vf, vp, vz = world.sample(n_val, device)
+    vpaths, vf, vp, vz = world.sample(n_val, device)
     torch.manual_seed(seed + 1)
     history = []
     t0 = time.time()
     model.train()
     for it in range(1, n_iter + 1):
-        _, feats, prices, Z = world.sample(batch, device)
-        deltas = model(feats, prices)
+        paths, feats, prices, Z = world.sample(batch, device)
+        deltas = policy_deltas(model, world, paths, feats, prices)
         pnl, _, _, _ = pnl_from_deltas(deltas, prices, Z, cost_eps)
         loss = objective(pnl)
         opt.zero_grad(set_to_none=True)
@@ -137,7 +167,7 @@ def train(cfg: dict, device, seed: int, log=print):
         if it % eval_every == 0 or it == n_iter:
             model.eval()
             with torch.no_grad():
-                vd = model(vf, vp)
+                vd = policy_deltas(model, world, vpaths, vf, vp)
                 vpnl, vcost, _, _ = pnl_from_deltas(vd, vp, vz, cost_eps)
                 val_risk = risk_value(vpnl, cfg["loss"])
             model.train()
@@ -153,11 +183,7 @@ def train(cfg: dict, device, seed: int, log=print):
 @torch.no_grad()
 def evaluate(model, world: World, cfg: dict, device, seed: int, n_test: int, baselines=(), chunk: int = 50000,
              keep_paths: int = 0):
-    """Evaluate the deep hedge and rule-based baselines on the same fresh test paths.
-
-    Returns dict(name -> metrics) plus raw P&L tensors (cpu) for plotting, and a small sample of
-    paths/deltas for figures.
-    """
+    """Evaluate the policy and rule-based baselines on the same fresh test paths."""
     torch.manual_seed(seed + 20_000)
     cost_eps = float(cfg.get("cost_eps", 0.0))
     names = ["deep"] + list(baselines)
@@ -170,7 +196,7 @@ def evaluate(model, world: World, cfg: dict, device, seed: int, n_test: int, bas
     while done < n_test:
         n = min(chunk, n_test - done)
         paths, feats, prices, Z = world.sample(n, device)
-        deltas = {"deep": model(feats, prices)}
+        deltas = {"deep": policy_deltas(model, world, paths, feats, prices)}
         for b in baselines:
             deltas[b] = world.baseline_deltas(b, paths)
         for name, dl in deltas.items():

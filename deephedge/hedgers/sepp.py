@@ -39,7 +39,8 @@ Known discrepancies with the printed paper (documented, not "fixed" silently)
 * eq. (3.14): the cubic that follows from the stationarity condition (3.13) has
   ``R = -(8/27 (c/u)^3 + cf/(2up))`` (Press et al. formulas).  The paper prints ``1/3``
   instead of ``8/27``; the printed coefficient is what reproduces the paper's ``N* = 239``
-  (case I) and ``129`` (case II), whereas the exact maximiser of (3.12) is 241 and 129/130.
+  (case I) and ``129`` (case II), whereas the exact maximiser of (3.12) is 241 and 130
+  (continuous roots 240.98 and 129.53; S(N) is flat there, so S(N*) agrees to 4 digits).
   :func:`optimal_N` returns the exact integer maximiser; :func:`optimal_N_cubic` exposes
   both coefficients.
 * Table 2's derived rows (``C(N*)``, ``u - C(N*)``, ``sqrt(V(N*))``, ``S(N*)``) were evidently
@@ -47,9 +48,15 @@ Known discrepancies with the printed paper (documented, not "fixed" silently)
   unrounded ``f = 0.00044%`` one obtains ``sqrt(V(N*)) = 0.3832%`` and ``S = 0.88``, which is
   what Table 3's "Optimal" row shows (``Vol = 3.18``).
 * eq. (4.8) is written without a jump compensator, and the analytic ``Gamma_jd`` of
-  eqs. (7.10)-(7.11) is derived for that (non-martingale) dynamics.  The simulator defaults
-  to the compensated (martingale) dynamics as requested by the project; both the analytic
-  and the Monte-Carlo functions take ``compensate_jumps`` so consistent pairs can be formed.
+  eqs. (7.10)-(7.11) is derived for that (non-martingale) dynamics; the paper's own Monte-Carlo
+  columns are reproduced by the same uncompensated dynamics (e.g. Table 9, N = 1920: paper MC
+  cost 34.31 vs 34.07 uncompensated / 35.51 compensated here, with 50,000 paths).  The
+  simulator nevertheless defaults to the compensated (martingale) dynamics as requested by the
+  project; both the analytic and the Monte-Carlo functions take ``compensate_jumps`` so that
+  consistent pairs can be formed (``scripts/sepp_tables.py`` reports both).
+* The paper's MC "Costs" column excludes the deterministic initial hedge cost
+  ``k/2 S(t0)|Delta(t0)|`` (0.22 / 1.70 in notional units), which is booked in ``u`` instead;
+  :class:`MCResult` follows that split (``mean_cost`` vs ``initial_cost``).
 """
 from __future__ import annotations
 
