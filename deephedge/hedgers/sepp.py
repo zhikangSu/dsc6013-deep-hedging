@@ -519,12 +519,16 @@ class MCResult:
     compensate_jumps: bool
     notional: float
     T: float
-    mean_pnl: float  #: E[P], eq. (5.1) (net of all transaction costs)
+    mean_pnl: float  #: E[P], eq. (5.1) (net of *all* transaction costs, initial hedge included)
     std_pnl: float  #: sample standard deviation of P (ddof = 1)
-    mean_cost: float  #: E[sum of the k/2 S |dDelta| terms of (5.1), incl. the initial hedge]
+    #: E[sum_{n=1..N} (k/2) S(t_n) |Delta_n - Delta_{n-1}|]: re-hedging costs incl. the final unwind,
+    #: the Monte-Carlo analogue of C(N) = c sqrt(N), eq. (3.10).  Like the paper's MC "Costs"
+    #: column it EXCLUDES the deterministic initial hedge cost, which the paper books in u.
+    mean_cost: float
+    initial_cost: float  #: (k/2) S(t0) |Delta(t0)|, the -dPi_0 term of (5.1) (deterministic)
     skew_pnl: float
-    mean_pnl_approx: float  #: E of the approximate P&L (2.3) minus the approximate costs (2.5)
-    mean_cost_approx: float  #: E of the approximate costs (2.5)
+    mean_pnl_approx: float  #: E of the approximate P&L (2.3) minus the approximate costs (2.5) and dPi_0
+    mean_cost_approx: float  #: E of the approximate re-hedging costs (2.5)
     mean_S_T: float  #: E[S(T)] / S0 - martingale diagnostic
     pnl: np.ndarray | None = field(default=None, repr=False)
 
@@ -537,12 +541,18 @@ class MCResult:
     def stderr_pnl(self) -> float:
         return self.std_pnl / math.sqrt(self.n_paths)
 
+    @property
+    def mean_cost_total(self) -> float:
+        """All transaction costs paid along the path: initial hedge + re-hedging + final unwind."""
+        return self.mean_cost + self.initial_cost
+
     def scaled(self) -> dict:
         """Table convention of Section 5.1: P&L, Vol, Costs multiplied by the trade notional."""
         n = self.notional
         return {"N": self.N, "pnl": self.mean_pnl * n, "vol": self.std_pnl * n,
-                "cost": self.mean_cost * n, "sharpe": self.sharpe, "stderr": self.stderr_pnl * n,
-                "pnl_approx": self.mean_pnl_approx * n, "cost_approx": self.mean_cost_approx * n}
+                "cost": self.mean_cost * n, "cost_total": self.mean_cost_total * n, "sharpe": self.sharpe,
+                "stderr": self.stderr_pnl * n, "pnl_approx": self.mean_pnl_approx * n,
+                "cost_approx": self.mean_cost_approx * n}
 
 
 def _simulate_log_returns(case: SeppCase, model: Model, n_paths: int, N: int, rng: np.random.Generator,
@@ -608,9 +618,9 @@ def simulate_time_based(case: SeppCase, N: int, n_paths: int = 2000, model: Mode
         S_n = S[:, 1:]
         trade_cost = 0.5 * k * S_n * np.abs(d_delta)
         d_pi = np.diff(Pi, axis=1) - S_n * d_delta - trade_cost
-        cost0 = 0.5 * k * S[:, 0] * np.abs(delta[:, 0])
+        cost0 = 0.5 * k * S[:, 0] * np.abs(delta[:, 0])  # -dPi_0 of (5.1), deterministic
         pnl_chunks.append(-cost0 + d_pi.sum(axis=1))
-        cost_chunks.append(cost0 + trade_cost.sum(axis=1))
+        cost_chunks.append(trade_cost.sum(axis=1))  # re-hedging costs only (paper's MC "Costs" column)
         s_t_sum += float(S[:, N].sum())
         if approx:
             ret = S_n / S[:, :-1] - 1.0
@@ -618,7 +628,7 @@ def simulate_time_based(case: SeppCase, N: int, n_paths: int = 2000, model: Mode
             approx_cost = k * (S_n / S[:, :-1]) * np.abs(ret) * gam  # (2.5)
             approx_pnl = (si**2 * dt - ret**2) * gam  # (2.3)
             approx_pnl_chunks.append(approx_pnl.sum(axis=1) - approx_cost.sum(axis=1) - cost0)
-            approx_cost_chunks.append(approx_cost.sum(axis=1) + cost0)
+            approx_cost_chunks.append(approx_cost.sum(axis=1))
         done += b
     pnl = np.concatenate(pnl_chunks)
     cost = np.concatenate(cost_chunks)
@@ -627,7 +637,7 @@ def simulate_time_based(case: SeppCase, N: int, n_paths: int = 2000, model: Mode
     return MCResult(
         case=case.name, model=model, N=N, n_paths=n_paths, compensate_jumps=compensate_jumps,
         notional=case.notional, T=T, mean_pnl=mean, std_pnl=std, mean_cost=float(cost.mean()),
-        skew_pnl=skew,
+        initial_cost=case.initial_hedge_cost, skew_pnl=skew,
         mean_pnl_approx=float(np.concatenate(approx_pnl_chunks).mean()) if approx else math.nan,
         mean_cost_approx=float(np.concatenate(approx_cost_chunks).mean()) if approx else math.nan,
         mean_S_T=s_t_sum / n_paths / case.S0, pnl=pnl if keep_pnl else None,
@@ -670,8 +680,9 @@ def time_based_table(case: SeppCase, model: Model, Ns: Sequence[int] | None = No
             res = simulate_time_based(case, int(N), n_paths=n_paths, model=model, seed=seed + i, **(mc_kwargs or {}))
             s = res.scaled()
             row.update({"mc_pnl": s["pnl"], "mc_vol": s["vol"], "mc_cost": s["cost"], "mc_sharpe": s["sharpe"],
-                        "mc_stderr": s["stderr"], "mc_skew": res.skew_pnl, "mc_pnl_approx": s["pnl_approx"],
-                        "mc_cost_approx": s["cost_approx"], "mc_mean_S_T": res.mean_S_T})
+                        "mc_stderr": s["stderr"], "mc_cost_total": s["cost_total"], "mc_skew": res.skew_pnl,
+                        "mc_pnl_approx": s["pnl_approx"], "mc_cost_approx": s["cost_approx"],
+                        "mc_mean_S_T": res.mean_S_T})
         rows.append(row)
     return rows
 

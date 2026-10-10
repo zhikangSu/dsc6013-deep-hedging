@@ -43,6 +43,8 @@ def main():
                 return
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
             full = f"{cmd} --device cuda:0"
+            if full.startswith("python "):
+                full = sys.executable + full[len("python"):]
             t0 = time.time()
             r = subprocess.run(full, shell=True, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             dt = time.time() - t0

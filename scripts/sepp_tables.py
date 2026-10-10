@@ -137,7 +137,7 @@ def print_time_based(title: str, df: pd.DataFrame, n_paths: int) -> None:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--paths", type=int, default=20000, help="Monte-Carlo paths per frequency (paper: 2000)")
+    ap.add_argument("--paths", type=int, default=50000, help="Monte-Carlo paths per frequency (paper: 2000)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "W4_sepp")
     ap.add_argument("--quick", action="store_true", help="use 2000 paths (the paper's setting)")

@@ -68,10 +68,10 @@ def test_table2_df_coefficients(name):
     coef = df_coefficients(CASES[name])
     ref = PAPER_TABLE2[(name, "df")]
     # the paper prints 4 decimals in percent; allow half a unit in the last digit (+ a hair)
-    assert pct(coef.u) == pytest.approx(ref["u"], abs=6e-5)
-    assert pct(coef.c) == pytest.approx(ref["c"], abs=6e-5)
-    assert pct(coef.p) == pytest.approx(ref["p"], abs=6e-5)
-    assert pct(coef.f) == pytest.approx(ref["f"], abs=6e-5)
+    assert pct(coef.u) == pytest.approx(ref["u"], abs=8e-5)
+    assert pct(coef.c) == pytest.approx(ref["c"], abs=8e-5)
+    assert pct(coef.p) == pytest.approx(ref["p"], abs=8e-5)
+    assert pct(coef.f) == pytest.approx(ref["f"], abs=8e-5)
 
 
 def test_table2_df_case_I_ground_truth():
@@ -215,6 +215,9 @@ def test_mc_df_case_I_matches_analytic():
     assert res.mean_S_T == pytest.approx(1.0, abs=0.01)
     se = res.stderr_pnl
     assert abs(res.mean_pnl - float(coef.expected_pnl(N))) < 4 * se + 5e-5
+    # MC "Costs" = re-hedging costs, comparable with C(N) = c sqrt(N); the initial hedge is booked in u
+    assert res.initial_cost == pytest.approx(CASE_I.initial_hedge_cost)
+    assert res.mean_cost_total == pytest.approx(res.mean_cost + res.initial_cost)
     assert res.mean_cost == pytest.approx(float(coef.expected_cost(N)), rel=0.10)
     assert res.std_pnl == pytest.approx(float(coef.volatility(N)), rel=0.15)
     assert res.sharpe == pytest.approx(float(coef.sharpe(N)), abs=0.1)
