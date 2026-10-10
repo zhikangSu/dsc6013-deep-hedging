@@ -44,10 +44,11 @@
 
 最终配方：batch 4096，R1/R3/R4 训练 8000 步、其余 6000 步，学习率前 60% 恒定 0.005 再指数衰减到 3e-4，每个 batch 现生成新路径，训练后重校准批归一化，测试集 20 万条路径，每个配置 5 个种子（诊断实验 3 个）。
 
-## W4 · 经典基准与 Sepp（进行中）
+## W4 · 经典基准与 Sepp（Sepp 部分已完成，模拟基准待队列结束）
 
-- Sepp 解析基准由子任务实现中（`deephedge/hedgers/sepp.py`），目标是对上表 2 的 DF 列。
-- 经典对冲规则已实现：`deephedge/hedgers/classical.py`（Heston 模型 delta、BS delta、Leland、Whalley–Wilmott 区间、时间频率对冲）；不交易区间网络 `deephedge/hedgers/ntb.py`。
+- Sepp 2013 解析基准 `deephedge/hedgers/sepp.py`（24 个单元测试通过，`results/W4_sepp/` 有表 2、3、5、7、9 的对照 CSV）。表 2 的 DF 列与论文完全一致：u 0.5692%、c 0.0151%、p 0.2461%、f 0.0004%；最优频率 241 对论文 239，Sharpe 0.88 对 0.89，差异来自论文式 (3.14) 的一处印刷错误（三次方程系数应为 8/27 而非 1/3，用论文印的系数恰好得到 239）。JD 列的 u 比论文低约 0.001 个百分点，其余一致。蒙特卡洛列与论文在标准误内一致，并复现了论文自己承认的高频时解析方差高估的现象。
+- 经典对冲规则 `deephedge/hedgers/classical.py`（Heston 模型 delta、BS delta、Leland、Whalley–Wilmott 区间、时间频率对冲）；不交易区间网络 `deephedge/hedgers/ntb.py`（每步网络只输出区间上下半宽，持仓在区间内不动）。
+- 模拟基准 `scripts/benchmark_sim.py`：所有规则型策略的自由参数在独立验证集上按 CVaR 0.95 调参，再与 I1 训练出的网络、不交易区间网络在同一批测试路径上比较。等 fuwuqi 队列跑完后运行。
 
 ## W5 · Bitcoin 数据管线（部分完成，受数据源限流约束）
 
