@@ -1,0 +1,72 @@
+title: "Deep Hedging Revisited"
+subtitle: "Replication of Buehler, Gonon, Teichmann & Wood (2019) and a real-data test on Bitcoin options"
+authors: ["DSC 6013 · Topics in Financial Engineering and Technology · Group [N]", "[names]"]
+slides:
+  - title: "Why hedging an option is hard"
+    bullets:
+      - "A bank that sells an option must offset its risk by trading the underlying"
+      - "Black–Scholes: hold delta, rebalance continuously, cost-free — not available in practice"
+      - "Discrete rebalancing leaves a hedging error; every trade pays a proportional cost"
+      - "Classical answer: Whalley–Wilmott no-trade band, half-width ∝ (cost × Γ² / risk aversion)^1/3"
+      - "Open question: can a neural network learn when NOT to trade?"
+    image: results/W2_W3_replication/fig2_4_hist_nocost.png
+    notes: "State the problem in plain words; the picture on the right previews the hedging-error distribution we will replicate."
+  - title: "Deep hedging in one picture"
+    bullets:
+      - "Simulate paths of the Heston market (stock + variance swap, 30 daily steps)"
+      - "One small network per step: inputs (log S, V, previous position) → new position"
+      - "Terminal P&L = −payoff + trading gains − proportional costs"
+      - "Objective: a convex risk measure (expected shortfall / entropic) of the P&L, trained end to end"
+      - "The previous-position input is what lets the policy hold still when trading costs money"
+    notes: "Emphasise the semi-recurrent structure; it is the thread of the whole talk."
+  - title: "Replication I — without costs the network rediscovers the model hedge"
+    bullets:
+      - "ATM call price under the paper's Heston parameters: 1.69 (ours 1.69)"
+      - "Expected-shortfall(0.5) price: paper 1.94, model hedge 1.95, deep hedge [R1_DEEP] (5 seeds)"
+      - "Hedging-error histograms of the deep and model hedges coincide (paper Fig. 2/4)"
+      - "Every component checked against a closed form before training"
+    image: results/W2_W3_replication/fig2_4_hist_nocost.png
+    notes: "Mention the verification table: CIR moments, martingale variance swap, characteristic-function pricer."
+  - title: "Replication II — risk aversion, costs, and the 2/3 law"
+    bullets:
+      - "Expected shortfall 0.99 vs 0.5: smaller tail loss, larger mean loss (paper Fig. 6/7); price [R3_PRICE] vs paper 3.49"
+      - "With 1% proportional cost the previous-position input is necessary: price [R4_PREV] vs [R4_NOPREV] (paper 5.51 vs 6.74)"
+      - "Price increment vs cost level: log-log slope [R5_SLOPE] (paper ≈ 0.67–0.71, Whalley–Wilmott asymptotics)"
+      - "Two lessons the paper does not mention: quote the variance swap ×1000, recalibrate batch-norm after training"
+    image: results/W2_W3_replication/fig10_11_slope_heston.png
+    notes: "The two implementation lessons are worth 20 seconds: they explain why a naive replication converges to the wrong price."
+  - title: "The puzzle: deep hedging loses on real Bitcoin options (Kumar 2026)"
+    bullets:
+      - "Five years of Deribit BTC options, hourly hedging, 5 bp cost, 11,546 test episodes"
+      - "All three deep hedgers lose to Black–Scholes delta and to the Whalley–Wilmott band"
+      - "They trade 20.4 times per ≤24-step episode: almost every hour"
+      - "Their networks see moneyness, maturity, IV, delta, call/put — but NOT the current position"
+    table:
+      - ["Strategy", "Mean P&L", "CVaR95", "Trades"]
+      - ["BS delta", "−38.8", "−885", "20.4"]
+      - ["Whalley–Wilmott", "−30.2", "−864", "2.5"]
+      - ["Best deep hedger", "−47.2", "−966", "20.4"]
+    notes: "Kumar's own future-work list asks for gating/threshold architectures and simulation pretraining — exactly what we test."
+  - title: "Diagnosis in simulation: no position input ⇒ trade every step"
+    bullets:
+      - "Same Heston world, stock-only hedging, expected shortfall 0.95, cost grid"
+      - "Without the position input the network rebalances at every step regardless of cost"
+      - "With it, trading falls as cost rises and tail risk improves: [I1_SUMMARY]"
+      - "Fair benchmark vs tuned Whalley–Wilmott, Leland, Sepp's optimal frequency: [I2_SUMMARY]"
+    image: results/W2_W3_replication/i1_trades_vs_cost.png
+    notes: "This slide is the mechanism; keep it concrete with the trades-vs-cost figure."
+  - title: "Real Bitcoin data: pipeline and results"
+    bullets:
+      - "Free Tardis first-of-month Deribit snapshots → hourly quotes → Kumar-style episodes (≈200 per day)"
+      - "Same P&L for every strategy; WW risk aversion tuned on validation; cluster bootstrap over days"
+      - "[BTC_SUMMARY]"
+      - "Caveat: one snapshot day per month; the data source has a daily download quota"
+    image: results/W6_btc_prelim/figures/btc_test.png
+    notes: "Be explicit about which months are in the test window and the width of the confidence intervals."
+  - title: "What we learned"
+    bullets:
+      - "The core results of Deep Hedging replicate, including the 2/3 power law"
+      - "A network that cannot see its own position cannot learn not to trade; this explains Kumar's negative result"
+      - "On real data the gains of any policy over hourly delta hedging are small relative to day-level uncertainty"
+      - "Limitations: single-day snapshots, preprint baseline, units of the risk-aversion parameter"
+    notes: "Three takeaways, then stop; leave time for questions."
