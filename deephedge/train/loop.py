@@ -1,0 +1,192 @@
+"""Training and evaluation of deep hedging policies on simulated worlds."""
+from __future__ import annotations
+
+import math
+import time
+
+import torch
+from torch import nn
+
+from deephedge.sim.heston import HestonParams, simulate_heston, simulate_gbm
+from deephedge.instruments.variance_swap import variance_swap_path
+from deephedge.instruments.payoffs import call_payoff, put_payoff, call_spread_payoff
+from deephedge.hedgers.deep import DeepHedger, pnl_from_deltas
+from deephedge.hedgers.classical import heston_model_hedge, bs_delta_hedge
+from deephedge.risk.measures import cvar_oce, entropic, quadratic
+from deephedge.eval.metrics import summarize_pnl, risk_value
+
+
+class World:
+    """A simulated market: paths, hedging-instrument prices, policy features and the liability Z."""
+
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.model = cfg.get("model", "heston")
+        self.n_steps = int(cfg.get("n_steps", 30))
+        self.dt = float(cfg.get("dt", 1.0 / 365.0))
+        self.K = float(cfg.get("K", 100.0))
+        self.payoff_name = cfg.get("payoff", "call")
+        self.instruments = list(cfg.get("instruments", ["stock", "varswap"]))
+        self.d = len(self.instruments)
+        self.int_rule = cfg.get("int_rule", "left")
+        if self.model == "heston":
+            self.p = HestonParams(**cfg.get("heston", {}))
+            self.n_features = 2
+        elif self.model == "gbm":
+            self.sigma = float(cfg.get("sigma", 0.2))
+            self.s0 = float(cfg.get("s0", 100.0))
+            self.n_features = 1
+            if "varswap" in self.instruments:
+                raise ValueError("variance swap needs the heston world")
+        else:
+            raise ValueError(self.model)
+
+    def payoff(self, S_T: torch.Tensor) -> torch.Tensor:
+        if self.payoff_name == "call":
+            return call_payoff(S_T, self.K)
+        if self.payoff_name == "put":
+            return put_payoff(S_T, self.K)
+        if self.payoff_name == "call_spread":
+            return call_spread_payoff(S_T, self.K, float(self.cfg.get("K2", self.K + 1.0)))
+        raise ValueError(self.payoff_name)
+
+    @torch.no_grad()
+    def sample(self, n: int, device, dtype=torch.float32):
+        if self.model == "heston":
+            paths = simulate_heston(self.p, n, self.n_steps, self.dt, device, dtype, self.int_rule)
+            feats = torch.stack([torch.log(paths["S"][:, :-1]), paths["V"][:, :-1]], dim=-1)
+        else:
+            paths = simulate_gbm(self.s0, self.sigma, n, self.n_steps, self.dt, device, dtype)
+            feats = torch.log(paths["S"][:, :-1]).unsqueeze(-1)
+        prices = [paths["S"]]
+        if "varswap" in self.instruments:
+            prices.append(variance_swap_path(paths, self.p, self.dt, discrete=True))
+        prices = torch.stack(prices, dim=-1)
+        Z = self.payoff(paths["S"][:, -1])
+        return paths, feats, prices, Z
+
+    def baseline_deltas(self, name: str, paths: dict) -> torch.Tensor:
+        if name == "heston_model":
+            deltas, _ = heston_model_hedge(paths, self.p, self.dt, self.K, d=self.d)
+            return deltas
+        if name == "bs_delta":
+            sigma = None if self.model == "heston" else self.sigma
+            return bs_delta_hedge(paths, self.dt, self.K, sigma=sigma, d=self.d)
+        if name == "no_hedge":
+            return torch.zeros(paths["S"].shape[0], self.n_steps, self.d, device=paths["S"].device, dtype=paths["S"].dtype)
+        raise ValueError(name)
+
+
+class Objective:
+    def __init__(self, loss_cfg: dict, device):
+        self.cfg = loss_cfg
+        self.type = loss_cfg["type"]
+        self.params = []
+        if self.type == "cvar":
+            self.w = nn.Parameter(torch.zeros((), device=device))
+            self.params = [self.w]
+
+    def __call__(self, pnl: torch.Tensor) -> torch.Tensor:
+        if self.type == "cvar":
+            return cvar_oce(pnl, float(self.cfg["alpha"]), self.w)
+        if self.type == "entropic":
+            return entropic(pnl, float(self.cfg["lam"]))
+        if self.type == "quadratic":
+            return quadratic(pnl, float(self.cfg.get("p0", 0.0)))
+        raise ValueError(self.type)
+
+
+def build_model(cfg: dict, world: World, device) -> DeepHedger:
+    m = cfg.get("model", {})
+    return DeepHedger(world.n_steps, world.d, world.n_features, hidden=m.get("hidden"), use_prev=bool(m.get("use_prev", True))).to(device)
+
+
+def train(cfg: dict, device, seed: int, log=print):
+    torch.manual_seed(seed)
+    world = World(cfg["world"])
+    tr = cfg.get("train", {})
+    batch = int(tr.get("batch_size", 4096))
+    n_iter = int(tr.get("n_iter", 5000))
+    lr = float(tr.get("lr", 0.005))
+    lr_final = float(tr.get("lr_final", lr / 10))
+    eval_every = int(tr.get("eval_every", 500))
+    n_val = int(tr.get("n_val", 50000))
+    cost_eps = float(cfg.get("cost_eps", 0.0))
+    objective = Objective(cfg["loss"], device)
+    model = build_model(cfg, world, device)
+    opt = torch.optim.Adam(list(model.parameters()) + objective.params, lr=lr)
+    gamma = (lr_final / lr) ** (1.0 / max(1, n_iter))
+    sched = torch.optim.lr_scheduler.ExponentialLR(opt, gamma)
+
+    torch.manual_seed(seed + 10_000)
+    _, vf, vp, vz = world.sample(n_val, device)
+    torch.manual_seed(seed + 1)
+    history = []
+    t0 = time.time()
+    model.train()
+    for it in range(1, n_iter + 1):
+        _, feats, prices, Z = world.sample(batch, device)
+        deltas = model(feats, prices)
+        pnl, _, _, _ = pnl_from_deltas(deltas, prices, Z, cost_eps)
+        loss = objective(pnl)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 10.0)
+        opt.step()
+        sched.step()
+        if it % eval_every == 0 or it == n_iter:
+            model.eval()
+            with torch.no_grad():
+                vd = model(vf, vp)
+                vpnl, vcost, _, _ = pnl_from_deltas(vd, vp, vz, cost_eps)
+                val_risk = risk_value(vpnl, cfg["loss"])
+            model.train()
+            rec = {"iter": it, "train_loss": loss.item(), "val_risk": val_risk, "val_mean_pnl": vpnl.mean().item(),
+                   "val_mean_cost": vcost.mean().item(), "lr": sched.get_last_lr()[0], "time": time.time() - t0}
+            history.append(rec)
+            log(f"it {it:6d} loss {loss.item():.4f} val_risk {val_risk:.4f} mean_pnl {rec['val_mean_pnl']:.4f} "
+                f"cost {rec['val_mean_cost']:.4f} lr {rec['lr']:.5f} t {rec['time']:.0f}s")
+    model.eval()
+    return model, world, objective, history
+
+
+@torch.no_grad()
+def evaluate(model, world: World, cfg: dict, device, seed: int, n_test: int, baselines=(), chunk: int = 50000,
+             keep_paths: int = 0):
+    """Evaluate the deep hedge and rule-based baselines on the same fresh test paths.
+
+    Returns dict(name -> metrics) plus raw P&L tensors (cpu) for plotting, and a small sample of
+    paths/deltas for figures.
+    """
+    torch.manual_seed(seed + 20_000)
+    cost_eps = float(cfg.get("cost_eps", 0.0))
+    names = ["deep"] + list(baselines)
+    pnls = {n: [] for n in names}
+    costs = {n: [] for n in names}
+    turns = {n: [] for n in names}
+    ntr = {n: [] for n in names}
+    sample = None
+    done = 0
+    while done < n_test:
+        n = min(chunk, n_test - done)
+        paths, feats, prices, Z = world.sample(n, device)
+        deltas = {"deep": model(feats, prices)}
+        for b in baselines:
+            deltas[b] = world.baseline_deltas(b, paths)
+        for name, dl in deltas.items():
+            pnl, cost, turnover, n_trades = pnl_from_deltas(dl, prices, Z, cost_eps)
+            pnls[name].append(pnl.cpu()); costs[name].append(cost.cpu()); turns[name].append(turnover.cpu()); ntr[name].append(n_trades.cpu())
+        if sample is None and keep_paths > 0:
+            k = min(keep_paths, n)
+            sample = {"S": paths["S"][:k].cpu(), "V": paths["V"][:k].cpu(), "prices": prices[:k].cpu(), "Z": Z[:k].cpu(),
+                      "deltas": {name: dl[:k].cpu() for name, dl in deltas.items()}}
+        done += n
+    metrics = {}
+    raw = {}
+    for name in names:
+        p = torch.cat(pnls[name]); c = torch.cat(costs[name]); t = torch.cat(turns[name]); nt = torch.cat(ntr[name])
+        m = summarize_pnl(p, c, t, nt)
+        m["price"] = risk_value(p, cfg["loss"])
+        metrics[name] = m
+        raw[name] = p
+    return metrics, raw, sample

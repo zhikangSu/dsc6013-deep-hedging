@@ -1,0 +1,27 @@
+Using CPython 3.12.13
+Creating virtual environment at: .venv
+Activate with: source .venv/bin/activate
+Resolved 39 packages in 54.78s
+   Building deephedge @ file:///Users/meow/MSDS/6013/deep-hedging-project
+Downloading networkx (2.0MiB)
+Downloading pygments (1.2MiB)
+Downloading matplotlib (8.9MiB)
+Downloading quantlib (14.8MiB)
+Downloading sympy (6.0MiB)
+Downloading polars-runtime-32 (45.7MiB)
+Downloading pyarrow (34.7MiB)
+Downloading scipy (19.5MiB)
+Downloading numpy (5.2MiB)
+Downloading pandas (9.6MiB)
+Downloading fonttools (3.0MiB)
+Downloading torch (121.4MiB)
+      Built deephedge @ file:///Users/meow/MSDS/6013/deep-hedging-project
+ Downloaded pygments
+ Downloaded networkx
+ Downloaded fonttools
+ Downloaded numpy
+ Downloaded sympy
+ Downloaded matplotlib
+ Downloaded pandas
+ Downloaded quantlib
+ Downloaded scipy
