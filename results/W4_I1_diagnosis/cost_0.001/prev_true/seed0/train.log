@@ -1,0 +1,18 @@
+config experiments/base_heston.yaml seed 0 device cuda:0 overrides ['world.instruments=[stock]', 'loss.alpha=0.95', 'cost_eps=0.001', 'model.use_prev=true', 'test.baselines=[heston_model,bs_delta]']
+it    500 loss 9.8652 val_risk 1078.5284 mean_pnl -83.8057 cost 82.8063 lr 0.00500 t 49s
+it   1000 loss 5.8274 val_risk 10.7502 mean_pnl -2.7647 cost 1.0715 lr 0.00500 t 97s
+it   1500 loss 5.0628 val_risk 613.2051 mean_pnl -52.8668 cost 51.3077 lr 0.00500 t 144s
+it   2000 loss 4.9108 val_risk 46.5347 mean_pnl -4.8418 cost 3.1534 lr 0.00500 t 192s
+it   2500 loss 4.8889 val_risk 61.9187 mean_pnl -6.9365 cost 5.2775 lr 0.00500 t 240s
+it   3000 loss 4.8268 val_risk 51.6082 mean_pnl -5.8744 cost 4.2090 lr 0.00500 t 288s
+it   3500 loss 4.8440 val_risk 310.4518 mean_pnl -30.0798 cost 28.5908 lr 0.00500 t 336s
+it   4000 loss 4.6822 val_risk 51.7796 mean_pnl -5.6070 cost 3.9477 lr 0.00313 t 385s
+it   4500 loss 4.7140 val_risk 69.4490 mean_pnl -6.7327 cost 5.0979 lr 0.00174 t 433s
+it   5000 loss 4.7532 val_risk 66.2127 mean_pnl -7.0666 cost 5.4281 lr 0.00097 t 479s
+it   5500 loss 4.8829 val_risk 42.4593 mean_pnl -5.0984 cost 3.4499 lr 0.00054 t 528s
+it   6000 loss 4.7263 val_risk 220.6190 mean_pnl -20.2867 cost 18.7423 lr 0.00030 t 600s
+after BN recalibration: val_risk 4.7486 mean_pnl -1.9062 cost 0.2124
+deep           price 4.7749 mean_pnl -1.9117 std 1.1804 cvar99 6.0886 cost 0.2122 trades 29.96
+heston_model   price 6.1802 mean_pnl -1.8958 std 1.6003 cvar99 7.5284 cost 0.1990 trades 27.54
+bs_delta       price 5.5346 mean_pnl -1.8751 std 1.3531 cvar99 6.7778 cost 0.1770 trades 16.89
+done in 691s

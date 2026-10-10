@@ -43,28 +43,45 @@ Every simulated configuration is trained with five random seeds (three for the d
 
 | Check | Expected | Obtained |
 |---|---|---|
-| ATM call price under the paper's Heston parameters | 1.69 (paper) | [cf_price] (characteristic function), Monte Carlo agrees within standard error |
+| ATM call price under the paper's Heston parameters | 1.69 (paper) | 1.69 (characteristic function); Monte Carlo agrees within standard error |
 | CIR exact-sampling conditional mean / variance | closed form | within 1% / 3% |
 | Variance swap is a martingale | E[S²_T] = S²_0 | within 2% |
-| Deep hedge price, CVaR 0.5, no cost | 1.94 (paper) | [r1_deep_price] |
-| Model hedge price, CVaR 0.5, no cost | — | [r1_model_price] |
+| Deep hedge price, CVaR 0.5, no cost | 1.94 (paper) | 1.954 ± 0.006 (5 seeds) |
+| Model hedge price, CVaR 0.5, no cost | — | 1.948 ± 0.001 |
+| Entropic price of the BS delta hedge, no cost (BS world) | — | 2.354 vs deep hedge 2.356 |
 | Sepp Table 2, diffusion, case I (u, c, p, f, N*, Sharpe) | 0.5692%, 0.0151%, 0.2461%, 0.0004%, 239, 0.89 | 0.5692%, 0.0151%, 0.2461%, 0.0004%, 241, 0.88 |
 
 ## 4. Results Analysis and Discussion
 
 ### 4.1 Replication (RQ0)
 
-[R1_TEXT]
+**Table 2. Replication of the paper's Heston experiments (5 seeds; mean ± standard deviation across seeds).**
 
-[R3_TEXT]
+| Experiment | Paper | This project | Verdict |
+|---|---|---|---|
+| R1 price, expected shortfall 0.5, no cost | 1.94 | deep 1.954 ± 0.006; model hedge 1.948 ± 0.001 | replicated |
+| R1 hedging-error distributions (Fig. 2/4) | coincide | coincide; std 0.398 vs 0.376 | replicated |
+| R2 network δ − model δ at day 15 (Fig. 3) | within ±0.05 | mean abs 0.013, max bin 0.021 | replicated |
+| R3 price, expected shortfall 0.99, no cost | 3.49 | 2.637 ± 0.006 (model hedge 3.370) | qualitative; our tail is thinner |
+| R3 cross-evaluation at q: ES0.5 / ES0.99 of the 0.99-strategy vs the 0.5-strategy | 0.53 / 1.80 vs 0.25 / 2.36 | 0.48 / 0.95 vs 0.26 / 1.74 | same trade-off |
+| R4 cost 1%, ES 0.99: with vs without previous position | 5.51 vs 6.74 | 4.20 ± 0.02 vs 4.23 ± 0.01 (cost 1.12 vs 1.25) | same sign, gap 0.7% instead of 22% |
+| R5 log-log slope of price increment vs cost, BS / Heston (Fig. 10/11) | 0.67 / 0.71 | 0.80 ± 0.02 / 0.81 ± 0.02 | sub-linear, steeper than 2/3 |
 
-[R4_TEXT]
-
-[R5_TEXT]
+Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the two hedging-error distributions coincide (Figure 1) and the learned delta differs from the Heston delta by about 0.01. The trade-off between risk-aversion levels (Figure 2) has the paper's shape: the 0.99 strategy gives up median performance for a much thinner left tail. Quantitatively, however, our 0.99 policies are markedly better than the paper's (price 2.64 versus 3.49; the model hedge itself has a 0.99-expected shortfall of 3.37), and the same pattern appears with 1% costs (4.20 versus 5.51). We attribute this to optimisation quality: with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail, whereas our batches of 4,096 and the recalibrated batch normalisation give a far less noisy gradient. The paper's claim that the previous-position input is "necessary" under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. Finally, the price increment grows as ε^0.80 in both worlds (Figure 3) rather than the ε^0.67 reported; a fixed delta hedge in the same setting scales as ε^1.05, so the networks do adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this cost range. We checked that the zero-cost anchor is converged: in the Black–Scholes world the deep hedge's entropic price (2.356) equals that of the delta hedge (2.354).
 
 ### 4.2 Diagnosis in simulation (RQ1)
 
-[I1_TEXT]
+**Table 3. Stock-only hedging in the Heston world, expected shortfall 0.95, 3 seeds: price / mean cost / steps (of 30) with a position change above 0.01.**
+
+| Cost ε | With previous position | Without | Heston delta | BS delta |
+|---|---|---|---|---|
+| 0 | 4.57 / 0 / 27.1 | 4.57 / 0 / 27.3 | 5.89 | 5.31 |
+| 0.05% | 4.67 / 0.13 / 26.2 | 4.68 / 0.11 / 26.3 | 6.03 | 5.42 |
+| 0.2% | 4.93 / 0.35 / 24.8 | 4.96 / 0.26 / 23.8 | 6.46 | 5.76 |
+| 0.5% | 5.32 / 0.58 / 20.9 | 5.42 / 0.51 / 22.5 | 7.36 | 6.47 |
+| 1% | 5.82 / 0.91 / 18.3 | 6.01 / 0.82 / 21.1 | 8.95 | 7.75 |
+
+This experiment rejects our initial hypothesis. At Kumar's cost level of 5 basis points the two architectures are indistinguishable (4.67 versus 4.68) and both rebalance at almost every step; the previous-position input starts to matter only above 0.5% and then improves the price by 2–3%, not by trading less but by spending slightly more on better-timed trades. Under an expected-shortfall objective, frequent rebalancing remains optimal at realistic costs, so a "trade every hour" policy is not evidence of a broken network. The learned policies also beat both delta hedges by 20–35% at every cost level, because with a single hedging instrument the market is incomplete and the tail-optimal hedge is not the delta.
 
 ### 4.3 Benchmark (RQ2)
 
