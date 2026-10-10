@@ -79,7 +79,8 @@ def main():
     rows = []
     for cd in cost_dirs:
         cost = float(os.path.basename(cd).split("_", 1)[1])
-        any_run = sorted(glob.glob(os.path.join(cd, "prev_true", "seed*")))
+        finished = lambda pattern: [d for d in sorted(glob.glob(pattern)) if os.path.exists(os.path.join(d, "model.pt"))]
+        any_run = finished(os.path.join(cd, "prev_true", "seed*"))
         if not any_run:
             continue
         _, world, cfg = load_policy(any_run[0], dev)
@@ -104,10 +105,10 @@ def main():
             a["pnl"].append(pnl.cpu()); a["c"].append(c.cpu()); a["t"].append(t.cpu()); a["nt"].append(nt.cpu())
         policies = {}
         for prev in ("true", "false"):
-            for rd in sorted(glob.glob(os.path.join(cd, f"prev_{prev}", "seed*"))):
+            for rd in finished(os.path.join(cd, f"prev_{prev}", "seed*")):
                 m, _, _ = load_policy(rd, dev)
                 policies[f"deep_prev_{prev}_s{os.path.basename(rd)[4:]}"] = m
-        for rd in sorted(glob.glob(os.path.join(args.ntb, os.path.basename(cd), "seed*"))):
+        for rd in finished(os.path.join(args.ntb, os.path.basename(cd), "seed*")):
             m, _, _ = load_policy(rd, dev)
             policies[f"ntb_s{os.path.basename(rd)[4:]}"] = m
         done = 0
