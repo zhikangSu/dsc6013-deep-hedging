@@ -1,3 +1,63 @@
-# Deep Hedging project (DSC 6013)
+# Deep Hedging Revisited (DSC 6013 final project)
 
-See PROGRESS.md for the stage-by-stage log.
+Replication of Buehler, Gonon, Teichmann & Wood, *Deep Hedging* (Quantitative Finance, 2019),
+plus a diagnosis of Kumar (2026)'s negative real-data result and a test on Deribit Bitcoin options.
+Stage-by-stage notes (what was done, what matched the paper, what did not) are in `PROGRESS.md`.
+
+## Layout
+
+```
+deephedge/
+  sim/          heston.py (exact CIR + Broadie-Kaya), bates.py (SVJ), gbm
+  pricing/      bs.py, heston_cf.py (characteristic-function price, delta, dC/dv; GPU vectorised)
+  instruments/  payoffs.py, variance_swap.py
+  hedgers/      deep.py (paper's semi-recurrent policy), ntb.py (no-transaction band network),
+                classical.py (model delta, BS delta, Leland, Whalley-Wilmott, time-based),
+                sepp.py (Sepp 2013 analytic Sharpe-optimal hedging frequency + Monte Carlo),
+                shared.py (shared-weight policies and P&L for variable-length real episodes)
+  risk/         measures.py (CVaR in OCE form, entropic, quadratic)
+  train/        loop.py (worlds, objectives, training, BN recalibration, evaluation)
+  eval/         metrics.py, tables.py
+  data/         tardis.py (streaming hourly snapshots), episodes.py (Kumar-style episodes, numpy P&L),
+                episodes_torch.py (padded tensors, feature standardisation)
+  run.py        CLI: one configuration, one seed
+experiments/    base_heston.yaml (paper Section 5.2), base_bs.yaml (Figure 10 world)
+scripts/        make_jobs.py, launch.py (multi-GPU queue), analyze_replication.py, benchmark_sim.py,
+                sepp_tables.py, tardis_download.sh, build_btc_episodes.py, btc_classical_baselines.py,
+                btc_sim_pretrain.py, btc_train.py, make_figures_btc.py, build_report_docx.py, build_slides.py
+tests/          ground-truth checks (pricing, sampling, martingale property, Sepp tables, data pipeline, P&L)
+results/        one directory per stage/experiment: config.yaml, metrics.json, pnl.pt, figures, csv
+report/ slides/ report.md (main body <= 2000 words + appendices), content.yaml -> deck.pptx
+```
+
+## Environment
+
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[dev]' python-docx python-pptx
+.venv/bin/python -m pytest -q            # about one minute on a laptop
+```
+
+## Reproduce
+
+```bash
+# W1 ground truths
+.venv/bin/python -m pytest -q tests/test_sim_pricing.py tests/test_sepp.py
+# W2-W4 simulation experiments (GPU recommended; 110 runs take about 1.5 h on four RTX 4090)
+python scripts/make_jobs.py --out jobs.txt --seeds 5 --diag-seeds 3
+python scripts/make_jobs.py --out jobs_ntb.txt --diag-seeds 3 --ntb-only && cat jobs_ntb.txt >> jobs.txt
+python scripts/launch.py jobs.txt --gpus 0,1,2,3 --per-gpu 5
+python scripts/analyze_replication.py --results results --out results/W2_W3_replication
+python scripts/benchmark_sim.py --models results/W4_I1_diagnosis --ntb results/W4_I1_ntb --out results/W4_I2_benchmark
+python scripts/sepp_tables.py
+# W5 real data (Tardis free first-of-month snapshots; the endpoint has a daily quota)
+bash scripts/tardis_download.sh            # on the data machine, writes to ~/dh-data/tardis
+python scripts/build_btc_episodes.py --watch
+python scripts/btc_classical_baselines.py --by-day
+# W6 learned hedgers on real data (+ simulation pretraining)
+python scripts/btc_sim_pretrain.py --out results/W6_btc_pretrain
+python scripts/btc_train.py --episodes ~/dh-data/episodes --out results/W6_btc --init_dir results/W6_btc_pretrain --tag _pretrained
+python scripts/btc_train.py --episodes ~/dh-data/episodes --out results/W6_btc
+# W7 deliverables
+python scripts/build_report_docx.py --md report/report.md --out report/report.docx
+python scripts/build_slides.py --spec slides/content.yaml --out slides/deck.pptx
+```
