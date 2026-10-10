@@ -32,6 +32,10 @@ class World:
         self.instruments = list(cfg.get("instruments", ["stock", "varswap"]))
         self.d = len(self.instruments)
         self.int_rule = cfg.get("int_rule", "left")
+        # The variance swap is quoted in variance units (~0.003), so model positions in it are
+        # O(300).  Quoting it in scaled units leaves P&L and proportional costs unchanged
+        # (position/scale x price*scale) but keeps the network outputs O(1).
+        self.varswap_scale = float(cfg.get("varswap_scale", 1.0))
         if self.model == "heston":
             self.p = HestonParams(**cfg.get("heston", {}))
             self.n_features = 2
@@ -72,7 +76,7 @@ class World:
             feats = torch.log(paths["S"][:, :-1]).unsqueeze(-1)
         prices = [paths["S"]]
         if "varswap" in self.instruments:
-            prices.append(variance_swap_path(paths, self.p, self.dt, discrete=True))
+            prices.append(variance_swap_path(paths, self.p, self.dt, discrete=True) * self.varswap_scale)
         prices = torch.stack(prices, dim=-1)
         Z = self.payoff(paths["S"][:, -1])
         return paths, feats, prices, Z
@@ -90,6 +94,8 @@ class World:
     def baseline_deltas(self, name: str, paths: dict) -> torch.Tensor:
         if name == "heston_model":
             deltas, _ = heston_model_hedge(paths, self.p, self.dt, self.K, d=self.d)
+            if self.d == 2:
+                deltas[..., 1] = deltas[..., 1] / self.varswap_scale
             return deltas
         if name == "bs_delta":
             sigma = None if self.model in ("heston", "bates") else self.sigma
@@ -145,8 +151,16 @@ def train(cfg: dict, device, seed: int, log=print):
     objective = Objective(cfg["loss"], device)
     model = build_model(cfg, world, device)
     opt = torch.optim.Adam(list(model.parameters()) + objective.params, lr=lr)
-    gamma = (lr_final / lr) ** (1.0 / max(1, n_iter))
-    sched = torch.optim.lr_scheduler.ExponentialLR(opt, gamma)
+    # constant learning rate (as in the paper) for the first part, then exponential decay to lr_final
+    n_const = int(float(tr.get("const_frac", 0.6)) * n_iter)
+    ratio = lr_final / lr
+
+    def lr_factor(it: int) -> float:
+        if it <= n_const or n_iter <= n_const:
+            return 1.0
+        return ratio ** ((it - n_const) / (n_iter - n_const))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
 
     torch.manual_seed(seed + 10_000)
     vpaths, vf, vp, vz = world.sample(n_val, device)

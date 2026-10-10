@@ -114,21 +114,29 @@ def hour_slot(timestamp_us: np.ndarray, day_start: int) -> np.ndarray:
     return slot.astype(np.int64)
 
 
+def filter_symbols(batch: pa.RecordBatch | pa.Table | pd.DataFrame, symbol_prefix: str | None):
+    """Keep the rows whose symbol starts with ``symbol_prefix`` (``None`` keeps everything).
+
+    Returns the filtered batch / frame and its row count."""
+    if symbol_prefix is None:
+        n = len(batch) if isinstance(batch, pd.DataFrame) else batch.num_rows
+        return batch, n
+    if isinstance(batch, pd.DataFrame):
+        out = batch[batch["symbol"].str.startswith(symbol_prefix)]
+        return out, len(out)
+    out = batch.filter(pc.starts_with(batch.column("symbol"), symbol_prefix))
+    return out, out.num_rows
+
+
 def reduce_batch(batch: pa.RecordBatch | pa.Table | pd.DataFrame, day_start: int,
-                 symbol_prefix: str = "BTC-") -> tuple[pd.DataFrame, int]:
+                 symbol_prefix: str | None = "BTC-") -> tuple[pd.DataFrame, int]:
     """Reduce one batch of updates to the last update per (symbol, hour slot).
 
     Returns the reduced frame (raw column names plus ``slot``) and the number of rows of the batch
     that matched ``symbol_prefix``.  Rows after the 23:00 boundary are discarded.
     """
-    if isinstance(batch, pd.DataFrame):
-        df = batch[batch["symbol"].str.startswith(symbol_prefix)]
-        n_match = len(df)
-    else:
-        mask = pc.starts_with(batch.column("symbol"), symbol_prefix)
-        batch = batch.filter(mask)
-        n_match = batch.num_rows
-        df = batch.to_pandas()
+    batch, n_match = filter_symbols(batch, symbol_prefix)
+    df = batch if isinstance(batch, pd.DataFrame) else batch.to_pandas()
     if n_match == 0:
         return df.iloc[0:0].assign(slot=np.zeros(0, dtype=np.int64)), 0
     df = df.assign(slot=hour_slot(df["timestamp"].to_numpy(np.int64), day_start))
@@ -210,11 +218,13 @@ def extract_day(path: str | os.PathLike, out_path: str | os.PathLike | None = No
     symbols: set[str] = set()
     for batch in iter_raw_batches(path, block_size=block_size):
         n_raw += batch.num_rows
-        red, k = reduce_batch(batch, day_start, symbol_prefix)
+        sub, k = filter_symbols(batch, symbol_prefix)
         n_match += k
         if k:
-            parts.append(red)
-            symbols.update(red["symbol"].unique().tolist())
+            symbols.update(pc.unique(sub.column("symbol")).to_pylist())
+            red, _ = reduce_batch(sub, day_start, symbol_prefix=None)
+            if len(red):
+                parts.append(red)
     t_read = time.time() - t0
     hourly = assemble_hourly(parts, day)
     if out_path is not None:

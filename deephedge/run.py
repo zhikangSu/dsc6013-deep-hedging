@@ -16,24 +16,30 @@ import yaml
 from deephedge.train.loop import train, evaluate
 
 
+def _parse_value(value: str):
+    v = value.strip()
+    if v.startswith("[") and v.endswith("]"):
+        inner = v[1:-1].strip()
+        return [] if not inner else [_parse_value(x) for x in inner.split(",")]
+    low = v.lower()
+    if low in ("true", "false"):
+        return low == "true"
+    try:
+        return int(v)
+    except ValueError:
+        pass
+    try:
+        return float(v)
+    except ValueError:
+        return v
+
+
 def _set(cfg: dict, key: str, value: str):
     parts = key.split(".")
     d = cfg
     for p in parts[:-1]:
         d = d.setdefault(p, {})
-    v: object
-    low = value.lower()
-    if low in ("true", "false"):
-        v = low == "true"
-    else:
-        try:
-            v = int(value)
-        except ValueError:
-            try:
-                v = float(value)
-            except ValueError:
-                v = value
-    d[parts[-1]] = v
+    d[parts[-1]] = _parse_value(value)
 
 
 def main():

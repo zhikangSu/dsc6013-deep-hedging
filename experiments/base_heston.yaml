@@ -8,6 +8,7 @@ world:
   K: 100.0
   payoff: call
   instruments: [stock, varswap]
+  varswap_scale: 1000.0
   int_rule: left
   heston: {kappa: 1.0, theta: 0.04, sigma: 2.0, rho: -0.7, v0: 0.04, s0: 100.0}
 loss: {type: cvar, alpha: 0.5}

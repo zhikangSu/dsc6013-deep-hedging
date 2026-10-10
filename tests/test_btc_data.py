@@ -171,8 +171,8 @@ def test_build_episodes_runs_filters_and_features():
 
 
 def test_bs_delta_gamma_against_torch_reference():
+    torch = pytest.importorskip("torch")
     from deephedge.pricing.bs import bs_delta, bs_gamma
-    import torch
     S, K, sig, tau = 42000.0, 40000.0, 0.7, 20 / 365
     assert bs_delta_np(S, K, sig, tau, True) == pytest.approx(bs_delta(S, K, sig, tau).item())
     assert bs_delta_np(S, K, sig, tau, False) == pytest.approx(bs_delta(S, K, sig, tau, call=False).item())

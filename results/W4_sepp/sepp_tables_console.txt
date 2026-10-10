@@ -85,4 +85,4 @@ Optimal   78   20.82   20.22     7.48       1.03   21.71   21.35     7.56       
 4 per d  960    3.14   16.79    25.16       0.19    3.78   13.63    25.31       0.28       0.06      960          2.99         16.93          24.25             0.18          3.66         13.33          23.95             0.27
 8 per d 1920   -7.10   16.62    35.40      -0.43   -6.43   12.73    35.51      -0.50       0.06     1920         -6.88         16.77          34.11            -0.41         -5.51         11.88          34.31            -0.46
 
-CSV files written to /Users/meow/MSDS/6013/deep-hedging-project/results/W4_sepp  (53.5s)
+CSV files written to /Users/meow/MSDS/6013/deep-hedging-project/results/W4_sepp  (53.2s)
