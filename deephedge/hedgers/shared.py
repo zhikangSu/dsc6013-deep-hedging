@@ -90,18 +90,19 @@ def episode_pnl(deltas: torch.Tensor, S: torch.Tensor, V: torch.Tensor, mask: to
     """
     N, T = deltas.shape
     valid_next = mask[:, 1:] & mask[:, :-1]                       # step k -> k+1 both valid
-    dS = (S[:, 1:] - S[:, :-1]) * valid_next
+    deltas = torch.where(mask, deltas, torch.zeros_like(deltas))
+    dS = torch.where(valid_next, S[:, 1:] - S[:, :-1], torch.zeros_like(S[:, 1:]))
     gains = (deltas[:, :-1] * dS).sum(dim=1)
     last_idx = mask.sum(dim=1).clamp_min(1) - 1                   # index of last valid step
     V_end = V.gather(1, last_idx.unsqueeze(1)).squeeze(1)
     S_end = S.gather(1, last_idx.unsqueeze(1)).squeeze(1)
     d_prev = torch.cat([torch.zeros_like(deltas[:, :1]), deltas[:, :-1]], dim=1)
-    trades = (deltas - d_prev) * mask[:, :]
+    trades = torch.where(mask, deltas - d_prev, torch.zeros_like(deltas))
     # no new trade at the last step (position is liquidated instead)
     last_mask = torch.zeros_like(mask)
     last_mask.scatter_(1, last_idx.unsqueeze(1), True)
-    trades = trades * (~last_mask)
-    cost = cost_eps * (trades.abs() * S).sum(dim=1)
+    trades = torch.where(last_mask, torch.zeros_like(trades), trades)
+    cost = cost_eps * (trades.abs() * torch.where(mask, S, torch.zeros_like(S))).sum(dim=1)
     n_trades = (trades.abs() > 1e-6).sum(dim=1).to(deltas.dtype)
     turnover = trades.abs().sum(dim=1)
     if liquidate:

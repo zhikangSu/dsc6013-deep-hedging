@@ -27,9 +27,10 @@ import numpy as np
 import pandas as pd
 import torch
 
-from deephedge.data.episodes_torch import load_episode_frames, frames_to_tensors, FEATURES
+from deephedge.data.episodes_torch import load_episode_frames, frames_to_tensors, FEATURES, standardize_features
 from deephedge.hedgers.shared import FeedForwardHedger, BandHedger, episode_pnl
 from deephedge.risk.measures import cvar_oce, empirical_cvar
+from deephedge.eval.tables import df_to_markdown
 
 SQRT2 = math.sqrt(2.0)
 HOUR = 1.0 / (365.0 * 24.0)
@@ -50,26 +51,31 @@ def bs_pieces(feat):
     return m, tau, iv, is_call, d1
 
 
-def rule_positions(name, feat, S, cost, param=None):
+def rule_positions(name, feat, S, cost, param=None, mask=None):
     m, tau, iv, is_call, d1 = bs_pieces(feat)
+    if mask is None:
+        mask = torch.ones_like(S, dtype=torch.bool)
     if name == "no_hedge":
         return torch.zeros_like(S)
     if name == "bs_delta":
-        return feat[..., 3]
+        return torch.where(mask, feat[..., 3], torch.zeros_like(S))
     if name == "leland":
         le = math.sqrt(2.0 / math.pi) * (2.0 * cost) / (iv * math.sqrt(HOUR))
         iv_l = iv * torch.sqrt(1.0 + le)
         d1l = (torch.log(m) + 0.5 * iv_l ** 2 * tau) / (iv_l * torch.sqrt(tau))
-        return torch.where(is_call > 0.5, ncdf(d1l), ncdf(d1l) - 1.0)
+        pos = torch.where(is_call > 0.5, ncdf(d1l), ncdf(d1l) - 1.0)
+        return torch.where(mask, pos, torch.zeros_like(S))
     if name == "ww":
-        gamma = npdf(d1) / (S * iv * torch.sqrt(tau))
-        H = (1.5 * cost * S * gamma ** 2 / param).clamp_min(0.0) ** (1.0 / 3.0)
-        target = feat[..., 3]
+        gamma = npdf(d1) / (S.clamp_min(1.0) * iv * torch.sqrt(tau))
+        H = (1.5 * cost * S.clamp_min(1.0) * gamma ** 2 / param).clamp_min(0.0) ** (1.0 / 3.0)
+        H = torch.where(torch.isfinite(H) & mask, H, torch.zeros_like(H))
+        target = torch.where(mask, feat[..., 3], torch.zeros_like(S))
         pos = torch.zeros(S.shape[0], device=S.device, dtype=S.dtype)
         out = []
         for k in range(S.shape[1]):
             lo, hi = target[:, k] - H[:, k], target[:, k] + H[:, k]
-            pos = torch.minimum(torch.maximum(pos, lo), hi)
+            new = torch.minimum(torch.maximum(pos, lo), hi)
+            pos = torch.where(mask[:, k], new, pos)
             out.append(pos)
         return torch.stack(out, dim=1)
     raise ValueError(name)
@@ -165,6 +171,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--models", default="ffn_noprev,ffn_prev,band")
     ap.add_argument("--init_dir", default=None, help="directory with <kind>_pretrained.pt state dicts (sim pretraining)")
+    ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -185,10 +192,8 @@ def main():
         log(f"{name}: {data[name]['feat'].shape[0]} episodes over {len(data[name]['days'])} days, mean steps {data[name]['mask'].sum(1).float().mean():.1f}")
     if "train" not in data or "test" not in data:
         raise SystemExit("need train and test episodes")
-    mean = data["train"]["feat"].reshape(-1, len(FEATURES)).mean(0)
-    std = data["train"]["feat"].reshape(-1, len(FEATURES)).std(0).clamp_min(1e-6)
     for d in data.values():
-        d["xfeat"] = standardize(d["feat"], mean, std)
+        d["xfeat"] = standardize_features(d["feat"])
     cost = args.cost
     rows = []
 
@@ -203,11 +208,13 @@ def main():
         return m
 
     # ---- rule-based, with WW tuned on validation ----
-    ww_grid = [0.5, 1, 2, 5, 10, 20, 60, 100, 200, 500]
+    # Risk aversion in Whalley-Wilmott has units of 1/currency: with P&L in USD and S ~ 10^4-10^5
+    # the useful range is tiny, so tune on a wide log grid (Kumar's 60 is included for reference).
+    ww_grid = [1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 1e-3, 1e-2, 1.0, 60.0]
     tune = {}
     if "val" in data:
         for lam in ww_grid:
-            pos = rule_positions("ww", data["val"]["feat"], data["val"]["S"], cost, lam)
+            pos = rule_positions("ww", data["val"]["feat"], data["val"]["S"], cost, lam, data["val"]["mask"])
             pnl, _, _, _ = episode_pnl(pos, data["val"]["S"], data["val"]["V"], data["val"]["mask"], cost)
             tune[lam] = empirical_cvar(pnl / data["val"]["S"][:, 0], 0.95).item()
         best_lam = min(tune, key=tune.get)
@@ -216,7 +223,7 @@ def main():
     log(f"WW risk aversion tuned on validation: {best_lam} (scores {tune})")
     for split in [s for s in ("val", "test", "ext") if s in data]:
         for name, param in (("no_hedge", None), ("bs_delta", None), ("leland", None), ("ww", best_lam), ("ww", 60.0)):
-            pos = rule_positions(name, data[split]["feat"], data[split]["S"], cost, param)
+            pos = rule_positions(name, data[split]["feat"], data[split]["S"], cost, param, data[split]["mask"])
             pnl, c, nt, _ = episode_pnl(pos, data[split]["S"], data[split]["V"], data[split]["mask"], cost)
             add_row(split, name if param is None else f"ww(lam={param:g})", pnl, c, nt)
 
@@ -228,7 +235,7 @@ def main():
             if init and not os.path.exists(init):
                 log(f"no pretrained weights for {kind}, training from scratch"); init = None
             t0 = time.time()
-            model, best, best_ep = train_model(kind, data["train"], data.get("val", data["train"]), cost, dev, seed, epochs=args.epochs, init=init, log=log)
+            model, best, best_ep = train_model(kind, data["train"], data.get("val", data["train"]), cost, dev, seed, epochs=args.epochs, lr=args.lr, init=init, log=log)
             torch.save(model.state_dict(), os.path.join(args.out, f"{kind}{args.tag}_seed{seed}.pt"))
             for split in [s for s in ("val", "test", "ext") if s in data]:
                 pnl, c, nt, _ = eval_model(model, data[split], cost)
@@ -242,7 +249,7 @@ def main():
                                               cost=("mean_cost", "mean"), trades=("mean_trades", "mean"), seeds=("strategy", "count")).reset_index()
     agg.to_csv(os.path.join(args.out, f"btc_summary{args.tag}.csv"), index=False)
     with open(os.path.join(args.out, f"btc_summary{args.tag}.md"), "w") as f:
-        f.write(agg.to_markdown(index=False, floatfmt=".3f"))
+        f.write(df_to_markdown(agg, ".3f"))
     log(agg.to_string())
     with open(os.path.join(args.out, f"ww_tuning{args.tag}.json"), "w") as f:
         json.dump({"best": best_lam, "scores": tune}, f, indent=1)

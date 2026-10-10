@@ -5,3 +5,4 @@ results/**/*.pt
 data_raw/
 *.csv.gz
 .DS_Store
+data/

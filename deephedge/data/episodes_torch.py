@@ -9,6 +9,17 @@ import pandas as pd
 import torch
 
 FEATURES = ["moneyness", "ttm", "iv", "bs_delta", "is_call"]
+# Fixed feature standardisation shared by real-data training and simulation pretraining, so that
+# a network pretrained on simulated episodes sees the same input scale on real episodes.
+FIXED_MEAN = [1.0, 0.08, 0.7, 0.0, 0.5]
+FIXED_STD = [0.2, 0.08, 0.3, 0.5, 0.5]
+
+
+def standardize_features(feat):
+    import torch as _t
+    mean = _t.as_tensor(FIXED_MEAN, device=feat.device, dtype=feat.dtype)
+    std = _t.as_tensor(FIXED_STD, device=feat.device, dtype=feat.dtype)
+    return (feat - mean) / std
 
 
 def load_episode_frames(episode_dir: str, start: str | None = None, end: str | None = None) -> pd.DataFrame:

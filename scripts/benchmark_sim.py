@@ -137,8 +137,9 @@ def main():
                                                 cvar99=("cvar_0.99", "mean"), cost=("mean_cost", "mean"), trades=("mean_n_trades", "mean"),
                                                 turnover=("mean_turnover", "mean"), n_seeds=("strategy", "count")).reset_index()
     agg.to_csv(os.path.join(args.out, "benchmark.csv"), index=False)
+    from deephedge.eval.tables import df_to_markdown
     with open(os.path.join(args.out, "benchmark.md"), "w") as f:
-        f.write(agg.to_markdown(index=False, floatfmt=".4f"))
+        f.write(df_to_markdown(agg, ".4f"))
     print(agg.to_string())
 
 
