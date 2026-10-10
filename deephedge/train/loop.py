@@ -137,6 +137,29 @@ def policy_deltas(model, world: World, paths, feats, prices):
     return model(feats, prices)
 
 
+@torch.no_grad()
+def recalibrate_bn(model, world: World, device, n_batches: int = 200, batch: int = 4096, seed: int = 0):
+    """Re-estimate the batch-norm running statistics with cumulative averages over many fresh
+    batches.  During training the running statistics lag the fast-moving weights and, with the
+    heavy-tailed variance feature, differ noticeably from the batch statistics the policy was
+    optimised with; this makes the eval-mode policy match the train-mode policy."""
+    bns = [m for m in model.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
+    if not bns:
+        return
+    saved = [(m.momentum, m.num_batches_tracked.clone()) for m in bns]
+    for m in bns:
+        m.reset_running_stats()
+        m.momentum = None  # cumulative moving average
+    model.train()
+    torch.manual_seed(seed + 30_000)
+    for _ in range(n_batches):
+        paths, feats, prices = world.sample(batch, device)[:3]
+        policy_deltas(model, world, paths, feats, prices)
+    for m, (mom, _) in zip(bns, saved):
+        m.momentum = mom
+    model.eval()
+
+
 def train(cfg: dict, device, seed: int, log=print):
     torch.manual_seed(seed)
     world = World(cfg["world"])
@@ -190,6 +213,15 @@ def train(cfg: dict, device, seed: int, log=print):
             history.append(rec)
             log(f"it {it:6d} loss {loss.item():.4f} val_risk {val_risk:.4f} mean_pnl {rec['val_mean_pnl']:.4f} "
                 f"cost {rec['val_mean_cost']:.4f} lr {rec['lr']:.5f} t {rec['time']:.0f}s")
+    if int(tr.get("bn_recalib_batches", 200)) > 0:
+        recalibrate_bn(model, world, device, n_batches=int(tr.get("bn_recalib_batches", 200)), batch=batch, seed=seed)
+        with torch.no_grad():
+            vd = policy_deltas(model, world, vpaths, vf, vp)
+            vpnl, vcost, _, _ = pnl_from_deltas(vd, vp, vz, cost_eps)
+            val_risk = risk_value(vpnl, cfg["loss"])
+        history.append({"iter": n_iter, "train_loss": float("nan"), "val_risk": val_risk, "val_mean_pnl": vpnl.mean().item(),
+                        "val_mean_cost": vcost.mean().item(), "lr": 0.0, "time": time.time() - t0, "bn_recalibrated": True})
+        log(f"after BN recalibration: val_risk {val_risk:.4f} mean_pnl {vpnl.mean().item():.4f} cost {vcost.mean().item():.4f}")
     model.eval()
     return model, world, objective, history
 
