@@ -41,6 +41,16 @@ def cvar(loss: torch.Tensor, alpha: float) -> float:
     return torch.topk(loss, k).values.mean().item()
 
 
+def trade_stats(sample, name="deep", tol=0.01):
+    """Mean turnover and mean number of steps with |Δδ¹| > tol, from the saved sample paths."""
+    if sample is None or name not in sample["deltas"]:
+        return float("nan"), float("nan")
+    d = sample["deltas"][name][..., 0].float()
+    dprev = torch.cat([torch.zeros_like(d[:, :1]), d[:, :-1]], dim=1)
+    dd = (d - dprev).abs()
+    return dd.sum(1).mean().item(), (dd > tol).float().sum(1).mean().item()
+
+
 def mean_std(xs):
     xs = [x for x in xs if x is not None and not (isinstance(x, float) and math.isnan(x))]
     if not xs:
@@ -139,8 +149,8 @@ def main():
 
     # ---------------- R4: cost 1%, recurrent vs simple (Figure 5) ----------------
     lines.append("\n## R4  Proportional cost 1%, CVaR(0.99): previous position as input vs not  [paper Fig. 5: 5.5137 vs 6.7446]\n")
-    lines.append("| use_prev | price p0 | mean loss at p0 | mean cost | mean trades | seeds |")
-    lines.append("|---|---|---|---|---|---|")
+    lines.append("| use_prev | price p0 | mean loss at p0 | mean cost | turnover | steps with trade > 0.01 | seeds |")
+    lines.append("|---|---|---|---|---|---|---|")
     for prev in ("true", "false"):
         runs = load_runs(f"{R}/W3_R4_cost1pct/prev_{prev}/seed*")
         if not runs:
@@ -148,8 +158,8 @@ def main():
         ps = [r["metrics"]["metrics"]["deep"]["price"] for r in runs]
         ml = [-(r["metrics"]["metrics"]["deep"]["mean_pnl"] + r["metrics"]["metrics"]["deep"]["price"]) for r in runs]
         cs = [r["metrics"]["metrics"]["deep"]["mean_cost"] for r in runs]
-        tr = [r["metrics"]["metrics"]["deep"]["mean_n_trades"] for r in runs]
-        lines.append(f"| {prev} | {fmt(*mean_std(ps))} | {fmt(*mean_std(ml),4)} | {fmt(*mean_std(cs))} | {fmt(*mean_std(tr),2)} | {len(ps)} |")
+        ts = [trade_stats(r["sample"]) for r in runs]
+        lines.append(f"| {prev} | {fmt(*mean_std(ps))} | {fmt(*mean_std(ml),4)} | {fmt(*mean_std(cs))} | {fmt(*mean_std([t[0] for t in ts]),2)} | {fmt(*mean_std([t[1] for t in ts]),1)} | {len(ps)} |")
 
     # ---------------- R5: entropic price vs cost (Figures 10-11) ----------------
     for world, paper in (("bs", "0.67"), ("heston", "0.71")):
@@ -187,7 +197,7 @@ def main():
     base = f"{R}/W4_I1_diagnosis"
     if os.path.isdir(base):
         lines.append("\n## I1  Diagnosis (stock only, CVaR 0.95): does the network learn to stop trading?\n")
-        lines.append("| cost ε | use_prev | price | mean cost | mean trades /30 | turnover | CVaR_0.95 | seeds |")
+        lines.append("| cost ε | use_prev | price | mean cost | steps with trade > 0.01 (of 30) | turnover | CVaR_0.95 | seeds |")
         lines.append("|---|---|---|---|---|---|---|---|")
         rows = {}
         for d in sorted(glob.glob(f"{base}/cost_*")):
@@ -197,7 +207,8 @@ def main():
                 if not runs:
                     continue
                 g = lambda k: [r["metrics"]["metrics"]["deep"][k] for r in runs]
-                rows[(c, prev)] = (mean_std(g("price")), mean_std(g("mean_cost")), mean_std(g("mean_n_trades")), mean_std(g("mean_turnover")), mean_std(g("cvar_0.95")), len(runs))
+                ts = [trade_stats(r["sample"]) for r in runs]
+                rows[(c, prev)] = (mean_std(g("price")), mean_std(g("mean_cost")), mean_std([t[1] for t in ts]), mean_std([t[0] for t in ts]), mean_std(g("cvar_0.95")), len(runs))
                 p, cc, t, to, cv, n = rows[(c, prev)]
                 lines.append(f"| {c:g} | {prev} | {fmt(*p)} | {fmt(*cc,4)} | {fmt(*t,1)} | {fmt(*to,2)} | {fmt(*cv)} | {n} |")
             # baselines on the same paths (from the prev_true runs)
@@ -205,13 +216,14 @@ def main():
             for b in ("heston_model", "bs_delta"):
                 vals = [r["metrics"]["metrics"][b] for r in runs if b in r["metrics"]["metrics"]]
                 if vals:
-                    lines.append(f"| {c:g} | {b} | {fmt(*mean_std([v['price'] for v in vals]))} | {fmt(*mean_std([v['mean_cost'] for v in vals]),4)} | {fmt(*mean_std([v['mean_n_trades'] for v in vals]),1)} | {fmt(*mean_std([v['mean_turnover'] for v in vals]),2)} | {fmt(*mean_std([v['cvar_0.95'] for v in vals]))} | {len(vals)} |")
+                    tsb = [trade_stats(r["sample"], b) for r in runs]
+                    lines.append(f"| {c:g} | {b} | {fmt(*mean_std([v['price'] for v in vals]))} | {fmt(*mean_std([v['mean_cost'] for v in vals]),4)} | {fmt(*mean_std([t[1] for t in tsb]),1)} | {fmt(*mean_std([v['mean_turnover'] for v in vals]),2)} | {fmt(*mean_std([v['cvar_0.95'] for v in vals]))} | {len(vals)} |")
         if rows:
             fig, ax = plt.subplots(figsize=(6, 4))
             for prev, mk in (("true", "o-"), ("false", "s--")):
                 cs = sorted(c for (c, p) in rows if p == prev)
                 ax.plot(cs, [rows[(c, prev)][2][0] for c in cs], mk, label=f"use_prev={prev}")
-            ax.set_xscale("symlog", linthresh=1e-4); ax.set_xlabel("proportional cost ε"); ax.set_ylabel("mean number of trades (of 30 steps)")
+            ax.set_xscale("symlog", linthresh=1e-4); ax.set_xlabel("proportional cost ε"); ax.set_ylabel("steps with |Δδ| > 0.01 (of 30)")
             ax.set_title("I1: without the position input the network trades every step"); ax.legend()
             fig.tight_layout(); fig.savefig(os.path.join(args.out, "i1_trades_vs_cost.png"), dpi=150); plt.close(fig)
 

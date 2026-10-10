@@ -76,7 +76,11 @@ Every simulated configuration is trained with five random seeds (three for the d
 
 ### 4.5 Limitations and critical remarks
 
-[LIMITATIONS_TEXT]
+*Replication.* The paper does not report the number of training iterations, the random seeds or confidence intervals, so exact agreement is impossible by construction; we report seed dispersion instead. Two choices that the paper leaves implicit, the quotation unit of the variance swap and the treatment of batch-normalisation statistics at evaluation time, each move the headline price by 3–30%. A replication that matched the paper's numbers without controlling them would have been lucky rather than right.
+
+*Real data.* The free Tardis snapshots cover one day per month, so even a long test window contains few independent days; our cluster-by-day intervals are honest about that and are wide. Option values from mid quotes are dominated by tick-size artefacts in wide markets; the 50% spread cap removes the worst cases but is itself a modelling choice. The underlying used for hedging is the future of each option's expiry, not a single spot price. Kumar's study is an unreviewed preprint, and the units of its Whalley–Wilmott risk aversion are not those of the original paper; we used its dimensionless form and tuned the parameter on validation data rather than by inspection.
+
+*Scope.* We did not replicate the high-dimensional (Section 5.4) and S&P 500 (Section 5.5) experiments, nor Sepp's stochastic-volatility analytics; both are listed as reproducible with the released code.
 
 ## 5. Conclusion
 
