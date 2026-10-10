@@ -177,10 +177,10 @@ def main(argv=None) -> int:
     table = pd.DataFrame(all_rows)[RESULT_COLUMNS]
     out = Path(os.path.expanduser(args.out))
     out.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(out, index=False, float_format="%.4f")
+    table.to_csv(out, index=False, float_format="%.6g")
     if by_day:
         pd.concat(by_day, ignore_index=True).to_csv(out.with_name("baselines_by_day.csv"), index=False,
-                                                    float_format="%.4f")
+                                                    float_format="%.6g")
     pd.set_option("display.width", 200)
     print()
     print(table.to_string(index=False, float_format=lambda x: f"{x:,.3f}"))

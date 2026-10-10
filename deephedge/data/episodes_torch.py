@@ -41,10 +41,28 @@ def load_episode_frames(episode_dir: str, start: str | None = None, end: str | N
     return pd.concat(frames, ignore_index=True)
 
 
-def frames_to_tensors(df: pd.DataFrame, max_steps: int = 24, device="cpu", dtype=torch.float32):
+def apply_spread_cap(df: pd.DataFrame, max_rel_spread: float, min_steps: int = 4) -> pd.DataFrame:
+    """Kumar (2026): truncate an episode at the first step whose relative bid-ask spread exceeds the
+    cap and drop episodes left with fewer than `min_steps` steps."""
+    if "rel_spread" not in df.columns or max_rel_spread is None:
+        return df
+    df = df.sort_values(["episode_id", "step"]).copy()
+    bad = (df["rel_spread"] > max_rel_spread) | df["rel_spread"].isna()
+    df["_bad_cum"] = bad.groupby(df["episode_id"]).cumsum()
+    df = df[df["_bad_cum"] == 0].drop(columns="_bad_cum")
+    n = df.groupby("episode_id")["step"].transform("count")
+    return df[n >= min_steps]
+
+
+def frames_to_tensors(df: pd.DataFrame, max_steps: int = 24, device="cpu", dtype=torch.float32,
+                      value_col: str = "option_value_usd", max_rel_spread: float | None = None):
     """Returns dict with padded tensors: feat [N, T, F], S [N, T], V [N, T], mask [N, T], day_idx [N], ids."""
     if df.empty:
         raise ValueError("no episodes")
+    if max_rel_spread is not None:
+        df = apply_spread_cap(df, max_rel_spread)
+    if df.empty:
+        raise ValueError("no episodes after the spread cap")
     df = df.sort_values(["episode_id", "step"])
     df["is_call"] = (df["type"].astype(str).str.lower().str.startswith("c")).astype(float)
     if "iv" in df.columns:
@@ -61,7 +79,7 @@ def frames_to_tensors(df: pd.DataFrame, max_steps: int = 24, device="cpu", dtype
         n = min(len(g), max_steps)
         feat[i, :n] = g[FEATURES].to_numpy(dtype=np.float32)[:n]
         S[i, :n] = g["underlying_price"].to_numpy(dtype=np.float32)[:n]
-        V[i, :n] = g["option_value_usd"].to_numpy(dtype=np.float32)[:n]
+        V[i, :n] = g[value_col].to_numpy(dtype=np.float32)[:n]
         mask[i, :n] = True
         days.append(str(g["day"].iloc[0]))
     day_codes, day_idx = np.unique(np.array(days), return_inverse=True)

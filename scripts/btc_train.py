@@ -67,7 +67,9 @@ def rule_positions(name, feat, S, cost, param=None, mask=None):
         return torch.where(mask, pos, torch.zeros_like(S))
     if name == "ww":
         gamma = npdf(d1) / (S.clamp_min(1.0) * iv * torch.sqrt(tau))
-        H = (1.5 * cost * S.clamp_min(1.0) * gamma ** 2 / param).clamp_min(0.0) ** (1.0 / 3.0)
+        # Kumar (2026) eq. (4): H = (3 k S^2 Gamma^2 / (2 lambda))^{1/3}; S*Gamma is dimensionless,
+        # so lambda is a pure number (the textbook form S Gamma^2 would make lambda 1/currency).
+        H = (1.5 * cost * S.clamp_min(1.0) ** 2 * gamma ** 2 / param).clamp_min(0.0) ** (1.0 / 3.0)
         H = torch.where(torch.isfinite(H) & mask, H, torch.zeros_like(H))
         target = torch.where(mask, feat[..., 3], torch.zeros_like(S))
         pos = torch.zeros(S.shape[0], device=S.device, dtype=S.dtype)
@@ -172,6 +174,8 @@ def main():
     ap.add_argument("--models", default="ffn_noprev,ffn_prev,band")
     ap.add_argument("--init_dir", default=None, help="directory with <kind>_pretrained.pt state dicts (sim pretraining)")
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--value", default="mid", choices=["mid", "mark"], help="option value used for P&L")
+    ap.add_argument("--max_rel_spread", type=float, default=0.5, help="Kumar's cap on the relative bid-ask spread; <=0 disables")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -188,7 +192,8 @@ def main():
         df = load_episode_frames(args.episodes, a, b)
         if df.empty:
             log(f"{name}: no episodes"); continue
-        data[name] = frames_to_tensors(df, device=dev)
+        data[name] = frames_to_tensors(df, device=dev, value_col="option_value_usd" if args.value == "mid" else "option_value_mark_usd",
+                                       max_rel_spread=args.max_rel_spread if args.max_rel_spread > 0 else None)
         log(f"{name}: {data[name]['feat'].shape[0]} episodes over {len(data[name]['days'])} days, mean steps {data[name]['mask'].sum(1).float().mean():.1f}")
     if "train" not in data or "test" not in data:
         raise SystemExit("need train and test episodes")
@@ -208,9 +213,7 @@ def main():
         return m
 
     # ---- rule-based, with WW tuned on validation ----
-    # Risk aversion in Whalley-Wilmott has units of 1/currency: with P&L in USD and S ~ 10^4-10^5
-    # the useful range is tiny, so tune on a wide log grid (Kumar's 60 is included for reference).
-    ww_grid = [1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 1e-3, 1e-2, 1.0, 60.0]
+    ww_grid = [0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 60.0, 100.0, 200.0, 500.0, 2000.0]
     tune = {}
     if "val" in data:
         for lam in ww_grid:
