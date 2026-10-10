@@ -8,7 +8,7 @@ DSC 6013 Final Project · Option A (replication of Buehler, Gonon, Teichmann and
 
 A bank that sells an option must hedge it. In the Black–Scholes world the hedge is the delta, rebalanced continuously and for free. Real markets trade discretely, charge transaction costs and have stochastic volatility; under those frictions Leland (1985) folds costs into the volatility and Whalley and Wilmott (1997) show that the optimal policy is a *no-trade band* around the delta with half-width proportional to (cost × gamma² / risk aversion)^{1/3}.
 
-Buehler et al. (2019) replace the closed-form hedge with a neural network: the position at each step is the output of a small network that reads the market state and the previous position, trained by minimising a convex risk measure of the terminal profit-and-loss over simulated paths. The method needs only a simulator, handles arbitrary frictions and instruments, and started a large literature as well as production systems at J.P. Morgan.
+Buehler et al. (2019) replace the closed-form hedge with a neural network: the position at each step is the output of a small network that reads the market state and the previous position, trained by minimising a convex risk measure of the terminal profit-and-loss over simulated paths. The method needs only a simulator and is used in production at J.P. Morgan.
 
 Kumar (2026) applied deep hedging to five years of Deribit Bitcoin options and found that no trained network beat the classical benchmarks: all traded almost every hour and lost more than the Whalley–Wilmott band. His networks do not receive the previous position, the input that Buehler et al. (Figure 5) identify as necessary under costs. This project (i) replicates the core results of Buehler et al., (ii) uses the replicated machinery to test whether the missing input explains Kumar's failure, and (iii) repeats the real-data test with the corrected design.
 
@@ -37,7 +37,7 @@ Tardis.dev publishes the full Deribit options order book for the first day of ev
 
 ### 3.4 Evaluation protocol
 
-Each simulated configuration is trained with five seeds (three for the diagnostic grids) and evaluated on 200,000 fresh paths; we report means and standard deviations across seeds. Free parameters of rule-based hedgers (Whalley–Wilmott risk aversion, rebalancing interval) are chosen on a separate validation set by minimising the 95% expected shortfall, never on the test set. Real-data models are early-stopped on a validation window that precedes the test window.
+Each simulated configuration is trained with five seeds (three for the diagnostic grids) and evaluated on 200,000 fresh paths. Free parameters of rule-based hedgers (Whalley–Wilmott risk aversion, rebalancing interval) are chosen on a separate validation set by minimising the 95% expected shortfall, never on the test set. Real-data models are early-stopped on a validation window that precedes the test window.
 
 **Table 1. Ground truths used to validate the implementation.**
 
@@ -101,7 +101,7 @@ The learned policies dominate every rule at every cost level: 14% below the Blac
 
 ### 4.4 Real Bitcoin options (RQ3)
 
-The Tardis endpoint enforces a daily download quota, so at the time of writing we hold twenty snapshot days from 2020–2021 (4,031 episodes); Kumar's window (September 2023 – December 2024) is downloading and the pipeline re-runs when it lands. **Table 5** reports a chronological split within 2020–2021: 14 training days (2,463 episodes), three validation days, three test days (544 episodes).
+The Tardis endpoint enforces a daily download quota, so at the time of writing we hold twenty snapshot days from 2020–2021 (4,031 episodes); Kumar's window (September 2023 – December 2024) is still downloading. **Table 5** reports a chronological split within 2020–2021: 14 training days (2,463 episodes), three validation days, three test days (544 episodes).
 
 **Table 5. Real Deribit episodes, test window October–December 2021, 5 bp cost, USD per option; learned policies averaged over three seeds.**
 
