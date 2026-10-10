@@ -16,14 +16,14 @@ Kumar (2026) applied deep hedging to five years of Deribit Bitcoin options and f
 
 * **RQ0 (replication).** In the Heston market of Buehler et al., can we reproduce (a) the agreement between the deep hedge and the model hedge without costs, (b) the trade-off between mean loss and tail loss as the expected-shortfall level rises, (c) the necessity of the previous-position input under proportional costs, and (d) the 2/3 power law of the price in the cost level?
 * **RQ1 (diagnosis).** Does removing the previous-position input reproduce, in simulation, the "trade every step" behaviour reported by Kumar?
-* **RQ2 (benchmark).** With all free parameters tuned on a validation set, how do learned policies compare with Black–Scholes delta, model delta, Leland, Whalley–Wilmott bands and Sepp's (2013) optimal hedging frequency across cost levels?
-* **RQ3 (real data).** On Deribit Bitcoin option episodes built from the same free Tardis snapshots that Kumar used, does a correctly specified deep hedger (previous-position input, or a no-transaction-band network, optionally pretrained in simulation) beat the Whalley–Wilmott band?
+* **RQ2 (benchmark).** With free parameters tuned on validation data, how do learned policies compare with delta hedges, Leland, Whalley–Wilmott bands and Sepp's (2013) optimal frequency across cost levels?
+* **RQ3 (real data).** On Deribit Bitcoin episodes built from the free Tardis snapshots Kumar used, does a correctly specified deep hedger (position input, band network, simulation pretraining) beat the Whalley–Wilmott band?
 
 ## 3. Methodology
 
 ### 3.1 Market simulation
 
-The replication uses the paper's Heston model: dS = √V S dB, dV = κ(θ − V) dt + σ√V dW, with κ = 1, θ = 0.04, σ = 2, ρ = −0.7, V₀ = 0.04, S₀ = 100, thirty daily hedging dates over T = 30/365, a short at-the-money call (risk-neutral price q = 1.69) and two hedging instruments, the stock and an idealised variance swap whose price is the conditional expectation of the realised variance. The parameters violate the Feller condition (2κθ = 0.08 ≪ σ² = 4), so the variance is sampled from its exact non-central chi-square transition law and the log-price follows the simplified Broadie–Kaya scheme used in the paper. Every component was checked against a closed form before training (Table 1).
+The replication uses the paper's Heston model: dS = √V S dB, dV = κ(θ − V) dt + σ√V dW, with κ = 1, θ = 0.04, σ = 2, ρ = −0.7, V₀ = 0.04, S₀ = 100, thirty daily hedging dates over T = 30/365, a short at-the-money call (risk-neutral price q = 1.69) and two hedging instruments, the stock and an idealised variance swap. The parameters violate the Feller condition (2κθ = 0.08 ≪ σ² = 4), so the variance is sampled from its exact non-central chi-square law and the log-price follows the paper's simplified Broadie–Kaya scheme. Every component was checked against a closed form before training (Table 1).
 
 ### 3.2 Policies and training objective
 
