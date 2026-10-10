@@ -6,3 +6,6 @@ data_raw/
 *.csv.gz
 .DS_Store
 data/
+!results/**/model.pt
+!results/**/*_pretrained.pt
+!results/**/*_seed[0-9].pt
