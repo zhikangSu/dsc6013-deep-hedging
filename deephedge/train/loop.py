@@ -36,9 +36,15 @@ class World:
         # O(300).  Quoting it in scaled units leaves P&L and proportional costs unchanged
         # (position/scale x price*scale) but keeps the network outputs O(1).
         self.varswap_scale = float(cfg.get("varswap_scale", 1.0))
+        # Paper Section 5.4: n_assets independent Heston markets hedged jointly (instruments are
+        # ordered stock_1..stock_A, then varswap_1..varswap_A; the liability is the sum of ATM calls).
+        self.n_assets = int(cfg.get("n_assets", 1))
+        if self.n_assets > 1 and self.model != "heston":
+            raise ValueError("n_assets > 1 is only implemented for the heston world")
+        self.d = len(self.instruments) * self.n_assets
         if self.model == "heston":
             self.p = HestonParams(**cfg.get("heston", {}))
-            self.n_features = 2
+            self.n_features = 2 * self.n_assets
         elif self.model == "bates":
             self.pb = BatesParams(**cfg.get("bates", {}))
             self.p = self.pb.heston
@@ -65,6 +71,18 @@ class World:
 
     @torch.no_grad()
     def sample(self, n: int, device, dtype=torch.float32):
+        if self.model == "heston" and self.n_assets > 1:
+            sets = [simulate_heston(self.p, n, self.n_steps, self.dt, device, dtype, self.int_rule) for _ in range(self.n_assets)]
+            S = torch.stack([s["S"] for s in sets], dim=-1)          # [N, n+1, A]
+            V = torch.stack([s["V"] for s in sets], dim=-1)
+            paths = {"S": S, "V": V, "per_asset": sets}
+            feats = torch.cat([torch.log(S[:, :-1]), V[:, :-1]], dim=-1)   # [N, n, 2A]
+            prices = [S[..., h] for h in range(self.n_assets)]
+            if "varswap" in self.instruments:
+                prices += [variance_swap_path(s, self.p, self.dt, discrete=True) * self.varswap_scale for s in sets]
+            prices = torch.stack(prices, dim=-1)
+            Z = sum(self.payoff(S[:, -1, h]) for h in range(self.n_assets))
+            return paths, feats, prices, Z
         if self.model == "heston":
             paths = simulate_heston(self.p, n, self.n_steps, self.dt, device, dtype, self.int_rule)
             feats = torch.stack([torch.log(paths["S"][:, :-1]), paths["V"][:, :-1]], dim=-1)
@@ -92,6 +110,24 @@ class World:
         return bs_delta(S.double(), self.K, sig, tau).to(S.dtype)
 
     def baseline_deltas(self, name: str, paths: dict) -> torch.Tensor:
+        if self.n_assets > 1:
+            per_inst = len(self.instruments)
+            stocks, swaps = [], []
+            for s in paths["per_asset"]:
+                if name == "heston_model":
+                    d_h, _ = heston_model_hedge(s, self.p, self.dt, self.K, d=per_inst)
+                    if per_inst == 2:
+                        d_h[..., 1] = d_h[..., 1] / self.varswap_scale
+                elif name == "bs_delta":
+                    d_h = bs_delta_hedge(s, self.dt, self.K, sigma=None, d=per_inst)
+                elif name == "no_hedge":
+                    d_h = torch.zeros(s["S"].shape[0], self.n_steps, per_inst, device=s["S"].device, dtype=s["S"].dtype)
+                else:
+                    raise ValueError(name)
+                stocks.append(d_h[..., 0])
+                if per_inst == 2:
+                    swaps.append(d_h[..., 1])
+            return torch.stack(stocks + swaps, dim=-1)
         if name == "heston_model":
             deltas, _ = heston_model_hedge(paths, self.p, self.dt, self.K, d=self.d)
             if self.d == 2:

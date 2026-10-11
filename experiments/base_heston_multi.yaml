@@ -1,0 +1,30 @@
+# Paper Section 5.4: five independent Heston markets hedged jointly (d = 10 instruments), liability =
+# sum of the five ATM calls, quadratic (variance-optimal) hedging loss with exogenous price p0 = 5 q,
+# network width N1 = N2 = 12 n_H = 60.  Run with --set world.n_assets=1 for the single-asset reference.
+name: base_heston_multi
+world:
+  model: heston
+  n_assets: 5
+  n_steps: 30
+  dt: 0.0027397260273972603
+  K: 100.0
+  payoff: call
+  instruments: [stock, varswap]
+  varswap_scale: 1000.0
+  int_rule: left
+  heston: {kappa: 1.0, theta: 0.04, sigma: 2.0, rho: -0.7, v0: 0.04, s0: 100.0}
+loss: {type: quadratic, p0: 8.45}
+cost_eps: 0.0
+model: {use_prev: true, hidden: 60}
+train:
+  batch_size: 4096
+  n_iter: 8000
+  lr: 0.005
+  lr_final: 0.0003
+  eval_every: 500
+  n_val: 50000
+test:
+  n_test: 200000
+  baselines: [heston_model, bs_delta]
+  keep_paths: 1000
+  save_pnl: true
