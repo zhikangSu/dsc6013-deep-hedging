@@ -33,11 +33,11 @@ Rule-based policies share the same P&L code: the Heston model hedge (∂u/∂S a
 
 ### 3.3 Real Bitcoin data
 
-Tardis.dev publishes the full Deribit options order book for the first day of every month free of charge. Each daily file (0.4–1.2 GB, about 10 million quote updates) is reduced to hourly snapshots, and an episode is one contract followed hourly from its first to its last two-sided quote (4–24 steps, truncated at a 50% relative spread), hedged with the underlying at 5 basis points, as in Kumar (2026). Option values are USD mid prices; features are moneyness, time to maturity, mark implied volatility, Black–Scholes delta and a call/put flag. Learned policies share one network across steps and are trained on P&L normalised by the initial underlying price so that 2020 and 2024 episodes carry equal weight; results are in USD, with cluster-bootstrap intervals over days because episodes of the same day are strongly correlated.
+Tardis.dev publishes the full Deribit options order book for the first day of every month free of charge. Each daily file (0.4–1.2 GB, about 10 million quote updates) is reduced to hourly snapshots, and an episode is one contract followed hourly from its first to its last two-sided quote (4–24 steps, truncated at a 50% relative spread), hedged with the underlying at 5 basis points, as in Kumar (2026). Option values are USD mid prices; features are moneyness, time to maturity, mark implied volatility, Black–Scholes delta and a call/put flag. Learned policies share one network across steps and are trained on P&L normalised by the initial underlying price; results are in USD with cluster-bootstrap intervals over days.
 
 ### 3.4 Evaluation protocol
 
-Each simulated configuration is trained with five seeds (three for the diagnostic grids) and evaluated on 200,000 fresh paths. Free parameters of rule-based hedgers (Whalley–Wilmott risk aversion, rebalancing interval) are chosen on a separate validation set by minimising the 95% expected shortfall, never on the test set. Real-data models are early-stopped on a validation window that precedes the test window.
+Each simulated configuration is trained with five seeds (three for the diagnostic grids) and evaluated on 200,000 fresh paths. Free parameters of rule-based hedgers are chosen on a separate validation set by minimising the 95% expected shortfall. Real-data models are early-stopped on a validation window that precedes the test window.
 
 **Table 1. Ground truths used to validate the implementation.**
 
@@ -95,9 +95,7 @@ This experiment rejects our hypothesis. At Kumar's 5 basis points the two archit
 | 0.5% | 8.42 | 6.47 | 7.37 | 6.44 | 5.94 (0.1) | 6.48 (2) | 5.92 | 5.40 | 5.31 |
 | 1% | 8.42 | 7.75 | 8.96 | 7.45 | 6.48 (0.2) | 7.35 (3) | 6.57 | 5.97 | 5.79 |
 
-Trades per 30-day episode at 1% cost: BS delta 16.9, Whalley–Wilmott 5.4, NTB network 2.1, deep hedges 29.8 (turnover 0.82–0.91 versus 1.77 for delta hedging).
-
-The learned policies dominate every rule at every cost level: 14% below the Black–Scholes delta without costs and 11% below the tuned Whalley–Wilmott band at 1%, by using the variance state and shrinking trade sizes rather than trading rarely. The band network is the best sparse-trading strategy (two to seven trades per episode) and matches the tuned band; Leland's adjustment and time-based rebalancing, including Sepp's analytic optimal frequency (Appendix A), add little. With jumps (Bates world) the learned policies lead by 39% and transfer across worlds with little loss (Appendix A).
+The learned policies dominate every rule at every cost level: 14% below the Black–Scholes delta without costs and 11% below the tuned Whalley–Wilmott band at 1%, by using the variance state and shrinking trade sizes rather than trading rarely. The band network is the best sparse-trading strategy (two to seven trades) and matches the tuned band; Leland and time-based rules, including Sepp's optimal frequency (Appendix A), add little. With jumps (Bates world) the learned policies lead by 39% and transfer across worlds with little loss (Appendix A).
 
 ### 4.4 Real Bitcoin options (RQ3)
 
