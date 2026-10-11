@@ -67,7 +67,7 @@ Each simulated configuration is trained with five seeds (three for the diagnosti
 | R4 cost 1%, ES 0.99: with vs without previous position | 5.51 vs 6.74 | 4.20 ± 0.02 vs 4.23 ± 0.01 (cost 1.12 vs 1.25) | same sign, gap 0.7% instead of 22% |
 | R5 log-log slope of price increment vs cost, BS / Heston (Fig. 10/11) | 0.67 / 0.71 | 0.80 ± 0.02 / 0.81 ± 0.02 | sub-linear, steeper than 2/3 |
 
-Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the hedging-error distributions coincide (Figure 1) and the learned delta is within 0.01 of the Heston delta. The risk-aversion trade-off (Figure 2) has the paper's shape. Quantitatively our 0.99 policies are markedly better than the paper's (2.64 versus 3.49; the model hedge itself scores 3.37), and the same holds with 1% costs (4.20 versus 5.51). We attribute this to optimisation: with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail, whereas batches of 4,096 and recalibrated batch normalisation give a far less noisy gradient. The paper's claim that the previous-position input is necessary under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. The price increment grows as ε^0.80 (Figure 3) rather than ε^0.67; a fixed delta hedge scales as ε^1.05, so the networks adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this range. The zero-cost anchor is converged: in the Black–Scholes world the deep hedge's entropic price (2.356) equals the delta hedge's (2.354).
+Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the hedging-error distributions coincide (Figure 1) and the learned delta is within 0.01 of the Heston delta. The risk-aversion trade-off (Figure 2) has the paper's shape. Quantitatively our 0.99 policies are markedly better than the paper's (2.64 versus 3.49; the model hedge itself scores 3.37), and the same holds with 1% costs (4.20 versus 5.51). We attribute this to optimisation: with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail, whereas batches of 4,096 and recalibrated batch normalisation give a far less noisy gradient. The paper's claim that the previous-position input is necessary under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. The price increment grows as ε^0.80 (Figure 3) rather than ε^0.67; a fixed delta hedge scales as ε^1.05, so the networks adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this range. The zero-cost anchor is converged: in the Black–Scholes world the deep hedge's entropic price (2.356) equals the delta hedge's (2.354). Appendix A adds the near-digital call spread (Fig. 8/9) and the five-asset portfolio (Section 5.4).
 
 ### 4.2 Diagnosis in simulation (RQ1)
 
@@ -97,7 +97,7 @@ This experiment rejects our hypothesis. At Kumar's 5 basis points the two archit
 
 Trades per 30-day episode at 1% cost: BS delta 16.9, Whalley–Wilmott 5.4, NTB network 2.1, deep hedges 29.8 (turnover 0.82–0.91 versus 1.77 for delta hedging).
 
-The learned policies dominate every rule at every cost level: 14% below the Black–Scholes delta without costs and 11% below the tuned Whalley–Wilmott band at 1%, by using the variance state and shrinking trade sizes rather than trading rarely. The band network is the best sparse-trading strategy (two to seven trades per episode) and matches the tuned band; Leland's adjustment and time-based rebalancing, including Sepp's analytic optimal frequency (Appendix A), add little.
+The learned policies dominate every rule at every cost level: 14% below the Black–Scholes delta without costs and 11% below the tuned Whalley–Wilmott band at 1%, by using the variance state and shrinking trade sizes rather than trading rarely. The band network is the best sparse-trading strategy (two to seven trades per episode) and matches the tuned band; Leland's adjustment and time-based rebalancing, including Sepp's analytic optimal frequency (Appendix A), add little. With jumps (Bates world) the learned policies lead by 39% and transfer across worlds with little loss (Appendix A).
 
 ### 4.4 Real Bitcoin options (RQ3)
 
@@ -127,7 +127,7 @@ Three observations survive the small sample. First, the Whalley–Wilmott band i
 
 *Real data.* One snapshot day per month leaves few independent days, hence wide intervals. Mid quotes are dominated by tick-size artefacts in wide markets; the 50% spread cap is itself a modelling choice. The hedging instrument is each option's expiry future, not a single spot price. Kumar's study is an unreviewed preprint whose Whalley–Wilmott risk aversion is dimensionless, unlike the original; we used his form and tuned it on validation data.
 
-*Scope.* The high-dimensional and S&P 500 experiments (Sections 5.4–5.5) and Sepp's stochastic-volatility analytics were not replicated.
+*Scope.* Sepp's stochastic-volatility analytics were not replicated; the S&P 500 experiment is reduced to one GARCH fit and one network per test window (Appendix A).
 
 ## 5. Conclusion
 
@@ -162,6 +162,36 @@ We replicated the core of *Deep Hedging* with every number traceable to a closed
 **Table A1. Sepp (2013) Table 2, diffusion case I, this project versus the paper.** u 0.5692% / 0.5692%, c 0.0151% / 0.0151%, p 0.2461% / 0.2461%, f 0.0004% / 0.0004%, N* 241 / 239, Sharpe 0.88 / 0.89. The two-unit difference in N* comes from a misprint in the paper's cubic equation (3.14) (coefficient 1/3 instead of 8/27); the printed coefficient reproduces 239 exactly. The jump-diffusion columns and Tables 3, 5, 7 and 9 agree to the second decimal (results/W4_sepp/).
 
 **Table A2. Convergence study for the replication recipe (R1 configuration, one seed).** Batch 4,096 with a constant-then-decaying learning rate: price 2.006 with running batch-norm statistics, 1.948 after recalibration; constant learning rate throughout: 2.128; batch 1,024: validation risk 2.12 after 7,000 steps; batch 256 (the paper's setting): 2.21 after 6,000 steps.
+
+### A.2 Additional replications and robustness experiments
+
+**Table A3. Call spread K1 = 100, K2 = 101 (paper Fig. 8/9), 5 seeds.** Without costs (ES 0.5) the deep hedge prices the spread at 0.721 ± 0.002 against 0.714 for the model hedge, and its position is a smoothed version of the model's near-digital delta spike. With 1% costs (ES 0.99) the model delta hedge churns around the strike and costs 4.25, whereas the network holds an almost flat position near 0.02 and prices the spread at 1.03 ± 0.05: with a payoff bounded by one, hedging a digital at this cost is not worth it. The paper describes the milder form of this behaviour as a "barrier shift".
+
+![Figure A1. Call spread with 1% cost: network position versus Heston model delta at days 10 and 25.](../results/W3_R6_callspread/figures/callspread_cost1pct_cvar99.png)
+
+**Table A4. Five independent Heston markets hedged jointly (paper Section 5.4), quadratic loss with p0 = 5q, network width 60, 3 seeds.**
+
+| Setting | Deep hedge MSE | Model hedge MSE | Deep std | Model std | Training time |
+|---|---|---|---|---|---|
+| 1 asset (p0 = q) | 0.143 / 0.151 / 0.153 | 0.141 / 0.141 / 0.143 | 0.378–0.391 | 0.376 | ≈ 20 min |
+| 5 assets, 8,000 steps | 0.862 / 1.003 / 1.028 | 0.712 / 0.713 / 0.718 | 0.926–1.011 | 0.841–0.844 | ≈ 58 min |
+| 5 assets, 24,000 steps (1 seed) | [N5_LONG] | 0.71 | | | |
+
+With one asset the network reaches the model hedge within 1–8% in 8,000 steps; with five assets the same budget reaches 1.2–1.4 times the model hedge's error, so the method scales but needs more iterations in higher dimension (the paper used 200,000).
+
+**Table A5. Bates world (paper's Heston parameters plus Merton jumps, 5 per year, mean −5%, dispersion 5%), stock-only hedging, ES 0.95 on 100,000 shared paths; last two columns are misspecification tests.**
+
+| Cost | No hedge | BS delta | Heston delta | WW (tuned) | NTB network | Deep (no position) | Deep (position) | Heston-trained deep policies evaluated in Bates | Bates-trained policies evaluated in Heston (Heston-trained: 4.57 … 5.79) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 10.65 | 9.38 | 9.64 | 9.38 | 6.06 | 5.69 | 5.69 | 7.43 / 7.59 | 4.75 |
+| 0.05% | 10.65 | 9.50 | 9.76 | 9.46 | 6.17 | 5.77 | 5.77 | 7.18 / 7.33 | 4.84 |
+| 0.2% | 10.65 | 9.84 | 10.12 | 9.75 | 6.47 | 6.00 | 5.97 | 6.78 / 7.23 | 5.07 |
+| 0.5% | 10.65 | 10.56 | 10.88 | 10.34 | 6.97 | 6.42 | 6.32 | 6.83 / 7.04 | 5.45 |
+| 1% | 10.65 | 11.78 | 12.19 | 11.32 | 7.55 | 7.01 | 6.83 | 7.30 / 7.71 | 5.94 |
+
+With jumps, delta hedging barely reduces the tail (10.65 to 9.38): the short call's tail risk comes from the jump, and the long stock of the hedge loses on the same jump. The learned policies cut the tail by 39% and every rule stays above 9.4. Policies trained without jumps still beat delta hedging by 20% under jumps but trail jump-trained policies by 30%; policies trained with jumps lose only 4% when jumps are absent. Training on the richer simulator is the robust default, which is why the real-data pretraining uses a Bates generator.
+
+[R8_APPENDIX]
 
 ## Appendix B. Source code
 
