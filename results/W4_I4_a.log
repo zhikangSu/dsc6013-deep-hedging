@@ -1,0 +1,145 @@
+cost 0 no_hedge                 mean  -2.5712 cvar95  10.6459 cvar99  15.3996 cost 0.0000 trades  0.00
+cost 0 bs_delta                 mean  -2.5655 cvar95   9.3795 cvar99  12.8944 cost 0.0000 trades 16.30
+cost 0 model_delta              mean  -2.5672 cvar95   9.6349 cvar99  12.8872 cost 0.0000 trades 25.41
+cost 0 leland                   mean  -2.5655 cvar95   9.3795 cvar99  12.8944 cost 0.0000 trades 16.30
+cost 0 ww(0.05)                 mean  -2.5655 cvar95   9.3795 cvar99  12.8944 cost 0.0000 trades 16.30
+cost 0 time(1)                  mean  -2.5655 cvar95   9.3795 cvar99  12.8944 cost 0.0000 trades 16.30
+cost 0 deep_prev_true_s0        mean  -2.5653 cvar95   7.5834 cvar99  11.3014 cost 0.0000 trades 29.97
+cost 0 deep_prev_true_s1        mean  -2.5638 cvar95   7.5777 cvar99  11.0096 cost 0.0000 trades 29.97
+cost 0 deep_prev_true_s2        mean  -2.5669 cvar95   7.6013 cvar99  11.2492 cost 0.0000 trades 29.96
+cost 0 deep_prev_false_s0       mean  -2.5561 cvar95   7.4256 cvar99  10.9569 cost 0.0000 trades 29.97
+cost 0 deep_prev_false_s1       mean  -2.5575 cvar95   7.4242 cvar99  10.9850 cost 0.0000 trades 29.97
+cost 0 deep_prev_false_s2       mean  -2.5567 cvar95   7.4469 cvar99  11.0289 cost 0.0000 trades 29.98
+cost 0 ntb_s0                   mean  -2.5597 cvar95   7.0268 cvar99  10.2215 cost 0.0000 trades  8.60
+cost 0 ntb_s1                   mean  -2.5595 cvar95   7.0553 cvar99  10.2152 cost 0.0000 trades  7.44
+cost 0 ntb_s2                   mean  -2.5600 cvar95   6.9660 cvar99  10.0361 cost 0.0000 trades  8.02
+cost 0.0005 no_hedge                 mean  -2.5712 cvar95  10.6459 cvar99  15.3996 cost 0.0000 trades  0.00
+cost 0.0005 bs_delta                 mean  -2.6573 cvar95   9.4949 cvar99  13.0131 cost 0.0918 trades 16.30
+cost 0.0005 model_delta              mean  -2.6703 cvar95   9.7557 cvar99  13.0096 cost 0.1031 trades 25.41
+cost 0.0005 leland                   mean  -2.6569 cvar95   9.4610 cvar99  12.9752 cost 0.0915 trades 16.69
+cost 0.0005 ww(1)                    mean  -2.6317 cvar95   9.4590 cvar99  13.0075 cost 0.0662 trades  9.47
+cost 0.0005 time(1)                  mean  -2.6573 cvar95   9.4949 cvar99  13.0131 cost 0.0918 trades 16.30
+cost 0.0005 deep_prev_true_s0        mean  -2.7111 cvar95   7.3263 cvar99  10.5729 cost 0.1473 trades 29.96
+cost 0.0005 deep_prev_true_s1        mean  -2.6748 cvar95   7.2873 cvar99  10.3496 cost 0.1169 trades 29.97
+cost 0.0005 deep_prev_true_s2        mean  -2.6996 cvar95   7.3652 cvar99  10.5073 cost 0.1375 trades 29.96
+cost 0.0005 deep_prev_false_s0       mean  -2.6797 cvar95   7.1821 cvar99  10.2990 cost 0.1199 trades 29.96
+cost 0.0005 deep_prev_false_s1       mean  -2.6769 cvar95   7.1776 cvar99  10.2742 cost 0.1164 trades 29.96
+cost 0.0005 deep_prev_false_s2       mean  -2.6786 cvar95   7.1736 cvar99  10.3036 cost 0.1185 trades 29.96
+cost 0.0005 ntb_s0                   mean  -2.5891 cvar95   6.6192 cvar99   9.3211 cost 0.0294 trades  5.94
+cost 0.0005 ntb_s1                   mean  -2.5888 cvar95   6.7193 cvar99   9.6142 cost 0.0299 trades  5.98
+cost 0.0005 ntb_s2                   mean  -2.5905 cvar95   6.6765 cvar99   9.4792 cost 0.0316 trades  6.53
+cost 0.001 no_hedge                 mean  -2.5712 cvar95  10.6459 cvar99  15.3996 cost 0.0000 trades  0.00
+cost 0.001 bs_delta                 mean  -2.7491 cvar95   9.6107 cvar99  13.1324 cost 0.1836 trades 16.30
+cost 0.001 model_delta              mean  -2.7734 cvar95   9.8773 cvar99  13.1329 cost 0.2061 trades 25.41
+cost 0.001 leland                   mean  -2.7480 cvar95   9.5516 cvar99  13.0668 cost 0.1827 trades 16.95
+cost 0.001 ww(2)                    mean  -2.6980 cvar95   9.5561 cvar99  13.1087 cost 0.1325 trades  9.47
+cost 0.001 time(1)                  mean  -2.7491 cvar95   9.6107 cvar99  13.1324 cost 0.1836 trades 16.30
+cost 0.001 deep_prev_true_s0        mean  -2.7843 cvar95   7.2399 cvar99  10.2119 cost 0.2266 trades 29.96
+cost 0.001 deep_prev_true_s1        mean  -2.7610 cvar95   7.2611 cvar99  10.2481 cost 0.2007 trades 29.96
+cost 0.001 deep_prev_true_s2        mean  -2.7564 cvar95   7.1952 cvar99  10.1834 cost 0.2006 trades 29.95
+cost 0.001 deep_prev_false_s0       mean  -2.7529 cvar95   7.0213 cvar99   9.8772 cost 0.1912 trades 29.96
+cost 0.001 deep_prev_false_s1       mean  -2.7550 cvar95   6.9945 cvar99   9.8185 cost 0.1939 trades 29.96
+cost 0.001 deep_prev_false_s2       mean  -2.7524 cvar95   6.9847 cvar99   9.8254 cost 0.1902 trades 29.96
+cost 0.001 ntb_s0                   mean  -2.6180 cvar95   7.1215 cvar99  10.5775 cost 0.0616 trades  4.68
+cost 0.001 ntb_s1                   mean  -2.6074 cvar95   6.7026 cvar99   9.6494 cost 0.0486 trades  4.62
+cost 0.001 ntb_s2                   mean  -2.6238 cvar95   6.6249 cvar99   9.1102 cost 0.0642 trades  5.05
+cost 0.002 no_hedge                 mean  -2.5712 cvar95  10.6459 cvar99  15.3996 cost 0.0000 trades  0.00
+cost 0.002 bs_delta                 mean  -2.9327 cvar95   9.8438 cvar99  13.3725 cost 0.3672 trades 16.30
+cost 0.002 model_delta              mean  -2.9795 cvar95  10.1224 cvar99  13.3827 cost 0.4122 trades 25.41
+cost 0.002 leland                   mean  -2.9293 cvar95   9.7410 cvar99  13.2591 cost 0.3641 trades 17.34
+cost 0.002 ww(2)                    mean  -2.8198 cvar95   9.7542 cvar99  13.3220 cost 0.2544 trades  8.71
+cost 0.002 time(3)                  mean  -2.8431 cvar95   9.8753 cvar99  13.5418 cost 0.2773 trades  6.33
+cost 0.002 deep_prev_true_s0        mean  -2.9112 cvar95   7.3069 cvar99  10.2462 cost 0.3509 trades 29.94
+cost 0.002 deep_prev_true_s1        mean  -2.9268 cvar95   7.3301 cvar99  10.4198 cost 0.3642 trades 29.93
+cost 0.002 deep_prev_true_s2        mean  -2.9160 cvar95   7.0603 cvar99   9.8190 cost 0.3561 trades 29.95
+cost 0.002 deep_prev_false_s0       mean  -2.8397 cvar95   6.7759 cvar99   9.2060 cost 0.2769 trades 29.94
+cost 0.002 deep_prev_false_s1       mean  -2.8431 cvar95   6.7893 cvar99   9.2552 cost 0.2800 trades 29.94
+cost 0.002 deep_prev_false_s2       mean  -2.8335 cvar95   6.7612 cvar99   9.1900 cost 0.2700 trades 29.94
+cost 0.002 ntb_s0                   mean  -2.6707 cvar95   6.5909 cvar99   9.0508 cost 0.1103 trades  4.85
+cost 0.002 ntb_s1                   mean  -2.6498 cvar95   6.9742 cvar99  10.0344 cost 0.0916 trades  3.61
+cost 0.002 ntb_s2                   mean  -2.6466 cvar95   7.0501 cvar99  10.1481 cost 0.0862 trades  3.53
+cost 0.005 no_hedge                 mean  -2.5712 cvar95  10.6459 cvar99  15.3996 cost 0.0000 trades  0.00
+cost 0.005 bs_delta                 mean  -3.4836 cvar95  10.5548 cvar99  14.1057 cost 0.9181 trades 16.30
+cost 0.005 model_delta              mean  -3.5978 cvar95  10.8747 cvar99  14.1502 cost 1.0306 trades 25.41
+cost 0.005 leland                   mean  -3.4702 cvar95  10.3457 cvar99  13.8919 cost 0.9053 trades 18.07
+cost 0.005 ww(5)                    mean  -3.2014 cvar95  10.3351 cvar99  13.9268 cost 0.6360 trades  8.71
+cost 0.005 time(5)                  mean  -3.1817 cvar95  10.4103 cvar99  14.1582 cost 0.6178 trades  4.25
+cost 0.005 deep_prev_true_s0        mean  -3.1347 cvar95   6.9431 cvar99   9.2635 cost 0.5727 trades 29.81
+cost 0.005 deep_prev_true_s1        mean  -3.1784 cvar95   7.0249 cvar99   9.4366 cost 0.6134 trades 29.83
+cost 0.005 deep_prev_true_s2        mean  -3.1316 cvar95   7.1601 cvar99   9.8159 cost 0.5725 trades 29.86
+cost 0.005 deep_prev_false_s0       mean  -3.0792 cvar95   6.8060 cvar99   8.7377 cost 0.5154 trades 29.94
+cost 0.005 deep_prev_false_s1       mean  -3.1083 cvar95   6.8346 cvar99   8.7739 cost 0.5446 trades 29.94
+cost 0.005 deep_prev_false_s2       mean  -3.1056 cvar95   6.8446 cvar99   8.8042 cost 0.5423 trades 29.94
+cost 0.005 ntb_s0                   mean  -2.7403 cvar95   7.5552 cvar99  10.6469 cost 0.1816 trades  2.74
+cost 0.005 ntb_s1                   mean  -2.7620 cvar95   7.2094 cvar99   9.9790 cost 0.2024 trades  3.22
+cost 0.005 ntb_s2                   mean  -2.8053 cvar95   7.0038 cvar99   9.5743 cost 0.2446 trades  4.36
+cost 0.01 no_hedge                 mean  -2.5712 cvar95  10.6459 cvar99  15.3996 cost 0.0000 trades  0.00
+cost 0.01 bs_delta                 mean  -4.4017 cvar95  11.7816 cvar99  15.3689 cost 1.8362 trades 16.30
+cost 0.01 model_delta              mean  -4.6284 cvar95  12.1914 cvar99  15.4896 cost 2.0612 trades 25.41
+cost 0.01 leland                   mean  -4.3710 cvar95  11.4244 cvar99  15.0440 cost 1.8067 trades 18.76
+cost 0.01 ww(5)                    mean  -3.7877 cvar95  11.3146 cvar99  14.9538 cost 1.2223 trades  8.02
+cost 0.01 time(15)                 mean  -3.4737 cvar95  10.9153 cvar99  15.0709 cost 0.9091 trades  2.00
+cost 0.01 deep_prev_true_s0        mean  -3.4917 cvar95   7.8368 cvar99  10.4989 cost 0.9295 trades 29.78
+cost 0.01 deep_prev_true_s1        mean  -3.4631 cvar95   7.5775 cvar99  10.0939 cost 0.8987 trades 29.73
+cost 0.01 deep_prev_true_s2        mean  -3.5079 cvar95   7.7063 cvar99  10.6510 cost 0.9477 trades 29.70
+cost 0.01 deep_prev_false_s0       mean  -3.3655 cvar95   7.2861 cvar99   9.2916 cost 0.8013 trades 29.89
+cost 0.01 deep_prev_false_s1       mean  -3.4152 cvar95   7.2956 cvar99   9.2883 cost 0.8512 trades 29.93
+cost 0.01 deep_prev_false_s2       mean  -3.4262 cvar95   7.3086 cvar99   9.3210 cost 0.8625 trades 29.90
+cost 0.01 ntb_s0                   mean  -2.8829 cvar95   8.0771 cvar99  11.1286 cost 0.3206 trades  1.97
+cost 0.01 ntb_s1                   mean  -2.9337 cvar95   7.9495 cvar99  10.6646 cost 0.3728 trades  2.07
+cost 0.01 ntb_s2                   mean  -2.8870 cvar95   8.2657 cvar99  11.1808 cost 0.3265 trades  2.13
+    cost_eps           family  mean_pnl     cvar95  cvar95_sd     cvar99      cost     trades  turnover  n_seeds
+0     0.0000         bs_delta -2.565495   9.379514        NaN  12.894395  0.000000  16.303920  1.842527        1
+1     0.0000  deep_prev_false -2.556758   7.432245   0.012746  10.990256  0.000000  29.972017  3.821740        3
+2     0.0000   deep_prev_true -2.565336   7.587451   0.012318  11.186699  0.000000  29.965593  4.188797        3
+3     0.0000           leland -2.565495   9.379514        NaN  12.894395  0.000000  16.303920  1.842527        1
+4     0.0000      model_delta -2.567244   9.634908        NaN  12.887164  0.000000  25.410860  2.076031        1
+5     0.0000         no_hedge -2.571237  10.645863        NaN  15.399617  0.000000   0.000000  0.000000        1
+6     0.0000              ntb -2.559722   7.016007   0.045606  10.157605  0.000000   8.023397  0.853157        3
+7     0.0000          time(1) -2.565495   9.379514        NaN  12.894395  0.000000  16.303920  1.842527        1
+8     0.0000         ww(0.05) -2.565495   9.379514        NaN  12.894395  0.000000  16.303920  1.842527        1
+9     0.0005         bs_delta -2.657305   9.494869        NaN  13.013076  0.091810  16.303920  1.842527        1
+10    0.0005  deep_prev_false -2.678418   7.177790   0.004242  10.292248  0.118273  29.959880  2.371174        3
+11    0.0005   deep_prev_true -2.695156   7.326264   0.038940  10.476597  0.133869  29.962537  2.697436        3
+12    0.0005           leland -2.656875   9.461043        NaN  12.975153  0.091528  16.687440  1.836812        1
+13    0.0005      model_delta -2.670304   9.755693        NaN  13.009623  0.103060  25.410860  2.076031        1
+14    0.0005         no_hedge -2.571237  10.645863        NaN  15.399617  0.000000   0.000000  0.000000        1
+15    0.0005              ntb -2.589464   6.671637   0.050224   9.471490  0.030286   6.148770  0.601075        3
+16    0.0005          time(1) -2.657305   9.494869        NaN  13.013076  0.091810  16.303920  1.842527        1
+17    0.0005            ww(1) -2.631728   9.459042        NaN  13.007456  0.066243   9.467500  1.329189        1
+18    0.0010         bs_delta -2.749115   9.610734        NaN  13.132430  0.183620  16.303920  1.842527        1
+19    0.0010  deep_prev_false -2.753419   7.000176   0.018911   9.840369  0.191746  29.959060  1.922575        3
+20    0.0010   deep_prev_true -2.767220   7.232039   0.033639  10.214485  0.209293  29.954983  2.115653        3
+21    0.0010           leland -2.747975   9.551650        NaN  13.066752  0.182678  16.949000  1.832954        1
+22    0.0010      model_delta -2.773364   9.877346        NaN  13.132909  0.206119  25.410860  2.076031        1
+23    0.0010         no_hedge -2.571237  10.645863        NaN  15.399617  0.000000   0.000000  0.000000        1
+24    0.0010              ntb -2.616407   6.816301   0.267111   9.779057  0.058145   4.780220  0.576740        3
+25    0.0010          time(1) -2.749115   9.610734        NaN  13.132430  0.183620  16.303920  1.842527        1
+26    0.0010            ww(2) -2.697971   9.556060        NaN  13.108737  0.132486   9.467500  1.329189        1
+27    0.0020         bs_delta -2.932735   9.843771        NaN  13.372534  0.367240  16.303920  1.842527        1
+28    0.0020  deep_prev_false -2.838760   6.775456   0.014066   9.217033  0.275635  29.939133  1.384311        3
+29    0.0020   deep_prev_true -2.918031   7.232438   0.149516  10.161642  0.357043  29.941077  1.803356        3
+30    0.0020           leland -2.929326   9.741026        NaN  13.259055  0.364145  17.340160  1.826739        1
+31    0.0020      model_delta -2.979483  10.122374        NaN  13.382691  0.412239  25.410860  2.076031        1
+32    0.0020         no_hedge -2.571237  10.645863        NaN  15.399617  0.000000   0.000000  0.000000        1
+33    0.0020              ntb -2.655702   6.871734   0.246150   9.744429  0.096026   3.996977  0.478454        3
+34    0.0020          time(3) -2.843098   9.875302        NaN  13.541845  0.277302   6.326610  1.391707        1
+35    0.0020            ww(2) -2.819815   9.754189        NaN  13.322049  0.254412   8.707560  1.275965        1
+36    0.0050         bs_delta -3.483595  10.554767        NaN  14.105745  0.918100  16.303920  1.842527        1
+37    0.0050  deep_prev_false -3.097688   6.828433   0.020026   8.771960  0.534075  29.939893  1.076936        3
+38    0.0050   deep_prev_true -3.148220   7.042682   0.109611   9.505320  0.586211  29.834317  1.184342        3
+39    0.0050           leland -3.470188  10.345711        NaN  13.891885  0.905345  18.071400  1.816228        1
+40    0.0050      model_delta -3.597841  10.874657        NaN  14.150240  1.030597  25.410860  2.076031        1
+41    0.0050         no_hedge -2.571237  10.645863        NaN  15.399617  0.000000   0.000000  0.000000        1
+42    0.0050              ntb -2.769199   7.256102   0.278660  10.066744  0.209507   3.438177  0.418019        3
+43    0.0050          time(5) -3.181715  10.410315        NaN  14.158240  0.617818   4.248310  1.239723        1
+44    0.0050            ww(5) -3.201434  10.335130        NaN  13.926833  0.636031   8.707560  1.275965        1
+45    0.0100         bs_delta -4.401695  11.781587        NaN  15.368938  1.836200  16.303920  1.842527        1
+46    0.0100  deep_prev_false -3.402323   7.296793   0.011302   9.300314  0.838325  29.905260  0.846508        3
+47    0.0100   deep_prev_true -3.487554   7.706883   0.129680  10.414590  0.925290  29.737153  0.937577        3
+48    0.0100           leland -4.371040  11.424385        NaN  15.043973  1.806727  18.762760  1.811533        1
+49    0.0100      model_delta -4.628439  12.191445        NaN  15.489575  2.061195  25.410860  2.076031        1
+50    0.0100         no_hedge -2.571237  10.645863        NaN  15.399617  0.000000   0.000000  0.000000        1
+51    0.0100              ntb -2.901209   8.097436   0.159059  10.991308  0.339933   2.055823  0.340256        3
+52    0.0100         time(15) -3.473733  10.915263        NaN  15.070895  0.909083   1.999920  0.908222        1
+53    0.0100            ww(5) -3.787691  11.314578        NaN  14.953843  1.222344   8.020800  1.225645        1

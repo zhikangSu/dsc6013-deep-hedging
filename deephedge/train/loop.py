@@ -128,14 +128,18 @@ class World:
                 if per_inst == 2:
                     swaps.append(d_h[..., 1])
             return torch.stack(stocks + swaps, dim=-1)
+        K2 = float(self.cfg.get("K2", self.K + 1.0)) if self.payoff_name == "call_spread" else None
         if name == "heston_model":
-            deltas, _ = heston_model_hedge(paths, self.p, self.dt, self.K, d=self.d)
+            deltas, _ = heston_model_hedge(paths, self.p, self.dt, self.K, d=self.d, K2=K2)
             if self.d == 2:
                 deltas[..., 1] = deltas[..., 1] / self.varswap_scale
             return deltas
         if name == "bs_delta":
             sigma = None if self.model in ("heston", "bates") else self.sigma
-            return bs_delta_hedge(paths, self.dt, self.K, sigma=sigma, d=self.d)
+            deltas = bs_delta_hedge(paths, self.dt, self.K, sigma=sigma, d=self.d)
+            if K2 is not None:
+                deltas = deltas - bs_delta_hedge(paths, self.dt, K2, sigma=sigma, d=self.d)
+            return deltas
         if name == "no_hedge":
             return torch.zeros(paths["S"].shape[0], self.n_steps, self.d, device=paths["S"].device, dtype=paths["S"].dtype)
         raise ValueError(name)

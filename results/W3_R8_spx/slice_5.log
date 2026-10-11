@@ -1,0 +1,13 @@
+27 windows on cuda:0
+2023-05-15 nu=6.5 sim cvar75 deep 3.002 bs 3.099 | real pnl deep -2.059 bs -1.768 (250s)
+2023-05-30 nu=6.7 sim cvar75 deep 3.171 bs 3.271 | real pnl deep -2.249 bs -1.648 (462s)
+2023-06-13 nu=6.7 sim cvar75 deep 2.714 bs 2.793 | real pnl deep -1.970 bs -1.463 (252s)
+2023-06-28 nu=6.9 sim cvar75 deep 2.925 bs 3.013 | real pnl deep -1.785 bs -1.481 (259s)
+2023-07-13 nu=6.9 sim cvar75 deep 2.735 bs 2.818 | real pnl deep -1.141 bs -1.384 (339s)
+2023-07-27 nu=6.9 sim cvar75 deep 2.609 bs 2.686 | real pnl deep -1.525 bs -1.474 (275s)
+2023-08-10 nu=6.8 sim cvar75 deep 3.241 bs 3.343 | real pnl deep -1.367 bs -1.436 (255s)
+2023-08-24 nu=6.8 sim cvar75 deep 3.093 bs 3.188 | real pnl deep -1.697 bs -1.803 (246s)
+2023-09-08 nu=6.8 sim cvar75 deep 3.061 bs 3.156 | real pnl deep -1.632 bs -1.674 (351s)
+2023-09-22 nu=6.9 sim cvar75 deep 4.081 bs 4.220 | real pnl deep -1.109 bs -1.866 (246s)
+2023-10-06 nu=7.3 sim cvar75 deep 3.436 bs 3.543 | real pnl deep -2.360 bs -2.062 (318s)
+2023-10-20 nu=7.6 sim cvar75 deep 3.498 bs 3.603 | real pnl deep -2.543 bs -2.074 (247s)

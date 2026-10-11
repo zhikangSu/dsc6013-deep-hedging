@@ -1,0 +1,16 @@
+config experiments/base_bates.yaml seed 2 device cuda:0 overrides ['cost_eps=0.001', 'model.type=ntb', 'test.baselines=[]']
+it    500 loss 17.6964 val_risk 8.1881 mean_pnl -2.6559 cost 0.0955 lr 0.00500 t 163s
+it   1000 loss 8.4093 val_risk 7.8477 mean_pnl -2.6470 cost 0.0878 lr 0.00500 t 273s
+it   1500 loss 7.0157 val_risk 7.8395 mean_pnl -2.6395 cost 0.0818 lr 0.00500 t 342s
+it   2000 loss 6.4434 val_risk 8.0054 mean_pnl -2.6520 cost 0.0923 lr 0.00500 t 411s
+it   2500 loss 6.1839 val_risk 7.9228 mean_pnl -2.6457 cost 0.0882 lr 0.00500 t 480s
+it   3000 loss 6.3093 val_risk 7.9167 mean_pnl -2.6447 cost 0.0864 lr 0.00500 t 550s
+it   3500 loss 6.5340 val_risk 8.7280 mean_pnl -2.6481 cost 0.0901 lr 0.00500 t 620s
+it   4000 loss 6.1290 val_risk 6.4493 mean_pnl -2.6210 cost 0.0605 lr 0.00313 t 689s
+it   4500 loss 6.1805 val_risk 6.2857 mean_pnl -2.6200 cost 0.0587 lr 0.00174 t 755s
+it   5000 loss 6.0831 val_risk 6.2520 mean_pnl -2.6185 cost 0.0562 lr 0.00097 t 825s
+it   5500 loss 6.0493 val_risk 6.2242 mean_pnl -2.6182 cost 0.0566 lr 0.00054 t 914s
+it   6000 loss 6.1503 val_risk 6.2074 mean_pnl -2.6170 cost 0.0551 lr 0.00030 t 1001s
+after BN recalibration: val_risk 6.2034 mean_pnl -2.6172 cost 0.0554
+deep           price 6.2475 mean_pnl -2.6185 std 1.4994 cvar99 8.3572 cost 0.0554 trades 5.03
+done in 1065s

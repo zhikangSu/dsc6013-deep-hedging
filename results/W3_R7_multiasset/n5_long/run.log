@@ -1,0 +1,1 @@
+config experiments/base_heston_multi.yaml seed 0 device cuda:0 overrides ['train.n_iter=24000', 'train.eval_every=2000']

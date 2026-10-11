@@ -16,8 +16,10 @@ from deephedge.instruments.variance_swap import dL_dv_discrete
 
 
 @torch.no_grad()
-def heston_model_hedge(paths: dict, p: HestonParams, dt: float, K: float, d: int = 2, n_nodes: int = 1024):
-    """Paper eq. (33): delta^1 = d u/d s, delta^2 = (d u/d v) / (d L/d v) with u the Heston call price.
+def heston_model_hedge(paths: dict, p: HestonParams, dt: float, K: float, d: int = 2, n_nodes: int = 1024,
+                       K2: float | None = None):
+    """Paper eq. (33): delta^1 = d u/d s, delta^2 = (d u/d v) / (d L/d v) with u the Heston price of the
+    liability: a call struck at K, or a call spread long K / short K2 when K2 is given.
 
     Also returns the model price u(t_k, S_k, V_k) along the paths.
     """
@@ -26,6 +28,9 @@ def heston_model_hedge(paths: dict, p: HestonParams, dt: float, K: float, d: int
     k = torch.arange(n, device=S.device, dtype=torch.float64).unsqueeze(0).expand(N, -1)
     tau = (n - k) * dt
     price, delta_s, dv = heston_call(S.double(), V.double(), tau, K, p, n_nodes=n_nodes)
+    if K2 is not None:
+        price2, delta2, dv2 = heston_call(S.double(), V.double(), tau, K2, p, n_nodes=n_nodes)
+        price, delta_s, dv = price - price2, delta_s - delta2, dv - dv2
     deltas = [delta_s]
     if d == 2:
         dl = dL_dv_discrete(n - k, p, dt)

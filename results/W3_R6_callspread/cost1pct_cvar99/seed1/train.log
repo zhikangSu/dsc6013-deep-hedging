@@ -1,0 +1,14 @@
+config experiments/base_heston.yaml seed 1 device cuda:0 overrides ['world.payoff=call_spread', 'world.K2=101.0', 'loss.alpha=0.99', 'cost_eps=0.01', 'test.baselines=[heston_model]']
+it    500 loss 3.9305 val_risk 156.4137 mean_pnl -16.1299 cost 15.5389 lr 0.00500 t 58s
+it   1000 loss 7.7492 val_risk 12.1008 mean_pnl -3.5074 cost 2.9101 lr 0.00500 t 116s
+it   1500 loss 2.0795 val_risk 2.1148 mean_pnl -1.1388 cost 0.5381 lr 0.00500 t 173s
+it   2000 loss 2.1958 val_risk 3.1386 mean_pnl -1.1794 cost 0.5768 lr 0.00500 t 231s
+it   2500 loss 2.0247 val_risk 1.8999 mean_pnl -1.0752 cost 0.4753 lr 0.00500 t 289s
+it   3000 loss 1.9485 val_risk 3.4464 mean_pnl -1.9181 cost 1.3188 lr 0.00500 t 349s
+it   3500 loss 1.6126 val_risk 1.4667 mean_pnl -0.8413 cost 0.2425 lr 0.00500 t 408s
+it   4000 loss 1.3316 val_risk 1.3133 mean_pnl -0.7794 cost 0.1798 lr 0.00313 t 465s
+it   4500 loss 1.1514 val_risk 1.2890 mean_pnl -0.7976 cost 0.1973 lr 0.00174 t 522s
+it   5000 loss 1.0496 val_risk 1.2936 mean_pnl -0.8036 cost 0.2036 lr 0.00097 t 582s
+it   5500 loss 1.0130 val_risk 1.1446 mean_pnl -0.7136 cost 0.1136 lr 0.00054 t 641s
+it   6000 loss 1.0045 val_risk 1.1238 mean_pnl -0.6971 cost 0.0971 lr 0.00030 t 711s
+after BN recalibration: val_risk 1.0179 mean_pnl -0.6683 cost 0.0684

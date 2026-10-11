@@ -42,7 +42,7 @@ def _gl_nodes(n: int, device, dtype):
 
 def heston_call(
     S: torch.Tensor, v: torch.Tensor, tau: torch.Tensor, K: float, p: HestonParams,
-    n_nodes: int = 1024, chunk: int = 20000, with_greeks: bool = True,
+    n_nodes: int = 1024, chunk: int = 8000, with_greeks: bool = True,
 ):
     """Price (and delta, dC/dv) of a European call for broadcastable tensors S, v, tau.
 
