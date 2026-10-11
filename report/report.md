@@ -6,11 +6,11 @@ DSC 6013 Final Project · Option A (replication of Buehler, Gonon, Teichmann and
 
 ## 1. Background and Introduction
 
-A bank that sells an option must hedge it. In the Black–Scholes world the hedge is the delta, rebalanced continuously and for free. Real markets trade discretely, charge transaction costs and have stochastic volatility; under those frictions Leland (1985) folds costs into the volatility and Whalley and Wilmott (1997) show that the optimal policy is a *no-trade band* around the delta with half-width proportional to (cost × gamma² / risk aversion)^{1/3}.
+A bank that sells an option must hedge it. In the Black–Scholes world the hedge is the delta, rebalanced continuously and for free. Real markets trade discretely, charge costs and have stochastic volatility; Leland (1985) folds costs into the volatility, and Whalley and Wilmott (1997) show that the optimal policy is a *no-trade band* around the delta with half-width proportional to (cost × gamma² / risk aversion)^{1/3}.
 
-Buehler et al. (2019) replace the closed-form hedge with a neural network: the position at each step is the output of a small network that reads the market state and the previous position, trained by minimising a convex risk measure of the terminal profit-and-loss over simulated paths. The method needs only a simulator and is used in production at J.P. Morgan.
+Buehler et al. (2019) replace the closed-form hedge with a neural network that reads the market state and the previous position at each step, trained by minimising a convex risk measure of the terminal profit-and-loss over simulated paths. The method needs only a simulator and is used in production at J.P. Morgan.
 
-Kumar (2026) applied deep hedging to five years of Deribit Bitcoin options and found that no trained network beat the classical benchmarks: all traded almost every hour and lost more than the Whalley–Wilmott band. His networks do not receive the previous position, the input that Buehler et al. (Figure 5) identify as necessary under costs. This project (i) replicates the core results of Buehler et al., (ii) uses the replicated machinery to test whether the missing input explains Kumar's failure, and (iii) repeats the real-data test with the corrected design.
+Kumar (2026) applied deep hedging to five years of Deribit Bitcoin options: no trained network beat the classical benchmarks, all traded almost every hour and lost more than the Whalley–Wilmott band. His networks do not receive the previous position, the input Buehler et al. (Figure 5) identify as necessary under costs. This project (i) replicates the core results of Buehler et al., (ii) tests in simulation whether the missing input explains Kumar's failure, and (iii) repeats the real-data test with the corrected design.
 
 ## 2. Research Questions
 
@@ -27,7 +27,7 @@ The replication uses the paper's Heston model: dS = √V S dB, dV = κ(θ − V)
 
 ### 3.2 Policies and training objective
 
-The deep hedge follows the paper: one network per step with inputs (log S_k, V_k, δ_{k−1}), two hidden layers of d + 15 units, ReLU and batch normalisation, and terminal P&L −Z + Σ δ_k·(S_{k+1} − S_k) − Σ ε|δ_k − δ_{k−1}| S_k. The objective is the optimised-certainty-equivalent form of expected shortfall at level α (a trainable threshold plus the mean excess loss divided by 1 − α) or entropic risk with λ = 1. Adam with the paper's learning rate 0.005 trains on a fresh batch of 4,096 paths at every step. Two details the paper does not discuss mattered: the variance swap is quoted in units 1,000 times larger so that optimal positions are O(1) rather than O(300), and after training the batch-normalisation statistics are re-estimated on 200 fresh batches, because with the heavy-tailed variance feature the running averages differ from the batch statistics the policy was optimised with (the same network priced the option at 2.00 before and 1.95 after recalibration).
+The deep hedge follows the paper: one network per step with inputs (log S_k, V_k, δ_{k−1}), two hidden layers of d + 15 units, ReLU and batch normalisation, and terminal P&L −Z + Σ δ_k·(S_{k+1} − S_k) − Σ ε|δ_k − δ_{k−1}| S_k. The objective is the optimised-certainty-equivalent form of expected shortfall at level α or entropic risk with λ = 1; Adam with the paper's learning rate 0.005 trains on a fresh batch of 4,096 paths at every step. Two details the paper does not discuss mattered: the variance swap is quoted in units 1,000 times larger so that optimal positions are O(1) rather than O(300), and after training the batch-normalisation statistics are re-estimated on 200 fresh batches, because with the heavy-tailed variance feature the running averages differ from the batch statistics the policy was optimised with (the same network: 2.00 before, 1.95 after).
 
 Rule-based policies share the same P&L code: the Heston model hedge (∂u/∂S and ∂u/∂V ÷ ∂L/∂V from the characteristic function), Black–Scholes delta at the instantaneous volatility, Leland's delta, the Whalley–Wilmott band, rebalancing every m steps, and Sepp's analytic optimal frequency. A no-transaction-band network (Imaki et al., 2021) outputs the two half-widths of a band around the Black–Scholes delta instead of the position.
 
@@ -67,7 +67,7 @@ Each simulated configuration is trained with five seeds (three for the diagnosti
 | R4 cost 1%, ES 0.99: with vs without previous position | 5.51 vs 6.74 | 4.20 ± 0.02 vs 4.23 ± 0.01 (cost 1.12 vs 1.25) | same sign, gap 0.7% instead of 22% |
 | R5 log-log slope of price increment vs cost, BS / Heston (Fig. 10/11) | 0.67 / 0.71 | 0.80 ± 0.02 / 0.81 ± 0.02 | sub-linear, steeper than 2/3 |
 
-Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the hedging-error distributions coincide (Figure 1) and the learned delta is within 0.01 of the Heston delta. The risk-aversion trade-off (Figure 2) has the paper's shape. Quantitatively our 0.99 policies are markedly better than the paper's (2.64 versus 3.49; the model hedge itself scores 3.37), and the same holds with 1% costs (4.20 versus 5.51). We attribute this to optimisation: with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail, whereas batches of 4,096 and recalibrated batch normalisation give a far less noisy gradient. The paper's claim that the previous-position input is necessary under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. The price increment grows as ε^0.80 (Figure 3) rather than ε^0.67; a fixed delta hedge scales as ε^1.05, so the networks adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this range. The zero-cost anchor is converged: in the Black–Scholes world the deep hedge's entropic price (2.356) equals the delta hedge's (2.354). Appendix A adds the near-digital call spread (Fig. 8/9) and the five-asset portfolio (Section 5.4).
+Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the hedging-error distributions coincide (Figure 1) and the learned delta is within 0.01 of the Heston delta. The risk-aversion trade-off (Figure 2) has the paper's shape. Our 0.99 policies are markedly better than the paper's (2.64 versus 3.49; the model hedge scores 3.37), as with 1% costs (4.20 versus 5.51); we attribute this to optimisation, since with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail. The paper's claim that the previous-position input is necessary under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. The price increment grows as ε^0.80 (Figure 3) rather than ε^0.67; a fixed delta hedge scales as ε^1.05, so the networks adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this range. The zero-cost anchor is converged: in the Black–Scholes world the deep hedge's entropic price (2.356) equals the delta hedge's (2.354). Appendix A adds the near-digital call spread (Fig. 8/9) and the five-asset portfolio (Section 5.4).
 
 ### 4.2 Diagnosis in simulation (RQ1)
 
@@ -123,7 +123,7 @@ In the stationary window pretraining plus fine-tuning gives the best tail of all
 
 ### 4.5 Limitations and critical remarks
 
-*Replication.* The paper reports neither iterations, seeds nor confidence intervals, so exact agreement is impossible by construction; we report seed dispersion. Two implicit choices, the variance-swap unit and batch-normalisation statistics at evaluation, each move the headline price by 3–30%; a replication that matched the paper without controlling them would be lucky rather than right.
+*Replication.* The paper reports neither iterations, seeds nor confidence intervals, so exact agreement is impossible by construction. Two implicit choices, the variance-swap unit and batch-normalisation statistics, each move the headline price by 3–30%; a replication that matched the paper without controlling them would be lucky rather than right.
 
 *Real data.* One snapshot day per month leaves few independent days, hence wide intervals. Mid quotes are dominated by tick-size artefacts in wide markets; the 50% spread cap is itself a modelling choice. The hedging instrument is each option's expiry future, not a single spot price. Kumar's study is an unreviewed preprint whose Whalley–Wilmott risk aversion is dimensionless, unlike the original; we used his form and tuned it on validation data.
 
@@ -193,7 +193,14 @@ With one asset the network reaches the model hedge within 1–8% in 8,000 steps;
 
 With jumps, delta hedging barely reduces the tail (10.65 to 9.38): the short call's tail risk comes from the jump, and the long stock of the hedge loses on the same jump. The learned policies cut the tail by 39% and every rule stays above 9.4. Policies trained without jumps still beat delta hedging by 20% under jumps but trail jump-trained policies by 30%; policies trained with jumps lose only 4% when jumps are absent. Training on the richer simulator is the robust default, which is why the real-data pretraining uses a Bates generator.
 
-[R8_APPENDIX]
+**Table A6. S&P 500 experiment (paper Section 5.5, reduced).** For every 30-trading-day window starting every ten trading days between January 2018 and July 2026 (216 windows), a GJR-GARCH(1,1)-t model is fitted to the preceding five years of daily log returns, a deep hedger (one network per day, inputs log S and log σ, expected shortfall 0.75, no cost) is trained on paths of the fitted model, and both it and the Black–Scholes delta hedge with the GARCH forecast of the remaining average variance are evaluated on the real path that follows.
+
+| Strategy | Real-path mean P&L | Real-path std | Real-path ES 0.75 | Real-path ES 0.95 | Simulated ES 0.75 (window average) |
+|---|---|---|---|---|---|
+| Deep hedge | −2.287 | 1.065 | 3.706 | 5.497 | 3.506 |
+| BS delta, GARCH-filtered vol | −2.211 | 1.191 | 3.717 | 5.900 | 3.634 |
+
+On the real windows the deep hedge matches the delta hedge on average and has a thinner tail (7% lower ES 0.95, 11% lower dispersion), winning on 44% of individual windows; in simulation the improvement is 3.5%. This agrees qualitatively with the paper's modest gains; we did not reproduce its 300 weekly windows or the 240-day maturity.
 
 ## Appendix B. Source code
 
