@@ -175,9 +175,9 @@ We replicated the core of *Deep Hedging* with every number traceable to a closed
 |---|---|---|---|---|---|
 | 1 asset (p0 = q) | 0.143 / 0.151 / 0.153 | 0.141 / 0.141 / 0.143 | 0.378–0.391 | 0.376 | ≈ 20 min |
 | 5 assets, 8,000 steps | 0.862 / 1.003 / 1.028 | 0.712 / 0.713 / 0.718 | 0.926–1.011 | 0.841–0.844 | ≈ 58 min |
-| 5 assets, 24,000 steps (1 seed) | [N5_LONG] | 0.71 | | | |
+| 5 assets, 24,000 steps (1 seed) | 0.782 | 0.712 | 0.882 | 0.841 | ≈ 78 min |
 
-With one asset the network reaches the model hedge within 1–8% in 8,000 steps; with five assets the same budget reaches 1.2–1.4 times the model hedge's error, so the method scales but needs more iterations in higher dimension (the paper used 200,000).
+With one asset the network reaches the model hedge within 1–8% in 8,000 steps; with five assets the same budget reaches 1.2–1.4 times the model hedge's error and 24,000 steps bring the gap down to 10% with an identical 99% tail (11.49 versus 11.47), so the method scales but needs more iterations in higher dimension (the paper used 200,000).
 
 **Table A5. Bates world (paper's Heston parameters plus Merton jumps, 5 per year, mean −5%, dispersion 5%), stock-only hedging, ES 0.95 on 100,000 shared paths; last two columns are misspecification tests.**
 
