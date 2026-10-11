@@ -16,7 +16,26 @@ import re
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
 from docx.shared import Pt, Inches, RGBColor
+
+
+def set_cjk_font(doc: Document, font: str):
+    """Use `font` for East Asian text in the common styles (python-docx only sets the Latin font)."""
+    for name in ("Normal", "Title", "Heading 1", "Heading 2", "Heading 3", "List Bullet", "List Number", "Caption"):
+        try:
+            st = doc.styles[name]
+        except KeyError:
+            continue
+        st.font.name = font
+        rpr = st.element.get_or_add_rPr()
+        rfonts = rpr.find(qn("w:rFonts"))
+        if rfonts is None:
+            rfonts = rpr.makeelement(qn("w:rFonts"), {})
+            rpr.append(rfonts)
+        rfonts.set(qn("w:eastAsia"), font)
+        rfonts.set(qn("w:ascii"), font)
+        rfonts.set(qn("w:hAnsi"), font)
 
 
 def add_runs(par, text):
@@ -129,10 +148,13 @@ def main():
     ap.add_argument("--md", default="report/report.md")
     ap.add_argument("--out", default="report/report.docx")
     ap.add_argument("--no-code", action="store_true")
+    ap.add_argument("--cjk-font", default=None, help="East Asian font for a Chinese report, e.g. 'Microsoft YaHei'")
     args = ap.parse_args()
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     doc = Document()
     st = doc.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(10.5)
+    if args.cjk_font:
+        set_cjk_font(doc, args.cjk_font)
     md_to_docx(args.md, doc, os.path.dirname(os.path.abspath(args.md)))
     if not args.no_code:
         add_code_appendix(doc, root)

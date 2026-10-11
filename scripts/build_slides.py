@@ -21,10 +21,23 @@ import yaml
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
+from pptx.oxml.ns import qn
 
 ACCENT = RGBColor(0x0F, 0x6E, 0x66)
 INK = RGBColor(0x17, 0x21, 0x1F)
 MUTED = RGBColor(0x5A, 0x66, 0x63)
+FONT = "Calibri"
+
+
+def style_run(run, size, bold=False, color=INK):
+    run.font.size = Pt(size); run.font.bold = bold; run.font.color.rgb = color; run.font.name = FONT
+    rpr = run._r.get_or_add_rPr()
+    for tag in ("a:ea", "a:cs"):
+        el = rpr.find(qn(tag))
+        if el is None:
+            el = rpr.makeelement(qn(tag), {})
+            rpr.append(el)
+        el.set("typeface", FONT)
 
 
 def add_text(slide, left, top, width, height, lines, size=18, bold=False, color=INK, bullet=False):
@@ -41,7 +54,7 @@ def add_text(slide, left, top, width, height, lines, size=18, bold=False, color=
         p.text = ("• " if bullet and level == 0 else ("– " if bullet else "")) + str(txt)
         p.level = level
         for r in p.runs:
-            r.font.size = Pt(size - 3 * level); r.font.bold = bold; r.font.color.rgb = color; r.font.name = "Calibri"
+            style_run(r, size - 3 * level, bold, color)
         p.space_after = Pt(6)
     return tb
 
@@ -85,7 +98,7 @@ def build(spec, out):
                     cell = tbl.cell(r, c); cell.text = str(val)
                     for p in cell.text_frame.paragraphs:
                         for run in p.runs:
-                            run.font.size = Pt(12 if r else 13); run.font.bold = (r == 0)
+                            style_run(run, 12 if r else 13, bold=(r == 0))
         add_text(s, Inches(0.6), Inches(7.0), Inches(12), Inches(0.4), [f"{i} / {len(spec['slides']) + 1}"], size=10, color=MUTED)
         if sl.get("notes"):
             s.notes_slide.notes_text_frame.text = sl["notes"]
@@ -97,7 +110,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--spec", default="slides/content.yaml")
     ap.add_argument("--out", default="slides/deck.pptx")
+    ap.add_argument("--font", default="Calibri", help="font for all text, e.g. 'Microsoft YaHei' for a Chinese deck")
     args = ap.parse_args()
+    global FONT
+    FONT = args.font
     with open(args.spec) as f:
         spec = yaml.safe_load(f)
     build(spec, args.out)
