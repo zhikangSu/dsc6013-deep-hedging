@@ -17,6 +17,8 @@ def main():
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--diag-seeds", type=int, default=3)
     ap.add_argument("--ntb-only", action="store_true", help="only the NTB training jobs for the I2 benchmark")
+    ap.add_argument("--bates-only", action="store_true", help="only the Bates-world diagnosis + NTB jobs (I3)")
+    ap.add_argument("--spread-only", action="store_true", help="only the call-spread jobs (R6)")
     args = ap.parse_args()
     jobs = []
     seeds = range(args.seeds)
@@ -53,6 +55,26 @@ def main():
                 jobs.append(f"{PY} --config {H} --seed {s} --set world.instruments=[stock] --set loss.alpha=0.95 "
                             f"--set cost_eps={c} --set model.type=ntb --set test.baselines=[] "
                             f"--out results/W4_I1_ntb/cost_{c}/seed{s}")
+    if args.bates_only:
+        # I3: the same diagnosis grid in the Bates (jumps) world, plus NTB networks
+        BT = "experiments/base_bates.yaml"
+        jobs = []
+        for s in range(args.diag_seeds):
+            for c in ("0", "0.0005", "0.001", "0.002", "0.005", "0.01"):
+                for prev in ("true", "false"):
+                    jobs.append(f"{PY} --config {BT} --seed {s} --set cost_eps={c} --set model.use_prev={prev} "
+                                f"--out results/W4_I3_bates/cost_{c}/prev_{prev}/seed{s}")
+                jobs.append(f"{PY} --config {BT} --seed {s} --set cost_eps={c} --set model.type=ntb --set test.baselines=[] "
+                            f"--out results/W4_I3_bates_ntb/cost_{c}/seed{s}")
+    if args.spread_only:
+        # R6: call spread K1=100, K2=101 (paper Fig. 8/9), without cost (CVaR 0.5) and with 1% cost (CVaR 0.99)
+        jobs = []
+        for s in range(args.seeds):
+            jobs.append(f"{PY} --config {H} --seed {s} --set world.payoff=call_spread --set world.K2=101.0 "
+                        f"--out results/W3_R6_callspread/nocost_cvar50/seed{s}")
+            jobs.append(f"{PY} --config {H} --seed {s} --set world.payoff=call_spread --set world.K2=101.0 "
+                        f"--set loss.alpha=0.99 --set cost_eps=0.01 --set test.baselines=[heston_model] "
+                        f"--out results/W3_R6_callspread/cost1pct_cvar99/seed{s}")
     with open(args.out, "w") as f:
         f.write("\n".join(jobs) + "\n")
     print(f"wrote {len(jobs)} jobs to {args.out}")

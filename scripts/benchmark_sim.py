@@ -52,9 +52,15 @@ def rule_deltas(name, param, world, paths, cost):
     raise ValueError(name)
 
 
+EVAL_WORLD_CFG = None  # optional override: evaluate every policy in a different world (misspecification test)
+
+
 def load_policy(run_dir, device):
     with open(os.path.join(run_dir, "config.yaml")) as f:
         cfg = yaml.safe_load(f)
+    if EVAL_WORLD_CFG is not None:
+        cfg = dict(cfg)
+        cfg["world"] = dict(EVAL_WORLD_CFG)
     world = World(cfg["world"])
     model = build_model(cfg, world, device)
     model.load_state_dict(torch.load(os.path.join(run_dir, "model.pt"), map_location=device))
@@ -71,9 +77,14 @@ def main():
     ap.add_argument("--n_test", type=int, default=100000)
     ap.add_argument("--n_val", type=int, default=50000)
     ap.add_argument("--chunk", type=int, default=50000)
+    ap.add_argument("--eval_world_cfg", default=None, help="YAML whose `world` section replaces the training world (misspecification test)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     dev = args.device
+    global EVAL_WORLD_CFG
+    if args.eval_world_cfg:
+        with open(args.eval_world_cfg) as f:
+            EVAL_WORLD_CFG = yaml.safe_load(f)["world"]
 
     cost_dirs = sorted(glob.glob(os.path.join(args.models, "cost_*")), key=lambda d: float(os.path.basename(d).split("_", 1)[1]))
     rows = []
