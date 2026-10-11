@@ -52,8 +52,9 @@ slides:
       - "At 5 bp the networks with and without the position input are identical (4.67 vs 4.68) and both trade almost every step"
       - "Learned policies beat every rule at every cost: −14% vs BS delta at zero cost, −11% vs tuned Whalley–Wilmott at 1%"
       - "The band network trades 2–7 times per episode and matches the tuned Whalley–Wilmott band"
+      - "With jumps (Bates world) delta hedging barely helps (10.6 → 9.4) while learned policies reach 5.7; jump-trained policies transfer to Heston with a 4% loss"
     image: results/W4_I2_benchmark/benchmark_cvar95.png
-    notes: "45 s. This slide rejects our own hypothesis; say so. Frequent rebalancing is what an expected-shortfall objective prescribes at 5 bp."
+    notes: "45 s. This slide rejects our own hypothesis; say so. Frequent rebalancing is what an expected-shortfall objective prescribes at 5 bp. The Bates result motivates pretraining on a jump simulator for the real data."
   - title: "Real Bitcoin data: pipeline and preliminary results"
     bullets:
       - "Free Tardis first-of-month snapshots → hourly quotes → Kumar-style episodes, 50% spread cap, ≈200 per day"
@@ -63,6 +64,14 @@ slides:
       - "Kumar's 2023–2024 window downloads under the source's daily quota; the same code re-runs on arrival"
     image: results/W6_btc_prelim2/figures/btc_test.png
     notes: "60 s. Stress the honest caveat: three test days; intervals [125, 380] vs [111, 512]."
+  - title: "Backup: optional replications"
+    bullets:
+      - "Call spread K1=100/K2=101 (paper Fig. 8/9): without costs deep 0.721 vs model 0.714; with 1% cost the model delta churns (4.25) and the network stops hedging the digital (1.03)"
+      - "Five-asset portfolio (paper Sec. 5.4, d=10, quadratic loss): one asset 0.14 vs 0.14; five assets 0.86–1.03 vs 0.71 after 8,000 steps; higher dimension needs more iterations"
+      - "Sepp (2013) Table 2 reproduced exactly; the paper's cubic (3.14) has a misprinted coefficient"
+      - "S&P 500 GJR-GARCH experiment (paper Sec. 5.5, reduced): [R8_SUMMARY]"
+    image: results/W4_I3_bates_benchmark/benchmark_cvar95.png
+    notes: "Backup slide for questions on completeness; not part of the 7 minutes."
   - title: "What we learned"
     bullets:
       - "The core results of Deep Hedging replicate, and two implementation details decide whether they do"
