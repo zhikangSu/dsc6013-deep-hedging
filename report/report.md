@@ -81,7 +81,7 @@ Without costs the replication is exact: the deep hedge prices the option at 1.95
 | 0.5% | 5.32 / 0.58 / 20.9 | 5.42 / 0.51 / 22.5 | 7.36 | 6.47 |
 | 1% | 5.82 / 0.91 / 18.3 | 6.01 / 0.82 / 21.1 | 8.95 | 7.75 |
 
-This experiment rejects our hypothesis. At Kumar's 5 basis points the two architectures are indistinguishable (4.67 versus 4.68) and both rebalance at almost every step; the position input matters only above 0.5% and then improves the price by 2–3%, by better-timed rather than fewer trades. Under an expected-shortfall objective frequent rebalancing is optimal at realistic costs, so "trading every hour" is not evidence of a broken network. The learned policies also beat both delta hedges by 20–35% at every cost level: with one hedging instrument the market is incomplete and the tail-optimal hedge is not the delta.
+This experiment rejects our hypothesis. At Kumar's 5 basis points the two architectures are indistinguishable (4.67 versus 4.68) and both rebalance at almost every step; the position input matters only above 0.5% and then improves the price by 2–3%, by better-timed rather than fewer trades. Under an expected-shortfall objective frequent rebalancing is optimal at realistic costs, so "trading every hour" is not evidence of a broken network. The learned policies also beat both delta hedges by 20–35%: with one instrument the market is incomplete and the tail-optimal hedge is not the delta.
 
 ### 4.3 Benchmark (RQ2)
 
@@ -101,25 +101,25 @@ The learned policies dominate every rule at every cost level: 14% below the Blac
 
 ### 4.4 Real Bitcoin options (RQ3)
 
-The Tardis endpoint enforces a daily download quota, so at the time of writing we hold twenty snapshot days from 2020–2021 (4,031 episodes); Kumar's window (September 2023 – December 2024) is still downloading. **Table 5** reports a chronological split within 2020–2021: 14 training days (2,463 episodes), three validation days, three test days (544 episodes).
+The Tardis endpoint enforces a daily download quota, so the training data are the twenty 2020–2021 snapshot days (the 2022 files and the 2023 validation months have not arrived yet). **Table 5** reports two test windows: a *stationary* window inside the training regime (October–December 2021, 3 days, 544 episodes, trained on the preceding 14 days) and the first nine months of *Kumar's* window (September 2023 – May 2024, 9 days, 4,272 episodes, trained on all twenty 2020–2021 days with the last three as validation).
 
-**Table 5. Real Deribit episodes, test window October–December 2021, 5 bp cost, USD per option; learned policies averaged over three seeds.**
+**Table 5. Real Deribit episodes, 5 bp cost, expected shortfall 0.95 of the loss in USD per option; learned policies averaged over three seeds (mean ± std).**
 
-| Strategy | Mean P&L | ES 0.95 of loss | Mean cost | Trades |
-|---|---|---|---|---|
-| No hedge | −2 | 2,810 | 0 | 0 |
-| BS delta (hourly) | 28 | 377 | 26.4 | 20.5 |
-| Leland | 31 | 376 | 26.5 | 20.5 |
-| Whalley–Wilmott, tuned (λ=2000) | 24 | 406 | 23.5 | 10.6 |
-| Whalley–Wilmott, Kumar's λ=60 | 35 | 492 | 21.2 | 6.5 |
-| Feed-forward, no position input (Kumar) | 99 ± 10 | 327 ± 37 | 26.3 | 20.5 |
-| Feed-forward, with position input | 88 ± 6 | 408 ± 58 | 26.6 | 20.5 |
-| Band network | 59 ± 1 | 413 ± 23 | 19.9 | 5.3 |
-| Pretrained in simulation, then fine-tuned: no position input | 58 ± 10 | 310 ± 28 | 26.8 | 20.5 |
-| Pretrained, then fine-tuned: with position input | 69 ± 1 | 279 ± 2 | 27.0 | 20.5 |
-| Pretrained, then fine-tuned: band network | 31 ± 0 | 377 ± 0 | 24.6 | 15.2 |
+| Strategy | 2021 window: ES 0.95 | trades | Kumar window: ES 0.95 | mean P&L | trades |
+|---|---|---|---|---|---|
+| No hedge | 2,810 | 0 | 1,975 | −11 | 0 |
+| BS delta (hourly) | 377 | 20.5 | 404 | −18 | 18.2 |
+| Leland | 376 | 20.5 | 416 | −19 | 18.2 |
+| Whalley–Wilmott, tuned on validation | 406 | 10.6 | 404 | −18 | 7.6 |
+| Whalley–Wilmott, Kumar's λ=60 | 492 | 6.5 | 383 | −7 | 5.4 |
+| Feed-forward, no position input (Kumar) | 327 ± 37 | 20.5 | 815 ± 109 | −25 | 18.2 |
+| Feed-forward, with position input | 408 ± 58 | 20.5 | 730 ± 39 | −26 | 18.2 |
+| Band network | 413 ± 23 | 5.3 | 494 ± 2 | −12 | 5.0 |
+| Pretrained, fine-tuned: no position input | 310 ± 28 | 20.5 | 636 ± 15 | −18 | 18.2 |
+| Pretrained, fine-tuned: with position input | 279 ± 2 | 20.5 | 623 ± 22 | −23 | 18.2 |
+| Pretrained, fine-tuned: band network | 377 ± 0 | 15.2 | 460 ± 3 | −18 | 11.5 |
 
-Three observations survive the small sample. First, the Whalley–Wilmott band is *worse* than hourly delta hedging and validation selects the narrowest band: at 5 bp the cost of trading every hour (about 7% of the tail loss) is smaller than the hedging error a band introduces, and Kumar's λ=60 band loses 30% more in the tail. Second, networks trained from scratch on fourteen days learn a directional bet: their mean P&L triples and their tail varies widely across seeds. Third, pretraining on simulated Bitcoin-like episodes and fine-tuning removes most of that bias and gives the best tail risk of all strategies, 279 against 377 for the delta hedge, consistently across seeds. The cluster-by-day intervals, [125, 380] against [111, 512], overlap: with three test days nothing is statistically separated, which is also our point about Kumar's sixteen-day test set.
+In the stationary window pretraining plus fine-tuning gives the best tail of all strategies (279 against 377 for the delta hedge), networks trained from scratch learn a directional bet, and the Whalley–Wilmott band is worse than hourly delta hedging. In Kumar's window his result reproduces: every learned policy loses to the delta hedge (623–815 against 404), his λ=60 band is the best strategy, and the band network degrades least. Median implied volatility fell from 84% in the training years to 40–78% in the test months; policies that learned one regime do not survive the next, whereas delta hedging and bands are regime-free by construction. The position input and pretraining each help (730 versus 815, 623 versus 730) but do not close the gap, and cluster-by-day intervals overlap in both windows.
 
 ### 4.5 Limitations and critical remarks
 
@@ -131,7 +131,7 @@ Three observations survive the small sample. First, the Whalley–Wilmott band i
 
 ## 5. Conclusion
 
-We replicated the core of *Deep Hedging* with every number traceable to a closed-form check: without costs the learned hedge is the model hedge (1.954 versus 1.948), the risk-aversion trade-off and delta surfaces match, and the price grows sub-linearly in the cost. Where our numbers differ from the paper's they are better, and two implementation choices, the variance-swap unit and batch-normalisation statistics, decide whether a replication succeeds. Our explanation of Kumar's negative result, the missing position input, does not survive a controlled test: at realistic costs the architectures are equivalent and both trade almost every hour, as an expected-shortfall objective prescribes. The difference on Bitcoin data lies in the data: wide quotes, few independent days and policies that learn a drift. Simulation pretraining addresses that directly and, on the window available so far, gives the lowest tail loss of any strategy; the full test on Kumar's window will decide whether this holds beyond three test days.
+We replicated the core of *Deep Hedging* with every number traceable to a closed-form check: without costs the learned hedge is the model hedge (1.954 versus 1.948), the risk-aversion trade-off and delta surfaces match, and the price grows sub-linearly in the cost. Where our numbers differ from the paper's they are better, and two implementation choices, the variance-swap unit and batch-normalisation statistics, decide whether a replication succeeds. Our explanation of Kumar's negative result, the missing position input, does not survive a controlled test: at realistic costs the architectures are equivalent and both trade almost every hour, as an expected-shortfall objective prescribes. The difference on Bitcoin data lies in the data: wide quotes, few independent days and regimes that change. Within a stationary regime simulation pretraining gives the lowest tail loss of any strategy; across the regime change into Kumar's window every learned policy, pretrained or not, loses to delta hedging and to the Whalley–Wilmott band, which are regime-free by construction. Deep hedging on real data is a data problem before it is an architecture problem; training on the years adjacent to the test window, once the download quota allows, is the obvious next step.
 
 ## References
 
@@ -157,7 +157,9 @@ We replicated the core of *Deep Hedging* with every number traceable to a closed
 
 ![Figure 5. Steps with a position change above 0.01 as a function of the cost level, with and without the previous-position input.](../results/W2_W3_replication/i1_trades_vs_cost.png)
 
-![Figure 6. Real Bitcoin episodes, test window October–December 2021: tail loss and trading frequency by strategy.](../results/W6_btc_prelim2/figures/btc_test.png)
+![Figure 6. Real Bitcoin episodes, stationary test window October–December 2021: tail loss and trading frequency by strategy.](../results/W6_btc_prelim2/figures/btc_test.png)
+
+![Figure 7. Real Bitcoin episodes, Kumar's window September 2023 – May 2024 (policies trained on 2020–2021): tail loss and trading frequency by strategy.](../results/W6_btc_kumar_partial/figures/btc_test.png)
 
 **Table A1. Sepp (2013) Table 2, diffusion case I, this project versus the paper.** u 0.5692% / 0.5692%, c 0.0151% / 0.0151%, p 0.2461% / 0.2461%, f 0.0004% / 0.0004%, N* 241 / 239, Sharpe 0.88 / 0.89. The two-unit difference in N* comes from a misprint in the paper's cubic equation (3.14) (coefficient 1/3 instead of 8/27); the printed coefficient reproduces 239 exactly. The jump-diffusion columns and Tables 3, 5, 7 and 9 agree to the second decimal (results/W4_sepp/).
 
