@@ -161,6 +161,7 @@ def main():
     ap.add_argument("--episodes", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--train_start", default=None, help="first snapshot day of the training set (default: all earlier days)")
     ap.add_argument("--train_end", default="2022-12-31")
     ap.add_argument("--val_start", default="2023-01-01")
     ap.add_argument("--val_end", default="2023-08-31")
@@ -185,7 +186,7 @@ def main():
     def log(m):
         print(m, flush=True); logf.write(m + "\n"); logf.flush()
 
-    splits = {"train": (None, args.train_end), "val": (args.val_start, args.val_end), "test": (args.test_start, args.test_end),
+    splits = {"train": (args.train_start, args.train_end), "val": (args.val_start, args.val_end), "test": (args.test_start, args.test_end),
               "ext": (args.ext_start, args.ext_end)}
     data = {}
     for name, (a, b) in splits.items():
