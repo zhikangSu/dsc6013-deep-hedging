@@ -59,11 +59,12 @@ slides:
     bullets:
       - "Free Tardis first-of-month snapshots → hourly quotes → Kumar-style episodes, 50% spread cap, ≈200 per day"
       - "Same P&L for every strategy; WW risk aversion tuned on validation; cluster bootstrap over days"
-      - "Stationary 2021 window: pretrained + fine-tuned network has the best tail (279 vs delta 377); bands hurt at 5 bp"
-      - "Kumar's window (Sep 2023 – May 2024, 4,272 episodes), trained on 2020–21: his result reproduces; every learned policy loses (623–815 vs delta 404), his λ=60 band is best (383)"
-      - "Why: implied vol fell from 84% (training) to 40–78% (test); learned policies do not survive the regime change, delta and bands are regime-free"
+      - "Three windows: 2021 stationary (3 days); Kumar's Sep 2023–May 2024 (9 days, trained on 2020–21); May–Nov 2024 (7 days, trained on the preceding months)"
+      - "2021: pretrained network best (279 vs delta 377). Kumar's window: his result reproduces, every learned policy loses (623–815 vs 404), his λ=60 band best"
+      - "Recent training data do not rescue free-form networks (542–728 vs 442); only the pretrained band network reaches parity with the best rule (438 vs 430)"
+      - "Why: regimes drift (IV 84% → 40–78%), few independent days, noisy mids; structure + pretraining remove the variance of learning but do not beat regime-free rules"
     image: results/W6_btc_kumar_partial/figures/btc_test.png
-    notes: "60 s. Two windows, two answers: within a regime learning wins, across regimes it loses. Say that the remaining months of the window and the 2022 training data arrive under the quota and the same code re-runs."
+    notes: "60 s. Three windows, one lesson: learning wins once on a tiny window and never on the larger ones; the only learned policy at parity is the band network with pretraining. Say the full 16-month window re-runs automatically when the last files land."
   - title: "Backup: optional replications"
     bullets:
       - "Call spread K1=100/K2=101 (paper Fig. 8/9): without costs deep 0.721 vs model 0.714; with 1% cost the model delta churns (4.25) and the network stops hedging the digital (1.03)"
@@ -75,7 +76,7 @@ slides:
   - title: "What we learned"
     bullets:
       - "The core results of Deep Hedging replicate, and two implementation details decide whether they do"
-      - "A missing position input does not explain Kumar's result; regime change and small, noisy data do. Within a regime pretrained networks win, across regimes delta and bands win"
+      - "A missing position input does not explain Kumar's result; drifting regimes and small, noisy data do. Out of sample only the pretrained band network matches delta and Whalley–Wilmott; nothing beats them"
       - "In simulation learned policies dominate every rule, by 39% when there are jumps; on real data the simulator-to-market gap is the binding constraint"
       - "Limitations: one snapshot day per month, a preprint baseline, risk-aversion units; 2022 training data and the rest of the window pending"
     notes: "30 s. Three takeaways, then questions."

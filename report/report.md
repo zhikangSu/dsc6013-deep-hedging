@@ -117,7 +117,17 @@ The Tardis endpoint enforces a daily download quota, so the training data are th
 | Pretrained, fine-tuned: with position input | 279 ± 2 | 20.5 | 623 ± 22 | −23 | 18.2 |
 | Pretrained, fine-tuned: band network | 377 ± 0 | 15.2 | 460 ± 3 | −18 | 11.5 |
 
-In the stationary window pretraining plus fine-tuning gives the best tail of all strategies (279 against 377 for the delta hedge), networks trained from scratch learn a directional bet, and the Whalley–Wilmott band is worse than hourly delta hedging. In Kumar's window his result reproduces: every learned policy loses to the delta hedge (623–815 against 404), his λ=60 band is the best strategy, and the band network degrades least. Median implied volatility fell from 84% in the training years to 40–78% in the test months; policies that learned one regime do not survive the next, whereas delta hedging and bands are regime-free by construction. The position input and pretraining each help (730 versus 815, 623 versus 730) but do not close the gap, and cluster-by-day intervals overlap in both windows.
+**Table 6. Third split: training on recent months (September 2023 – February 2024, alone or together with 2020–2021), validation March–April 2024, test May–November 2024 (7 days, 4,008 episodes); ES 0.95 in USD.**
+
+| Strategy | Trained on recent months only | Recent months + 2020–2021 |
+|---|---|---|
+| BS delta (hourly) / Leland | 442 / 444 | 442 / 444 |
+| Whalley–Wilmott, Kumar's λ=60 / tuned | 430 / 440 | 430 / 440 |
+| Feed-forward from scratch (no position / position) | 1,123 / 1,114 | 728 / 689 |
+| Feed-forward pretrained (no position / position) | 558 / 542 | 599 / 621 |
+| Band network from scratch / pretrained | 959 / 438 | 539 / 439 |
+
+On the small stationary window a pretrained network has the best tail of all strategies (279 against 377 for the delta hedge). On the two larger windows no learned policy beats the classical rules. In Kumar's window his result reproduces: every learned policy loses to the delta hedge (623–815 against 404) and his λ=60 band is the best strategy; median implied volatility fell from 84% in the training years to 40–78% in the test months. Training on the months just before the test window (Table 6) does not rescue the free-form networks (542–728 against 442; from scratch on six days, 1,114), but the pretrained band network reaches parity with the best rule (438 against 430). Structure and simulation pretraining remove the variance of learning from a few snapshot days; they do not produce a policy that beats regime-free rules out of sample, and cluster-by-day intervals overlap throughout.
 
 ### 4.5 Limitations and critical remarks
 
@@ -129,7 +139,7 @@ In the stationary window pretraining plus fine-tuning gives the best tail of all
 
 ## 5. Conclusion
 
-We replicated the core of *Deep Hedging* with every number traceable to a closed-form check: without costs the learned hedge is the model hedge (1.954 versus 1.948), the risk-aversion trade-off and delta surfaces match, and the price grows sub-linearly in the cost. Where our numbers differ from the paper's they are better, and two implementation choices, the variance-swap unit and batch-normalisation statistics, decide whether a replication succeeds. Our explanation of Kumar's negative result, the missing position input, does not survive a controlled test: at realistic costs the architectures are equivalent and both trade almost every hour, as an expected-shortfall objective prescribes. The difference on Bitcoin data lies in the data: wide quotes, few independent days and regimes that change. Within a stationary regime simulation pretraining gives the lowest tail loss of any strategy; across the regime change into Kumar's window every learned policy, pretrained or not, loses to delta hedging and to the Whalley–Wilmott band, which are regime-free by construction. Deep hedging on real data is a data problem before it is an architecture problem; training on the years adjacent to the test window, once the download quota allows, is the obvious next step.
+We replicated the core of *Deep Hedging* with every number traceable to a closed-form check: without costs the learned hedge is the model hedge (1.954 versus 1.948), the risk-aversion trade-off and delta surfaces match, and the price grows sub-linearly in the cost. Where our numbers differ from the paper's they are better, and two implementation choices, the variance-swap unit and batch-normalisation statistics, decide whether a replication succeeds. Our explanation of Kumar's negative result, the missing position input, does not survive a controlled test: at realistic costs the architectures are equivalent and both trade almost every hour, as an expected-shortfall objective prescribes. The difference on Bitcoin data lies in the data: wide quotes, few independent days and regimes that drift. On one small stationary window a pretrained network had the lowest tail loss; on the two larger windows no learned policy beat delta hedging or the Whalley–Wilmott band, which are regime-free by construction, and only the band network with simulation pretraining reached parity. Deep hedging on real data is a data problem before it is an architecture problem: structure and pretraining remove the variance of learning, but nothing learned from a few snapshot days beat a regime-free rule out of sample.
 
 ## References
 
