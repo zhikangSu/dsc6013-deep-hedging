@@ -10,7 +10,7 @@ A bank that sells an option must hedge it. In the Black–Scholes world the hedg
 
 Buehler et al. (2019) replace the closed-form hedge with a neural network that reads the market state and the previous position at each step, trained by minimising a convex risk measure of the terminal profit-and-loss over simulated paths. The method needs only a simulator and is used in production at J.P. Morgan.
 
-Kumar (2026) applied deep hedging to five years of Deribit Bitcoin options: no trained network beat the classical benchmarks, all traded almost every hour and lost more than the Whalley–Wilmott band. His networks do not receive the previous position, the input Buehler et al. (Figure 5) identify as necessary under costs. This project (i) replicates the core results of Buehler et al., (ii) tests in simulation whether the missing input explains Kumar's failure, and (iii) repeats the real-data test with the corrected design.
+Kumar (2026) applied deep hedging to five years of Deribit Bitcoin options: no trained network beat the classical benchmarks and all traded almost every hour. His networks do not receive the previous position, the input Buehler et al. (Figure 5) identify as necessary under costs. This project (i) replicates the core results of Buehler et al., (ii) tests in simulation whether the missing input explains Kumar's failure, and (iii) repeats the real-data test with the corrected design.
 
 ## 2. Research Questions
 
@@ -33,7 +33,7 @@ Rule-based policies share the same P&L code: the Heston model hedge (∂u/∂S a
 
 ### 3.3 Real Bitcoin data
 
-Tardis.dev publishes the full Deribit options order book for the first day of every month free of charge. Each daily file (0.4–1.2 GB, about 10 million quote updates) is reduced to hourly snapshots, and an episode is one contract followed hourly from its first to its last two-sided quote (4–24 steps, truncated at a 50% relative spread), hedged with the underlying at 5 basis points, as in Kumar (2026). Option values are USD mid prices; features are moneyness, time to maturity, mark implied volatility, Black–Scholes delta and a call/put flag. Learned policies share one network across steps and are trained on P&L normalised by the initial underlying price; results are in USD with cluster-bootstrap intervals over days.
+Tardis.dev publishes the full Deribit options order book for the first day of every month free of charge. Each daily file (0.4–5.7 GB, 7–130 million quote updates) is reduced to hourly snapshots, and an episode is one contract followed hourly from its first to its last two-sided quote (4–24 steps, truncated at a 50% relative spread), hedged with the underlying at 5 basis points, as in Kumar (2026). Option values are USD mid prices; features are moneyness, time to maturity, mark implied volatility, Black–Scholes delta and a call/put flag. Learned policies share one network across steps and are trained on P&L normalised by the initial underlying price; results are in USD with cluster-bootstrap intervals over days.
 
 ### 3.4 Evaluation protocol
 
@@ -67,7 +67,7 @@ Each simulated configuration is trained with five seeds (three for the diagnosti
 | R4 cost 1%, ES 0.99: with vs without previous position | 5.51 vs 6.74 | 4.20 ± 0.02 vs 4.23 ± 0.01 (cost 1.12 vs 1.25) | same sign, gap 0.7% instead of 22% |
 | R5 log-log slope of price increment vs cost, BS / Heston (Fig. 10/11) | 0.67 / 0.71 | 0.80 ± 0.02 / 0.81 ± 0.02 | sub-linear, steeper than 2/3 |
 
-Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the hedging-error distributions coincide (Figure 1) and the learned delta is within 0.01 of the Heston delta. The risk-aversion trade-off (Figure 2) has the paper's shape. Our 0.99 policies are markedly better than the paper's (2.64 versus 3.49; the model hedge scores 3.37), as with 1% costs (4.20 versus 5.51); we attribute this to optimisation, since with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail. The paper's claim that the previous-position input is necessary under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. The price increment grows as ε^0.80 (Figure 3) rather than ε^0.67; a fixed delta hedge scales as ε^1.05, so the networks adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this range. The zero-cost anchor is converged: in the Black–Scholes world the deep hedge's entropic price (2.356) equals the delta hedge's (2.354). Appendix A adds the near-digital call spread (Fig. 8/9) and the five-asset portfolio (Section 5.4).
+Without costs the replication is exact: the deep hedge prices the option at 1.954 against 1.948 for the model hedge, the hedging-error distributions coincide (Figure 1) and the learned delta is within 0.01 of the Heston delta. The risk-aversion trade-off (Figure 2) has the paper's shape. Our 0.99 policies are markedly better than the paper's (2.64 versus 3.49; the model hedge scores 3.37), as with 1% costs (4.20 versus 5.51); we attribute this to optimisation, since with the paper's batch size of 256 only two or three paths per batch fall into the 1% tail. The paper's claim that the previous-position input is necessary under costs survives only in sign: it lowers the price by 0.7% and costs by 10%, not by 22%. The price increment grows as ε^0.80 (Figure 3) rather than ε^0.67; a fixed delta hedge scales as ε^1.05, so the networks adapt to costs, but less than the Whalley–Wilmott asymptotics predict over this range. Appendix A adds the near-digital call spread (Fig. 8/9) and the five-asset portfolio (Section 5.4).
 
 ### 4.2 Diagnosis in simulation (RQ1)
 
@@ -99,23 +99,23 @@ The learned policies dominate every rule at every cost level: 14% below the Blac
 
 ### 4.4 Real Bitcoin options (RQ3)
 
-The Tardis endpoint enforces a daily download quota, so the training data are the twenty 2020–2021 snapshot days (the 2022 files and the 2023 validation months have not arrived yet). **Table 5** reports two test windows: a *stationary* window inside the training regime (October–December 2021, 3 days, 544 episodes, trained on the preceding 14 days) and the first nine months of *Kumar's* window (September 2023 – May 2024, 9 days, 4,272 episodes, trained on all twenty 2020–2021 days with the last three as validation).
+Training uses the 27 snapshot days up to July 2022 that the Tardis quota delivered (2020, 2021 and January–July 2022), validation the four days of May–August 2023 (1,183 episodes). **Table 5** reports two test windows: a *stationary* window inside the training regime (October–December 2021, 3 days, 544 episodes, trained on the preceding 14 days) and *Kumar's* full window (September 2023 – December 2024, 16 days, 8,064 episodes after the spread cap; Kumar has 11,546 from the same days).
 
 **Table 5. Real Deribit episodes, 5 bp cost, expected shortfall 0.95 of the loss in USD per option; learned policies averaged over three seeds (mean ± std).**
 
 | Strategy | 2021 window: ES 0.95 | trades | Kumar window: ES 0.95 | mean P&L | trades |
 |---|---|---|---|---|---|
-| No hedge | 2,810 | 0 | 1,975 | −11 | 0 |
-| BS delta (hourly) | 377 | 20.5 | 404 | −18 | 18.2 |
-| Leland | 376 | 20.5 | 416 | −19 | 18.2 |
-| Whalley–Wilmott, tuned on validation | 406 | 10.6 | 404 | −18 | 7.6 |
-| Whalley–Wilmott, Kumar's λ=60 | 492 | 6.5 | 383 | −7 | 5.4 |
-| Feed-forward, no position input (Kumar) | 327 ± 37 | 20.5 | 815 ± 109 | −25 | 18.2 |
-| Feed-forward, with position input | 408 ± 58 | 20.5 | 730 ± 39 | −26 | 18.2 |
-| Band network | 413 ± 23 | 5.3 | 494 ± 2 | −12 | 5.0 |
-| Pretrained, fine-tuned: no position input | 310 ± 28 | 20.5 | 636 ± 15 | −18 | 18.2 |
-| Pretrained, fine-tuned: with position input | 279 ± 2 | 20.5 | 623 ± 22 | −23 | 18.2 |
-| Pretrained, fine-tuned: band network | 377 ± 0 | 15.2 | 460 ± 3 | −18 | 11.5 |
+| No hedge | 2,810 | 0 | 1,999 | −29 | 0 |
+| BS delta (hourly) | 377 | 20.5 | 396 | −45 | 18.4 |
+| Leland | 376 | 20.5 | 399 | −46 | 18.4 |
+| Whalley–Wilmott, tuned on validation | 406 | 10.6 | 396 | −44 | 7.7 |
+| Whalley–Wilmott, Kumar's λ=60 | 492 | 6.5 | 387 | −35 | 5.6 |
+| Feed-forward, no position input (Kumar) | 327 ± 37 | 20.5 | 521 ± 19 | −50 | 18.4 |
+| Feed-forward, with position input | 408 ± 58 | 20.5 | 580 ± 17 | −55 | 18.4 |
+| Band network | 413 ± 23 | 5.3 | 417 ± 30 | −40 | 5.3 |
+| Pretrained, fine-tuned: no position input | 310 ± 28 | 20.5 | 431 ± 9 | −53 | 18.4 |
+| Pretrained, fine-tuned: with position input | 279 ± 2 | 20.5 | 438 ± 7 | −54 | 18.4 |
+| Pretrained, fine-tuned: band network | 377 ± 0 | 15.2 | 394 ± 0 | −45 | 11.2 |
 
 **Table 6. Third split: training on recent months (September 2023 – February 2024, alone or together with 2020–2021), validation March–April 2024, test May–November 2024 (7 days, 4,008 episodes); ES 0.95 in USD.**
 
@@ -127,13 +127,13 @@ The Tardis endpoint enforces a daily download quota, so the training data are th
 | Feed-forward pretrained (no position / position) | 558 / 542 | 599 / 621 |
 | Band network from scratch / pretrained | 959 / 438 | 539 / 439 |
 
-On the small stationary window a pretrained network has the best tail of all strategies (279 against 377 for the delta hedge). On the two larger windows no learned policy beats the classical rules. In Kumar's window his result reproduces: every learned policy loses to the delta hedge (623–815 against 404) and his λ=60 band is the best strategy; median implied volatility fell from 84% in the training years to 40–78% in the test months. Training on the months just before the test window (Table 6) does not rescue the free-form networks (542–728 against 442; from scratch on six days, 1,114), but the pretrained band network reaches parity with the best rule (438 against 430). Structure and simulation pretraining remove the variance of learning from a few snapshot days; they do not produce a policy that beats regime-free rules out of sample, and cluster-by-day intervals overlap throughout.
+On the small stationary window a pretrained network has the best tail of all strategies (279 against 377 for the delta hedge). On the two larger windows no learned policy beats the classical rules. In Kumar's full window his result reproduces: the free-form networks lose to the delta hedge whether trained from scratch (521–580 against 396) or pretrained (431–438), his λ=60 band is the best strategy (387), and only the pretrained band network reaches parity (394). Median implied volatility fell from 80% in the training years to 59% in the test months (41–77% by day). Training on the months just before the test window (Table 6) does not rescue the free-form networks (542–728 against 442; from scratch on six days, 1,114), while the pretrained band network again matches the best rule (438 against 430). Structure and simulation pretraining remove the variance of learning from a few snapshot days but do not beat regime-free rules out of sample; cluster-by-day intervals overlap throughout (delta hedge [294, 462], pretrained band [288, 462]).
 
 ### 4.5 Limitations and critical remarks
 
 *Replication.* The paper reports neither iterations, seeds nor confidence intervals, so exact agreement is impossible by construction. Two implicit choices, the variance-swap unit and batch-normalisation statistics, each move the headline price by 3–30%; a replication that matched the paper without controlling them would be lucky rather than right.
 
-*Real data.* One snapshot day per month leaves few independent days, hence wide intervals. Mid quotes are dominated by tick-size artefacts in wide markets; the 50% spread cap is itself a modelling choice. The hedging instrument is each option's expiry future, not a single spot price. Kumar's study is an unreviewed preprint whose Whalley–Wilmott risk aversion is dimensionless, unlike the original; we used his form and tuned it on validation data.
+*Real data.* One snapshot day per month leaves few independent days, hence wide intervals, and the training data end fourteen months before Kumar's window. Mid quotes are dominated by tick-size artefacts in wide markets; the 50% spread cap is itself a modelling choice. The hedging instrument is each option's expiry future, not a single spot price. Kumar's study is an unreviewed preprint whose Whalley–Wilmott risk aversion is dimensionless, unlike the original; we used his form and tuned it on validation data.
 
 *Scope.* Sepp's stochastic-volatility analytics were not replicated; the S&P 500 experiment is reduced to one GARCH fit and one network per test window (Appendix A).
 
@@ -167,7 +167,7 @@ We replicated the core of *Deep Hedging* with every number traceable to a closed
 
 ![Figure 6. Real Bitcoin episodes, stationary test window October–December 2021: tail loss and trading frequency by strategy.](../results/W6_btc_prelim2/figures/btc_test.png)
 
-![Figure 7. Real Bitcoin episodes, Kumar's window September 2023 – May 2024 (policies trained on 2020–2021): tail loss and trading frequency by strategy.](../results/W6_btc_kumar_partial/figures/btc_test.png)
+![Figure 7. Real Bitcoin episodes, Kumar's full window September 2023 – December 2024 (policies trained on 2020 – July 2022): tail loss and trading frequency by strategy.](../results/W6_btc_kumar/figures/btc_test.png)
 
 **Table A1. Sepp (2013) Table 2, diffusion case I, this project versus the paper.** u 0.5692% / 0.5692%, c 0.0151% / 0.0151%, p 0.2461% / 0.2461%, f 0.0004% / 0.0004%, N* 241 / 239, Sharpe 0.88 / 0.89. The two-unit difference in N* comes from a misprint in the paper's cubic equation (3.14) (coefficient 1/3 instead of 8/27); the printed coefficient reproduces 239 exactly. The jump-diffusion columns and Tables 3, 5, 7 and 9 agree to the second decimal (results/W4_sepp/).
 
