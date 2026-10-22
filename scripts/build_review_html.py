@@ -30,6 +30,36 @@ code{background:#f6f8fa;padding:1px 4px;border-radius:3px;font-size:.9em}
 """
 
 
+ARTIFACT_CSS = """
+/* layout: one reading column, 68ch, generous margins; tables scroll in place */
+:root{--bg:#fbfaf7;--fg:#1d2126;--muted:#5d6670;--line:#d9d6ce;--head:#f1efe8;--accent:#1f5f8b;--card:#f5f3ed;
+      --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
+      --sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Helvetica,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15181c;--fg:#e4e2dc;--muted:#a0a6ad;--line:#343a41;--head:#1f2429;--accent:#7fb3dc;--card:#1b1f24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181c;--fg:#e4e2dc;--muted:#a0a6ad;--line:#343a41;--head:#1f2429;--accent:#7fb3dc;--card:#1b1f24;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.75;margin:0;
+     padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:68ch;margin:0 auto;min-width:0}
+h1{font-family:var(--serif);font-size:1.8em;line-height:1.3;text-wrap:balance;margin:0 0 .6em}
+h2{font-family:var(--serif);font-size:1.35em;margin:2.2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line);text-wrap:balance}
+h3{font-size:1.08em;margin:1.6em 0 .5em}
+p{margin:.8em 0}
+a{color:var(--accent)}
+.tbl{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;font-size:.88em;min-width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top;white-space:nowrap}
+td:first-child,th:first-child{white-space:normal;min-width:12em}
+th{background:var(--head)}
+img{max-width:100%;height:auto;display:block;margin:1.2em auto;border-radius:4px}
+code{background:var(--head);padding:1px 5px;border-radius:3px;font-size:.88em}
+em{color:var(--muted);font-style:normal;font-weight:600}
+.slide{border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:24px 0;background:var(--card);min-width:0}
+.slide h2{margin-top:0;border:none;font-family:var(--sans);font-size:1.15em}
+.slide .num{color:var(--muted);font-size:.8em;letter-spacing:.06em;text-transform:uppercase}
+.notes{color:var(--muted);font-size:.9em;border-top:1px dashed var(--line);margin-top:12px;padding-top:8px}
+"""
+
+
 def embed_images(html: str, base: Path) -> str:
     def repl(m):
         src = m.group(1)
@@ -46,6 +76,7 @@ def md_to_html(md_path: Path) -> str:
     text = md_path.read_text(encoding="utf-8")
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     body = markdown.markdown(text, extensions=["tables", "fenced_code"])
+    body = body.replace("<table>", '<div class="tbl"><table>').replace("</table>", "</table></div>")
     return embed_images(body, md_path.parent)
 
 
@@ -67,6 +98,7 @@ def slides_to_html(spec_path: Path) -> str:
         if s.get("image"):
             md.append(f"\n![]({s['image']})")
         body = markdown.markdown("\n".join(md), extensions=["tables"])
+        body = body.replace("<table>", '<div class="tbl"><table>').replace("</table>", "</table></div>")
         body = embed_images(body, root)
         notes = f'<div class="notes">备注：{s["notes"]}</div>' if s.get("notes") else ""
         parts.append(f'<div class="slide"><div class="num">第 {i} 页</div>{body}{notes}</div>')
@@ -78,6 +110,8 @@ def main():
     ap.add_argument("--md")
     ap.add_argument("--slides")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--artifact", action="store_true", help="emit a fragment for claude.ai artifacts (title + style + body, theme tokens)")
+    ap.add_argument("--title", default=None)
     a = ap.parse_args()
     if a.md:
         title = Path(a.md).stem
@@ -85,7 +119,12 @@ def main():
     else:
         title = Path(a.slides).stem
         body = slides_to_html(Path(a.slides))
-    html = f'<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>{title}</title><style>{CSS}</style></head><body>{body}</body></html>'
+    title = a.title or title
+    if a.artifact:
+        html = (f'<title>{title}</title><meta name="claude:viewport-fit-sides" content="cover">'
+                f'<style>{ARTIFACT_CSS}</style><main>{body}</main>')
+    else:
+        html = f'<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>{title}</title><style>{CSS}</style></head><body>{body}</body></html>'
     Path(a.out).write_text(html, encoding="utf-8")
     print("wrote", a.out, f"{len(html)/1e6:.1f} MB")
 
