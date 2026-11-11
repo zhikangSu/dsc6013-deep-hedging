@@ -1,4 +1,4 @@
-# Deep Hedging Revisited: Replication and a Real-Data Test on Bitcoin Options
+# Deep Hedging: A Replication and Three Findings on Simulated Benchmarks and Real Bitcoin Options
 
 DSC 6013 Final Project · Group 8 · Option A (replication of Buehler, Gonon, Teichmann and Wood, *Deep Hedging*, Quantitative Finance 2019) with an extension
 
@@ -6,38 +6,38 @@ DSC 6013 Final Project · Group 8 · Option A (replication of Buehler, Gonon, Te
 
 ## 1. Background and Introduction
 
-A bank that sells an option must hedge it. In the Black–Scholes world the hedge is the delta, rebalanced continuously and for free. Real markets trade discretely, charge costs and have changing volatility; Whalley and Wilmott (1997) show that the optimal policy under costs is a *no-trade band* around the delta.
+A bank that sells an option must hedge it. The Black–Scholes hedge is the delta, rebalanced continuously and for free; real markets trade discretely and charge costs, and under costs the optimal policy is a *no-trade band* around the delta (Whalley and Wilmott, 1997).
 
-Buehler et al. (2019) replace closed-form rules with a neural network: at each step a small network reads the market state and the previous position and outputs the new position, trained to minimise a convex risk measure of the terminal profit-and-loss over simulated paths.
+Buehler et al. (2019) replace closed-form rules with neural networks that map the market state and the previous position to the new position and are trained to minimise a convex risk measure of the terminal P&L over simulated paths.
 
-Kumar (2026) applies deep hedging to Deribit Bitcoin options: two LSTMs and a feed-forward network all fail to beat classical baselines and trade almost every hour. None takes the previous position as an explicit input, which Buehler et al. (Figure 5) find important under costs. We (i) replicate the core results of Buehler et al.; (ii) test in simulation whether the missing input explains Kumar's result and benchmark learned policies against tuned rules; (iii) repeat the real-data test on his data source, adding what he lists as future work: band structures, simulation pretraining and several test windows.
+Kumar (2026) applies deep hedging to Deribit Bitcoin options: two LSTMs and a feed-forward network fail to beat classical baselines and trade almost every hour, and none takes the previous position as an input. We replicate the five main experiments of Buehler et al. and report three findings: (i) replication depends on three implementation issues the paper does not mention; (ii) with the stock as the only hedge, most of the network's edge over the Black–Scholes delta comes from the closed-form minimum-variance delta; (iii) on real data Kumar's negative result reproduces, simulator pretraining beats direct training, and the cause is the effective sample size.
 
 ## 2. Research Questions
 
-* **RQ0 (replication).** Can we reproduce (a) the agreement of deep hedge and model hedge without costs, (b) the trade-off between mean and tail loss as risk aversion rises, (c) the role of the previous-position input under costs, (d) the 2/3 power law of price against cost?
+* **RQ0 (replication).** Can we reproduce (a) the agreement of deep hedge and model hedge without costs, (b) the mean–tail trade-off as risk aversion rises, (c) the role of the previous-position input under costs, (d) the 2/3 power law of price against cost, and which implementation details decide success?
 * **RQ1 (diagnosis).** Does removing the previous-position input reproduce, in simulation, the hourly trading Kumar reports?
 * **RQ2 (benchmark).** With the stock as the only hedge, how large is the edge of learned policies over tuned rules, and how much of it requires learning?
-* **RQ3 (real data).** On Deribit episodes, does Kumar's negative result reproduce? What do band structure and simulation pretraining contribute, and does training on real data help or hurt?
+* **RQ3 (real data).** On Deribit episodes, does Kumar's negative result reproduce? What do band structure and simulation pretraining contribute, and how does direct training depend on the number of days?
 
 ## 3. Methodology
 
 ### 3.1 Market simulation
 
-Replication uses the paper's Heston model (κ = 1, θ = 0.04, σ = 2, ρ = −0.7, V₀ = 0.04, S₀ = 100) with thirty daily hedging dates; the liability is a short at-the-money call (risk-neutral price 1.69) and the instruments are the stock and an idealised variance swap. As in the paper, the variance is sampled from its exact transition law and the log-price follows the simplified Broadie–Kaya scheme. Every component was checked against a closed form (Table A1). Robustness experiments add Merton jumps (Bates model).
+Replication uses the paper's Heston model and parameters (ρ = −0.7; Appendix A.1) with thirty daily hedging dates; the liability is a short at-the-money call (risk-neutral price 1.69), hedged with the stock and an idealised variance swap. Every component was checked against a closed form (Table A1). Robustness experiments add Merton jumps (Bates model).
 
 ### 3.2 Policies and objectives
 
-The deep hedge follows the paper: one network per step with inputs (log S_k, V_k, δ_{k−1}), two hidden layers, ReLU and batch normalisation; the terminal P&L is −Z + Σ δ_k·(S_{k+1} − S_k) − Σ ε|δ_k − δ_{k−1}| S_k. The objective is the expected shortfall (ES, i.e. CVaR) at level α, or the entropic risk; we train with Adam, the paper's learning rate 0.005 and 4,096 fresh paths per step (the paper uses 256). Two details the paper omits decide whether replication succeeds: the variance swap is quoted at 1000 times its natural unit, so the optimal position is O(1) rather than about 360; and the batch-norm statistics are re-estimated after training, because the running averages lag the moving weights (five networks priced between 2.00 and 165 all price at 1.95 to 1.96 afterwards).
+The deep hedge follows the paper: one network per step with inputs (log S_k, V_k, δ_{k−1}), two hidden layers and batch normalisation; trades cost ε|δ_k − δ_{k−1}|S_k. The objective is the expected shortfall (ES, i.e. CVaR) at level α, or the entropic risk; we train with Adam and 4,096 fresh paths per step (the paper uses 256). Three issues the paper does not mention decide whether replication succeeds: the variance swap is quoted at 1000 times its natural unit, so the optimal position is O(1) rather than about 360; the batch-norm statistics are re-estimated after training (five networks priced between 2.00 and 165 then all price at 1.95 to 1.96); and the swap is priced by a discrete sum, because the paper's continuous-time formula (31) creates an arbitrage on a discrete grid (Section 4.1).
 
-Rule-based hedges use three target deltas: the Black–Scholes delta at the instantaneous volatility; the Heston model delta u_S; and, for the stock alone, the closed-form minimum-variance delta u_S + ρσu_V/S (jump-aware in the Bates world). Around each target we allow a Whalley–Wilmott band, rebalancing every m days, and scaling by a constant, tuned on 200,000 validation paths. The no-transaction band network (Imaki et al., 2021) outputs the half-widths of a band around the Black–Scholes delta. All strategies share 500,000 test paths; differences carry paired-bootstrap intervals.
+Rule-based hedges target the Black–Scholes delta, the Heston model delta or, for the stock alone, the closed-form minimum-variance delta u_S + ρσu_V/S (with a jump term in the Bates model); around each we tune a Whalley–Wilmott band, a rebalancing interval or a constant scaling on 200,000 validation paths. The band network (Imaki et al., 2021) outputs a band around the Black–Scholes delta. All strategies share 500,000 test paths; differences carry paired-bootstrap intervals.
 
 ### 3.3 Real Bitcoin data
 
-Tardis.dev publishes the full Deribit option order book for the first day of each month; we use the 75 days from January 2020 to July 2026. An episode is one contract's hourly trajectory between its first and last two-sided quote of the day (4 to 24 steps, truncated where the relative spread first exceeds 50%), 24,674 in total. Options are valued at the USD mid price and hedged with the future of their own expiry; every trade, including entry and liquidation, costs 5 basis points.
+Tardis.dev publishes the full Deribit option order book for the first day of each month; we use 75 days from January 2020 to July 2026. An episode is one contract's hourly trajectory within a day (4 to 24 steps, truncated where the relative spread first exceeds 50%), 24,674 in total. Options are valued at the USD mid price and hedged with the future of their own expiry at 5 basis points per trade, including entry and liquidation.
 
-Five policies share one network across steps: a feed-forward network without and with the previous position, a feed-forward network on the last four steps and a 32-unit LSTM (Kumar's two architectures), and a band network. Each comes in three versions: trained on real data only; pretrained on episodes from a parameter-randomised Bates simulator, then fine-tuned on real data with early stopping; and pretrained without fine-tuning. The loss is the ES 0.95 of the normalised P&L. Episodes of one day share one underlying path, so differences carry paired bootstrap intervals clustered by day.
+Five policies share one network across steps: feed-forward networks without and with the previous position, Kumar's two architectures (a feed-forward network on the last four steps and a 32-unit LSTM), and a band network. Each is trained on real data only, pretrained on a parameter-randomised Bates simulator and fine-tuned with early stopping, or pretrained without fine-tuning. Episodes of one day share one underlying path, so differences carry paired bootstrap intervals clustered by day.
 
-The split follows Kumar: 27 days up to July 2022 for training (4,650 episodes), four days in 2023 for validation, 16 days from September 2023 to December 2024 for testing (8,064 episodes). The 19 days of 2025–2026 (8,772 episodes) were first evaluated after all modelling and tuning was finished.
+The split follows Kumar: 27 days up to July 2022 for training (4,650 episodes), four days in 2023 for validation, 16 days from September 2023 to December 2024 for testing (8,064 episodes). The 19 days of 2025–2026 (8,772 episodes), first evaluated after this modelling and tuning, form the held-out window. A training-days experiment trains on the 6 to 52 most recent days before September 2024 and tests on the held-out window (five seeds each).
 
 ## 4. Results Analysis and Discussion
 
@@ -47,23 +47,25 @@ The split follows Kumar: 27 days up to July 2022 for training (4,650 episodes), 
 
 | Experiment | Paper | This project | Verdict |
 |---|---|---|---|
-| Price, ES 0.5, no cost | 1.94 | deep 1.954 ± 0.006; model hedge 1.948 | replicated |
-| Position minus model delta, day 15 | within ±0.05 | mean 0.013, max 0.021 | replicated |
-| Price, ES 0.99, no cost | 3.49 | 2.637 ± 0.006 | same direction, thinner tail |
-| Cost 1%, ES 0.99: with vs without previous position | 5.51 vs 6.74 | 4.20 vs 4.23 | same direction; gap 0.7%, not 22% |
-| Log–log slope of price increment against cost, BS / Heston | 0.67 / 0.71 | 0.80 / 0.81 | sub-linear, steeper than 2/3 |
+| Price, ES 0.5, no cost | 1.94 | deep 1.954 ± 0.006; model hedge 1.948 | matches |
+| Position minus model delta, day 15 | within ±0.05 | mean 0.013, max 0.021 | matches |
+| Price, ES 0.99, no cost | 3.49 | 2.637 ± 0.006 | same direction, lower price |
+| Cost 1%, ES 0.99: with vs without previous position | 5.51 vs 6.74 | 4.20 vs 4.23 | same direction; gain 0.7%, not 22% |
+| Log–log slope of price increment against cost, BS / Heston | 0.67 / 0.71 | 0.80 / 0.81 | same direction (sub-linear), higher exponent |
 
-Without costs replication is exact: the deep hedge prices the option at 1.954, the model hedge at 1.948, the paper at 1.94, and the hedging-error distributions coincide (Figure A1). As risk aversion rises, mean and tail loss trade off in the paper's direction but with different values: our 0.99 strategy prices at 2.64, the paper's at 3.49. Against the table under the paper's Figure 7, the body of the distribution agrees (mean loss part 0.255 vs 0.264) and only the worst 1% differs (0.95 vs 1.80). The model hedge scores 3.37 on this metric, and a network can copy it, so a converged network should not exceed it. Trained as in the paper (batch 256, constant learning rate) and evaluated with running averages, the price is 3.13 (seeds: 2.95 to 3.33); it is 2.87 after re-estimation and 2.68 with a decaying learning rate (Table A3). Optimisation detail explains most of the gap; 0.36 remains unexplained. Under a 1% cost the previous-position input lowers the price by 0.7%, against 22% in the paper. The price increment grows as ε^0.80 rather than ε^0.67: the network adapts to costs without reaching the Whalley–Wilmott asymptote.
+Without costs the numbers match: the deep hedge prices the option at 1.954, the model hedge at 1.948, the paper at 1.94, and the hedging-error distributions coincide (Figure A1). At ES 0.99 the trade-off between mean and tail loss has the paper's direction but different values: our strategy prices at 2.64, the paper's at 3.49. Against the table under the paper's Figure 7 only the worst 1% differs (0.95 vs 1.80; Table A2). Trained as in the paper (batch 256, constant learning rate) and evaluated with running averages, the price is 3.13 (Table A3): training settings explain about 0.5 of the gap and 0.36 remains unexplained. Under a 1% cost the previous-position input lowers the price by 0.7%, against 22% in the paper, and the price increment grows as ε^0.80 rather than ε^0.67. We have not found the cause of these two differences.
+
+The paper's variance-swap price (31) is a continuous-time formula. On a discrete grid the last price move is known one step ahead; the network exploits this arbitrage, earns about 2.3 per path, and the "price" falls to between −1.6 and −2.3. A discrete sum consistent with the simulator removes it (Appendix A.1).
 
 ### 4.2 Diagnosis in simulation (RQ1)
 
-This experiment rejects our hypothesis. With the stock alone and ES 0.95, at Kumar's 5 basis points the networks with and without the position input are indistinguishable (4.648 vs 4.652) and both rebalance at almost every step; the input matters only from a cost of 0.5% (3.1% lower price at 1%). Under an expected-shortfall objective frequent rebalancing is optimal at realistic costs; it is not evidence of a broken network (Table A4).
+The answer to RQ1 is no. With the stock alone and ES 0.95, at Kumar's 5 basis points the networks with and without the position input are indistinguishable (4.648 vs 4.652) and both rebalance at almost every step: under an expected-shortfall objective frequent rebalancing is optimal at realistic costs and does not indicate a failed network (Table A4).
 
 ### 4.3 Benchmark (RQ2)
 
-**Table 2. ES 0.95 with the stock as the only hedge, 500,000 common test paths (standard error about 0.01). Last column: network with position input against the best rule, 95% paired interval.**
+**Table 2. ES 0.95, stock-only hedging, 500,000 common test paths (standard error about 0.01). Last column: network with position input against the best rule, 95% paired interval.**
 
-| World, cost | BS delta | Best rule around BS delta | Min-variance delta | Best rule around it | Band network | Deep, no position | Deep, position | Network vs best rule |
+| Model, cost | BS delta | Best rule around BS delta | Min-variance delta | Best rule around it | Band network | Deep, no position | Deep, position | Network vs best rule |
 |---|---|---|---|---|---|---|---|---|
 | Heston, 0 | 5.29 | 4.96 | 4.73 | 4.73 | 4.99 | 4.55 | 4.54 | −4.0% [−4.1, −3.8] |
 | Heston, 0.05% | 5.40 | 5.05 | 4.85 | 4.83 | 5.14 | 4.65 | 4.65 | −3.7% [−3.8, −3.6] |
@@ -72,18 +74,18 @@ This experiment rejects our hypothesis. With the stock alone and ES 0.95, at Kum
 | Bates, 0 | 9.34 | 6.97 | 5.85 | 5.84 | 6.06 | 5.68 | 5.67 | −2.9% [−3.0, −2.7] |
 | Bates, 1% | 11.74 | 8.23 | 7.83 | 7.04 | 7.52 | 6.98 | 6.80 | −3.4% [−3.6, −3.3] |
 
-Learned policies beat every rule at every cost level, but most of the edge needs no learning. Without costs the network is 14.1% below the Black–Scholes delta; the closed-form minimum-variance delta is already 10.6% below it, and the network adds 4.0%. The reason is ρ = −0.7: when the price falls the variance rises and the option falls by less, so one should hold fewer shares (initially 0.51 for the Black–Scholes delta, 0.30 for the minimum-variance delta, 0.17 for the network). With costs the network's edge over the tuned rule around the minimum-variance delta is 3.0% to 4.5%, every paired interval excluding zero (Figure 1). With jumps the network is 39.3% below the Black–Scholes delta, the jump-aware minimum-variance delta 37.4%. The network rediscovers minimum-variance hedging and lowers the tail by a further 3% to 5%.
+Learned policies beat every rule at every cost level, but most of the edge needs no learning. Without costs the network is 14.1% below the Black–Scholes delta; the closed-form minimum-variance delta is already 10.6% below it, and the network is a further 4.0% lower. The reason is ρ = −0.7: the variance rises when the price falls, so one should hold fewer shares (initially 0.30 instead of 0.51). With costs the network is 3.0% to 4.5% below the tuned rule around the minimum-variance delta, every paired interval excluding zero (Figure 1). With jumps the network is 39.3% below the Black–Scholes delta, the minimum-variance delta with a jump term 37.4%. The network's position has the shape of the minimum-variance delta; in such models deep hedging mainly serves to reach a near-optimal strategy without a closed form, adding 2.5% to 4.5%.
 
-The band network is 4% to 9% worse than rules around the minimum-variance delta, and retraining it around that delta does not help (Table A5): it learns bands that are too wide. Training in the wrong world is costly: networks trained in the Heston world are 9% to 29% worse than the best rule in the Bates world, whereas networks trained in the Bates world tie with the minimum-variance delta in the Heston world (Table A6).
+The band network is 4% to 9% worse than rules around the minimum-variance delta, also when retrained around that delta (Table A5): its bands are too wide. Model misspecification is costly: networks trained in the Heston model are 9% to 29% worse than the best rule in the Bates model; the reverse costs 0.1% (Table A6).
 
-![Figure 1. ES 0.95 against cost in the Heston world (left); decomposition without costs in both worlds (right).](../results/W8_figures/benchmark_en.png)
+![Figure 1. ES 0.95 against cost in the Heston model (left); decomposition without costs in both models (right).](../results/W8_figures/benchmark_en.png)
 
 ### 4.4 Real Bitcoin options (RQ3)
 
-**Table 3. Real Deribit episodes. First row: ES 0.95 in USD; other rows: difference to the hourly delta hedge in %, 95% paired intervals. Free-form: the four networks that output the position directly (Table A8).**
+**Table 3. Real Deribit episodes. First row: ES 0.95 in USD; other rows: difference to the hourly delta hedge in %, 95% paired intervals. Free-form: the four networks that output the position directly.**
 
 <!-- AUTO:TABLE_3 -->
-| Strategy | Kumar's test window (16 days) | 2025–2026 (19 days, evaluated afterwards) |
+| Strategy | Kumar's test window (16 days) | Held-out window, 2025–2026 (19 days) |
 |---|---|---|
 | No hedge / hourly Black–Scholes delta (USD) | 1999 / 396 | 2273 / 681 |
 | Whalley–Wilmott band, Kumar's λ = 60 | −2.3 [−10, +10] | +5.1 [0, +12] |
@@ -95,25 +97,33 @@ The band network is 4% to 9% worse than rules around the minimum-variance delta,
 | Pretrained, not fine-tuned: band network | −0.8 [−3, +2] | +0.6 [−2, +2] |
 <!-- /AUTO:TABLE_3 -->
 
-Kumar's negative result reproduces and is significant in the paired comparison: free-form networks trained on real data alone are 22% to 71% worse than the delta hedge, three of four with intervals excluding zero. His λ = 60 band cannot be distinguished from the delta hedge (−2.3%, interval −10% to +10%).
+Kumar's negative result reproduces and is significant in the paired comparison: free-form networks trained on real data alone are 22% to 71% worse than the delta hedge, three of four with intervals excluding zero. His λ = 60 band does not differ significantly from the delta hedge (−2.3%, interval −10% to +10%).
 
-Pretraining narrows the gap to 8–10%, but the pretraining does the work, not the fine-tuning: without fine-tuning all five networks are indistinguishable from the delta hedge. Early stopping halts 12 of 15 fine-tuning runs after one epoch, which already makes the free-form networks worse. Only the band network ties in all three versions, because its output stays near the delta. The window evaluated afterwards shows the same pattern. The conclusions survive Kumar's cost convention (2.5 basis points, no liquidation charge), dropping wide quotes instead of truncating, and a rolling 2024 window (Tables A8, A9).
+Pretraining narrows the gap to 8–10%, and the improvement comes from the pretraining itself: without fine-tuning none of the five networks differs significantly from the delta hedge. Only the band network shows no significant difference in all three versions, because its output stays near the delta. The held-out window shows the same pattern, as do Kumar's cost convention, dropping wide quotes, and a rolling 2024 window (Tables A8, A9).
 
-Why does real data teach so little? The 4,650 training episodes come from 27 days, and the regime moved: median implied volatility fell from 76% in training to 57% in testing. Across 15 models the mean distance of the position from the Black–Scholes delta is almost proportional to the tail loss, about 6 percentage points per 0.01 shares (Figure 2). In the small 2021 window, where training and test share a regime, the network trained from scratch holds 0.07 shares more than delta and earns 70 USD more per episode; once the regime changes, the same deviation becomes tail loss.
+Why is direct training worse? The 4,650 training episodes come from 27 days, episodes of one day share one path, and median implied volatility fell from 76% in training to 57% in testing. The networks fit the market direction of the training period: across 15 models the mean absolute deviation from the Black–Scholes delta is almost proportional to the tail loss, about 6 percentage points per 0.01 shares (Figure 2).
 
-![Figure 2. Differences to the delta hedge for every model (left, centre); distance from delta against tail loss (right).](../results/W8_figures/btc_forest_en.png)
+![Figure 2. Differences to the delta hedge for every model (left, centre); deviation from delta against tail loss (right).](../results/W8_figures/btc_forest_en.png)
+
+If sample size is the cause, more training days should narrow the gap. Trained on the 6 to 52 most recent days and tested on the held-out window (Figure 3, Table A11), the four free-form networks go monotonically from +49–69% to +8–11%, all four intervals still excluding zero at 52 days. Fine-tuned networks are at 0% to +6% from 12 days on, networks without fine-tuning at 0% to +3%. No strategy is significantly better than the delta hedge.
+
+![Figure 3. Difference to the delta hedge by number of training days, held-out window.](../results/W8_figures/lcurve_en.png)
 
 ### 4.5 Limitations
 
-The paper reports no iteration counts, seeds or intervals, and our 0.99 price gap is only partly explained. "Best rule" means best within three families. One snapshot day per month gives few independent days and wide intervals, with one underlying and trades at mid. Our setting differs from Kumar's in cost convention, treatment of wide spreads and number of episodes (8,064 vs 11,546; Table A10): we reproduce his qualitative finding, not his numbers.
+Our 0.99 price gap is partly explained; the differences in the position input and the cost exponent are not. "Best rule" means best within three families. One snapshot day per month (about 83 available, 75 used) gives few independent days and wide intervals; one underlying, trades at mid. The training-days experiment stops at 52 days and varies the number and the age of the days together. Our setting differs from Kumar's (Table A10): the qualitative finding agrees, the numbers are not comparable.
 
 ## 5. Conclusion
 
-We replicated the core of *Deep Hedging*: without costs the learned hedge is the model hedge (1.954 vs 1.948; paper 1.94), the risk-aversion trade-off has the paper's direction, and prices grow sub-linearly in costs. Where values differ, our price is lower, the position input matters less and the slope is steeper.
+We replicated the five main experiments of *Deep Hedging*. Without costs the learned hedge matches the model hedge (1.954 vs 1.948; paper 1.94); the other three experiments agree in direction and differ in value, one difference being partly explained. Three findings follow.
 
-Our first explanation of Kumar's result, the missing position input, fails a controlled test. A fair benchmark shows that most of the network's edge over textbook rules in simulation (14% to 39%) comes from a closed-form formula; against the minimum-variance delta, learning adds 3% to 5%.
+First, replication is sensitive to implementation details: the quoting scale of the variance swap, the batch-norm statistics, and consistency between pricing and simulation. Otherwise the network fails to converge or exploits an arbitrage in the simulator.
 
-On real Bitcoin options Kumar's finding holds and is stronger: free-form networks trained on 27 days of real data lose significantly to the delta hedge, and the further they move from delta, the more they lose. Networks trained in a simulator and never shown real data tie with the delta hedge, as does the band structure under every training regime; a window opened afterwards confirms this. At this sample size real data should validate a hedging policy, not train it: the bottleneck is the number of independent samples first and network architecture second.
+Second, in simulation most of the network's edge is the minimum-variance delta: of the 14% (Heston) and 39% (Bates) below the Black–Scholes delta, the closed-form formula delivers most, and the network adds 2.5% to 4.5%. The missing position input does not explain Kumar's result.
+
+Third, on real Bitcoin options simulator pretraining beats direct training. Free-form networks trained on 27 days are 22% to 71% worse than the delta hedge; pretrained networks without fine-tuning do not differ significantly from it. The cause is the effective sample size: from 6 to 52 training days the gap of direct training narrows from +49–69% to +8–11%. No strategy is significantly better than the delta hedge.
+
+The findings share a cause: a network exploits every regularity in its training environment, including inconsistencies in the simulator and chance moves in a small sample, so the quality of the training environment determines the result.
 
 ## References
 
@@ -129,7 +139,9 @@ On real Bitcoin options Kumar's finding holds and is stronger: free-form network
 
 ### A.1 Implementation checks and replication details
 
-**Table A1. Ground truths used to validate the implementation.**
+Heston parameters as in the paper: κ = 1, θ = 0.04, σ = 2, ρ = −0.7, V₀ = 0.04, S₀ = 100, T = 30/365. They violate the Feller condition, so the variance is sampled from its exact transition law and the log-price follows the simplified Broadie–Kaya scheme, as in the paper. The Bates model adds Merton jumps (5 per year, mean −5%).
+
+**Table A1. Reference values used to validate the implementation.**
 
 | Check | Expected | Obtained |
 |---|---|---|
@@ -138,7 +150,7 @@ On real Bitcoin options Kumar's finding holds and is stronger: free-form network
 | Variance swap is a martingale | E[S²_T] = S²_0 | within 2% |
 | Deep-hedge price, ES 0.5, no cost | 1.94 (paper) | 1.954 ± 0.006 (5 seeds) |
 | Model-hedge price, ES 0.5, no cost | — | 1.948 ± 0.001 |
-| Entropic price of the BS delta hedge, no cost (BS world) | — | 2.354; deep hedge 2.356 |
+| Entropic price of the BS delta hedge, no cost (Black–Scholes model) | — | 2.354; deep hedge 2.356 |
 | Bates call price (Poisson mixture of Heston prices) | — | 2.567; simulation 2.564 ± 0.002 |
 | Sepp Table 2, diffusion case I (u, c, p, f, N*, Sharpe) | 0.5692%, 0.0151%, 0.2461%, 0.0004%, 239, 0.89 | 0.5692%, 0.0151%, 0.2461%, 0.0004%, 241, 0.88 |
 
@@ -148,7 +160,7 @@ Sepp's N* differs by two units because of a misprint in the paper's cubic equati
 
 ![Figure A2. Hedging-error densities of the strategies trained with ES 0.5 and ES 0.99 (log scale).](../results/W2_W3_replication/fig6_7_cvar_levels.png)
 
-![Figure A3. Price increment against proportional cost under the entropic risk in the Heston world (3 seeds; per-seed slopes 0.79 to 0.83).](../results/W2_W3_replication/fig10_11_slope_heston.png)
+![Figure A3. Price increment against proportional cost under the entropic risk in the Heston model (3 seeds; per-seed slopes 0.79 to 0.83).](../results/W2_W3_replication/fig10_11_slope_heston.png)
 
 ![Figure A4. Network delta minus model delta on day 15, on the grid of the paper's Figure 3.](../results/W2_W3_replication/fig3_delta_diff_k15.png)
 
@@ -159,25 +171,25 @@ Sepp's N* differs by two units because of a misprint in the paper's cubic equati
 | Strategy trained with ES 0.99 | 0.264 / 0.527 / 1.80 | 0.255 / 0.476 / 0.946 |
 | Strategy trained with ES 0.5 | 0.151 / 0.253 / 2.36 | 0.131 / 0.263 / 1.74 |
 
-**Table A3. Effect of the training recipe on the price (means of 3 to 5 seeds; minimum and maximum across seeds in brackets). "Running averages" evaluates on the validation set with the batch-norm running statistics as left by training; "re-estimated" after re-estimating them on 200 fresh batches.**
+**Table A3. Effect of the training setting on the price (means of 3 to 5 seeds; minimum and maximum across seeds in brackets). "Running averages" evaluates on the validation set with the batch-norm running statistics as left by training; "re-estimated" after re-estimating them on 200 fresh batches.**
 
 <!-- AUTO:TABLE_A3 -->
-| Training recipe | Objective | Running averages (validation) | Re-estimated (validation) | Re-estimated (200k test paths) | Seeds |
+| Training setting | Objective | Running averages (validation) | Re-estimated (validation) | Re-estimated (200k test paths) | Seeds |
 |---|---|---|---|---|---|
-| batch 4096, 8,000 steps (our recipe) | ES 0.5 | 34.81 (2.00–165.03) | 1.955 ± 0.006 | 1.954 | 5 |
+| batch 4096, 8,000 steps (our setting) | ES 0.5 | 34.81 (2.00–165.03) | 1.955 ± 0.006 | 1.954 | 5 |
 | batch 256, 30,000 steps | ES 0.5 | 1.96 (1.95–1.98) | 1.951 ± 0.003 | 1.951 | 3 |
-| batch 4096, 8,000 steps (our recipe) | ES 0.99 | 2.75 (2.66–2.90) | 2.642 ± 0.021 | 2.637 | 5 |
+| batch 4096, 8,000 steps (our setting) | ES 0.99 | 2.75 (2.66–2.90) | 2.642 ± 0.021 | 2.637 | 5 |
 | batch 256, 8,000 steps | ES 0.99 | 2.97 (2.82–3.11) | 2.793 ± 0.038 | 2.796 | 3 |
-| batch 256, 30,000 steps | ES 0.99 | 2.70 (2.69–2.71) | 2.684 ± 0.017 | 2.684 | 3 |
+| batch 256, 30,000 steps, decaying learning rate | ES 0.99 | 2.70 (2.69–2.71) | 2.684 ± 0.017 | 2.684 | 3 |
 | batch 256, 30,000 steps, constant learning rate (the paper's setting) | ES 0.99 | 3.13 (2.95–3.33) | 2.873 ± 0.051 | 2.868 | 3 |
 | reported in the paper | ES 0.5 / ES 0.99 | 1.94 / 3.49 | — | — | — |
 <!-- /AUTO:TABLE_A3 -->
 
-The paper's variance-swap price (31) is a continuous-time formula. Used directly on the left-point grid, the last increment of the swap price is a deterministic function of the current variance, which is a riskless arbitrage; the network finds it (over three seeds the ES 0.5 "price" becomes −1.6 to −2.3, with a mean P&L of +2.3) and the experiment is meaningless. We therefore price the swap with the discrete sum consistent with the simulator, an exact martingale on the grid. In this discrete scheme the last increment of the swap price is exactly zero and the network's swap position at that step is unconstrained.
+The paper's variance-swap price (31) is a continuous-time formula. Used directly on the left-point grid, the last increment of the swap price is a deterministic function of the current variance, which is a riskless arbitrage; the network exploits it (over three seeds the ES 0.5 "price" becomes −1.6 to −2.3, with a mean P&L of +2.3) and the experiment is meaningless. We therefore price the swap with the discrete sum consistent with the simulator, an exact martingale on the grid. In this discrete scheme the last increment of the swap price is exactly zero and the network's swap position at that step is unconstrained.
 
 ### A.2 Diagnosis
 
-**Table A4. Heston world, stock-only hedging, ES 0.95, 3 seeds: price / mean cost / number of the 30 steps on which the position changes by more than 0.01. Each configuration is evaluated on its own 200,000 test paths, hence differences of 0.01 to 0.04 from Table 2 (500,000 common paths).**
+**Table A4. Heston model, stock-only hedging, ES 0.95, 3 seeds: price / mean cost / number of the 30 steps on which the position changes by more than 0.01. Each configuration is evaluated on its own 200,000 test paths, hence differences of 0.01 to 0.04 from Table 2 (500,000 common paths).**
 
 | Cost ε | With previous position | Without | Heston delta | BS delta |
 |---|---|---|---|---|
@@ -191,10 +203,10 @@ The Heston delta is worse than the Black–Scholes delta because u_S is the stoc
 
 ### A.3 Full benchmark
 
-**Table A5. All cost levels and rules of Table 2 (ES 0.95; Heston world above, Bates world below).**
+**Table A5. All cost levels and rules of Table 2 (ES 0.95; Heston model above, Bates model below).**
 
 <!-- AUTO:TABLE_A5 -->
-| World, cost | No hedge | BS delta | Leland | WW band | Every m days | c × BS delta | Heston delta | Min-variance delta | Band (min-variance) | Band network | Band network (min-variance reference) | Deep, no position | Deep, position | Trades: band (min-var) / band network / deep |
+| Model, cost | No hedge | BS delta | Leland | WW band | Every m days | c × BS delta | Heston delta | Min-variance delta | Band (min-variance) | Band network | Band network (min-variance reference) | Deep, no position | Deep, position | Trades: band (min-var) / band network / deep |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Heston, 0% | 8.43 | 5.29 | 5.29 | 5.29 | 5.29 | 4.96 (c=0.8) | 5.87 | 4.73 | 4.73 | 4.99 | 5.04 | 4.55 | 4.54 | 28 / 8 / 30 |
 | Heston, 0.05% | 8.43 | 5.40 | 5.41 | 5.40 (λ=10000) | 5.40 (m=1) | 5.05 (c=0.8) | 6.01 | 4.85 | 4.83 (λ=10) | 5.14 | 5.12 | 4.65 | 4.65 | 23 / 5 / 30 |
@@ -212,10 +224,10 @@ The Heston delta is worse than the Black–Scholes delta because u_S is the stoc
 
 The best rule around the Black–Scholes delta is the delta scaled by 0.8 for costs up to 0.2% and the Whalley–Wilmott band above; every tuned parameter lies inside its grid. A trade is counted when the position changes by more than 1e-4.
 
-**Table A6. Misspecification: policies trained in one world and evaluated in the other (ES 0.95; in brackets the difference to the best rule of the evaluation world).**
+**Table A6. Model misspecification: policies trained in one model and evaluated in the other (ES 0.95; in brackets the difference to the best rule of the evaluation model).**
 
 <!-- AUTO:TABLE_A6 -->
-| Cost | Bates world: best rule | network trained in Bates | network trained in Heston | Heston world: best rule | network trained in Heston | network trained in Bates |
+| Cost | Bates model: best rule | network trained in Bates | network trained in Heston | Heston model: best rule | network trained in Heston | network trained in Bates |
 |---|---|---|---|---|---|---|
 | 0% | 5.84 | 5.67 | 7.54 (+29.1%) | 4.73 | 4.54 | 4.73 (+0.1%) |
 | 0.05% | 5.91 | 5.75 | 7.30 (+23.6%) | 4.83 | 4.65 | 4.82 (−0.1%) |
@@ -225,7 +237,7 @@ The best rule around the Black–Scholes delta is the delta scaled by 0.8 for co
 | 1% | 7.04 | 6.80 | 7.67 (+8.9%) | 6.05 | 5.78 | 5.92 (−2.2%) |
 <!-- /AUTO:TABLE_A6 -->
 
-With jumps the Black–Scholes delta hardly contains the tail (no hedge 10.55, delta hedge 9.34): on a downward jump the short call gains, but the shares held as a hedge lose more and cannot be rebalanced in time. Holding fewer shares (0.35 initially rather than 0.51) removes most of that risk.
+With jumps the Black–Scholes delta improves the tail only slightly (no hedge 10.55, delta hedge 9.34): on a downward jump the short call gains, but the shares held as a hedge lose more and cannot be rebalanced in time. Holding fewer shares (0.35 initially rather than 0.51) removes most of that risk.
 
 ### A.4 Further replication
 
@@ -242,7 +254,7 @@ With jumps the Black–Scholes delta hardly contains the tail (no hedge 10.55, d
 **Table A8. Four test windows: ES 0.95 relative to the hourly delta hedge (%), with 95% paired bootstrap intervals clustered by day.**
 
 <!-- AUTO:TABLE_A8 -->
-| Strategy | Kumar window, 2023-09 to 2024-12 | 2025-01 to 2026-07 (evaluated afterwards) | Rolling window, 2024-05 to 2024-11 | 2021-10 to 2021-12 |
+| Strategy | Kumar window, 2023-09 to 2024-12 | Held-out window, 2025-01 to 2026-07 | Rolling window, 2024-05 to 2024-11 | 2021-10 to 2021-12 |
 |---|---|---|---|---|
 | delta hedge ES 0.95 (USD) / test episodes / days | 396 / 8064 / 16 | 681 / 8772 / 19 | 442 / 4008 / 7 | 377 / 544 / 3 |
 | *Rule* |  |  |  |  |
@@ -268,7 +280,7 @@ With jumps the Black–Scholes delta hardly contains the tail (no hedge 10.55, d
 | Band network | −0.8 [−3, +2] | +0.6 [−2, +2] | −1.1 [−4, +2] | +4.3 [−1, +5] |
 <!-- /AUTO:TABLE_A8 -->
 
-The rolling 2024 window trains on the months just before the test period together with 2020–2021 (26 days) and validates on March–April 2024; trained on the six most recent days alone, the three networks trained from scratch are 117% to 154% worse than the delta hedge. The 2021 window has three test days and very wide intervals. In all four windows the validation set drives the Whalley–Wilmott risk aversion to the top of its grid (2000), a band of almost zero width: validation prefers no band.
+The rolling 2024 window trains on the months just before the test period together with 2020–2021 (26 days) and validates on March–April 2024; trained on the six most recent days alone, the three networks trained from scratch are 117% to 154% worse than the delta hedge. The 2021 window has three test days and very wide intervals; training and test share a regime there, and the feed-forward network trained from scratch holds 0.07 shares more than delta and earns about 70 USD more per episode, with a lower point estimate of the tail loss (−13%, interval including zero). Once the regime changes, the same deviation becomes tail loss. In Kumar's window early stopping halts 12 of 15 fine-tuning runs after the first epoch, which already makes the free-form networks worse. In all four windows the validation set drives the Whalley–Wilmott risk aversion to the top of its grid (2000), a band of almost zero width: validation prefers no band.
 
 **Table A9. Sensitivity in Kumar's window: Kumar's cost convention (2.5 basis points per trade, no liquidation charge, band width computed from k = 5 basis points), and in addition dropping wide-spread quotes instead of truncating episodes. Entries are differences to the delta hedge in %, with 95% intervals.**
 
@@ -311,6 +323,33 @@ The rolling 2024 window trains on the months just before the test period togethe
 | Tail metric | negative in his table (−885), opposite in sign to his equation (9) | losses positive (396 USD) |
 
 Under his cost convention our delta hedge costs 9.19 USD on average against the 9.70 USD he reports, so we read his cost definition as he intends; the factor of about two in the tail metric cannot be explained from his text. His limitations and future work list architectures with gating or thresholds, validated simulation pretraining and several test windows, and he states that the tail advantage of the Whalley–Wilmott band is not significant at his sample size.
+
+**Table A11. Training-days experiment: ES 0.95 relative to the hourly delta hedge (%), with 95% paired bootstrap intervals clustered by day. The test set is the held-out window (19 days, 8,772 episodes, delta-hedge ES 0.95 of 681 USD); five seeds per architecture.**
+
+<!-- AUTO:TABLE_A11 -->
+| Strategy | 6 days (3,512 episodes) | 12 days (5,867 episodes) | 24 days (8,815 episodes) | 36 days (10,948 episodes) | 52 days (13,705 episodes) |
+|---|---|---|---|---|---|
+| *Trained on real data only* |  |  |  |  |  |
+| Feed-forward | +49.3 [+13, +85] | +21.5 [+7, +36] | +19.2 [+7, +31] | +16.8 [+4, +33] | +10.6 [+2, +21] |
+| Feed-forward + previous position | +51.2 [+14, +84] | +18.3 [+6, +29] | +17.7 [+5, +30] | +13.8 [+2, +27] | +10.3 [+2, +19] |
+| Feed-forward, 4-step look-back | +58.3 [+18, +96] | +16.6 [+5, +26] | +14.1 [+4, +22] | +11.0 [+2, +23] | +9.7 [+1, +20] |
+| LSTM | +68.7 [+33, +99] | +63.7 [+32, +93] | +26.2 [+12, +37] | +17.9 [+8, +27] | +7.7 [+3, +12] |
+| Band network | +19.1 [+3, +32] | +2.3 [−1, +5] | +1.8 [−2, +5] | +1.4 [−2, +4] | +1.6 [−2, +4] |
+| *Simulator-pretrained, fine-tuned on real data* |  |  |  |  |  |
+| Feed-forward | +34.0 [+6, +53] | +5.5 [−1, +13] | +4.7 [−1, +12] | +4.1 [−1, +10] | +4.4 [+1, +8] |
+| Feed-forward + previous position | +34.6 [+6, +52] | +5.0 [−1, +11] | +3.6 [−1, +9] | +2.3 [−1, +6] | +2.0 [0, +4] |
+| Feed-forward, 4-step look-back | +27.2 [+4, +43] | +5.4 [−2, +13] | +4.1 [−3, +10] | +3.0 [−2, +7] | +1.7 [0, +4] |
+| LSTM | +27.2 [+8, +43] | +4.1 [+1, +7] | +3.6 [−2, +9] | +2.1 [0, +4] | +2.7 [−1, +6] |
+| Band network | +34.7 [+6, +64] | +0.5 [−1, +2] | +0.8 [−1, +3] | +0.4 [−1, +2] | +0.2 [−1, +1] |
+| *Simulator-pretrained, not fine-tuned* |  |  |  |  |  |
+| Feed-forward | +0.3 [−1, +1] | 〃 | 〃 | 〃 | 〃 |
+| Feed-forward + previous position | +0.1 [−1, +1] | 〃 | 〃 | 〃 | 〃 |
+| Feed-forward, 4-step look-back | +2.0 [−2, +5] | 〃 | 〃 | 〃 | 〃 |
+| LSTM | +2.9 [−2, +7] | 〃 | 〃 | 〃 | 〃 |
+| Band network | +0.6 [−2, +2] | 〃 | 〃 | 〃 | 〃 |
+<!-- /AUTO:TABLE_A11 -->
+
+The training set is the k most recent snapshot days before September 2024 and the validation set the four days of September to December 2024. Networks without fine-tuning do not use the training set and are listed once. The split differs from that of Table 3 (27 training days up to July 2022), so the two tables cannot be compared entry by entry; taking the most recent k days changes the number of days and their age together. The held-out window serves only as the test set here; no model was selected on it.
 
 ## Appendix B. Source code
 

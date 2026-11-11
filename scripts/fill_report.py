@@ -36,14 +36,14 @@ def t_a3(zh):
         if a:
             rows.append([label, level, f"{a['running']['mean']:.2f}（{a['running']['min']:.2f}–{a['running']['max']:.2f}）" if zh else f"{a['running']['mean']:.2f} ({a['running']['min']:.2f}–{a['running']['max']:.2f})",
                          f"{a['recal']['mean']:.3f} ± {a['recal']['sd']:.3f}", f"{a['test']['mean']:.3f}", a["test"]["n"]])
-    row("b4096_cvar50", T("batch 4096，8000 步（本项目的配方）", "batch 4096, 8,000 steps (our recipe)"), "ES 0.5")
-    row("b256_cvar50_30k", T("batch 256，30000 步", "batch 256, 30,000 steps"), "ES 0.5")
-    row("b4096_cvar99", T("batch 4096，8000 步（本项目的配方）", "batch 4096, 8,000 steps (our recipe)"), "ES 0.99")
-    row("b256_cvar99_8k", T("batch 256，8000 步", "batch 256, 8,000 steps"), "ES 0.99")
-    row("b256_cvar99_30k", T("batch 256，30000 步", "batch 256, 30,000 steps"), "ES 0.99")
-    row("b256_cvar99_30k_constlr", T("batch 256，30000 步，学习率不衰减（论文的设置）", "batch 256, 30,000 steps, constant learning rate (the paper's setting)"), "ES 0.99")
+    row("b4096_cvar50", T("批大小 4096，8000 步（本项目的设置）", "batch 4096, 8,000 steps (our setting)"), "ES 0.5")
+    row("b256_cvar50_30k", T("批大小 256，30000 步", "batch 256, 30,000 steps"), "ES 0.5")
+    row("b4096_cvar99", T("批大小 4096，8000 步（本项目的设置）", "batch 4096, 8,000 steps (our setting)"), "ES 0.99")
+    row("b256_cvar99_8k", T("批大小 256，8000 步", "batch 256, 8,000 steps"), "ES 0.99")
+    row("b256_cvar99_30k", T("批大小 256，30000 步，学习率衰减", "batch 256, 30,000 steps, decaying learning rate"), "ES 0.99")
+    row("b256_cvar99_30k_constlr", T("批大小 256，30000 步，恒定学习率（论文的设置）", "batch 256, 30,000 steps, constant learning rate (the paper's setting)"), "ES 0.99")
     rows.append([T("论文报告", "reported in the paper"), "ES 0.5 / ES 0.99", "1.94 / 3.49", "—", "—", "—"])
-    return table([T("训练配方", "Training recipe"), T("目标", "Objective"), T("滑动平均（验证集）", "Running averages (validation)"), T("重新估计（验证集）", "Re-estimated (validation)"),
+    return table([T("训练设置", "Training setting"), T("目标", "Objective"), T("滑动平均（验证集）", "Running averages (validation)"), T("重新估计（验证集）", "Re-estimated (validation)"),
                   T("重新估计（20 万条测试路径）", "Re-estimated (200k test paths)"), T("种子数", "Seeds")], rows)
 
 
@@ -66,7 +66,7 @@ def t_a5(zh):
                 r.append(f"{v:.2f}" + (f" ({par[key]}{p})" if key in par and p and c > 0 or key == "bs_scaled" else ""))
             r.append(f"{W['rows']['ww_mv']['trades'][i]:.0f} / {W['rows']['ntb']['trades'][i]:.0f} / {W['rows']['deep_prev_true']['trades'][i]:.0f}")
             rows.append(r)
-    return table([T("世界，成本", "World, cost")] + [c[1] for c in cols] + [T("交易次数：区间（最小方差）/ 区间网络 / 深度", "Trades: band (min-var) / band network / deep")], rows)
+    return table([T("模型，成本", "Model, cost")] + [c[1] for c in cols] + [T("交易次数：区间（最小方差）/ 区间网络 / 深度", "Trades: band (min-var) / band network / deep")], rows)
 
 
 def t_a6(zh):
@@ -81,8 +81,8 @@ def t_a6(zh):
                      f"{hb['rows']['deep_prev_true']['cvar95'][i]:.2f}（{sg(e1['pct'][i])}%）" if zh else f"{hb['rows']['deep_prev_true']['cvar95'][i]:.2f} ({sg(e1['pct'][i])}%)",
                      f"{H['best_mv'][i]:.2f}", f"{H['rows']['deep_prev_true']['cvar95'][i]:.2f}",
                      f"{bh['rows']['deep_prev_true']['cvar95'][i]:.2f}（{sg(e2['pct'][i])}%）" if zh else f"{bh['rows']['deep_prev_true']['cvar95'][i]:.2f} ({sg(e2['pct'][i])}%)"])
-    return table([T("成本", "Cost"), T("Bates 世界：最好的规则", "Bates world: best rule"), T("在 Bates 训练的网络", "network trained in Bates"), T("在 Heston 训练的网络", "network trained in Heston"),
-                  T("Heston 世界：最好的规则", "Heston world: best rule"), T("在 Heston 训练的网络", "network trained in Heston"), T("在 Bates 训练的网络", "network trained in Bates")], rows)
+    return table([T("成本", "Cost"), T("Bates 模型：最优规则", "Bates model: best rule"), T("在 Bates 训练的网络", "network trained in Bates"), T("在 Heston 训练的网络", "network trained in Heston"),
+                  T("Heston 模型：最优规则", "Heston model: best rule"), T("在 Heston 训练的网络", "network trained in Heston"), T("在 Bates 训练的网络", "network trained in Bates")], rows)
 
 
 GROUPS = [("rule", "规则", "Rule"), ("scratch", "只用真实数据训练", "Trained on real data only"), ("finetune", "模拟预训练，再用真实数据微调", "Simulator-pretrained, fine-tuned on real data"),
@@ -116,7 +116,7 @@ def t_3(zh):
     """Main-body Table 3: full in the Chinese report, condensed to ranges in the English one (word limit)."""
     W = D["btc"]["windows"]; T = lambda z, e: z if zh else e
     usd = lambda k: (D["btc"]["kumar_rules"] if k == "kumar" else D["btc"]["ext_rules"])
-    head = [T("策略", "Strategy"), T("Kumar 的测试窗口（16 天）", "Kumar's test window (16 days)"), T("2025 到 2026 年（19 天，事后评估）", "2025–2026 (19 days, evaluated afterwards)")]
+    head = [T("策略", "Strategy"), T("Kumar 的测试窗口（16 天）", "Kumar's test window (16 days)"), T("留出窗口，2025 到 2026 年（19 天）", "Held-out window, 2025–2026 (19 days)")]
     ww = lambda k: next(q for q in W[k]["groups"]["rule"] if q["key"] == "ww(lam=60)")
     if zh:
         rows = [["不对冲（美元）"] + [f"{usd(k)['no_hedge']['cvar']:.0f}" for k in ("kumar", "ext")],
@@ -143,7 +143,7 @@ def t_3(zh):
 
 def t_a8(zh):
     T = lambda z, e: z if zh else e
-    return windows_table(zh, [("kumar", T("Kumar 窗口，2023-09 至 2024-12", "Kumar window, 2023-09 to 2024-12")), ("ext", T("2025-01 至 2026-07（事后评估）", "2025-01 to 2026-07 (evaluated afterwards)")),
+    return windows_table(zh, [("kumar", T("Kumar 窗口，2023-09 至 2024-12", "Kumar window, 2023-09 to 2024-12")), ("ext", T("留出窗口，2025-01 至 2026-07", "Held-out window, 2025-01 to 2026-07")),
                               ("rolling", T("滚动窗口，2024-05 至 2024-11", "Rolling window, 2024-05 to 2024-11")), ("y2021", T("2021-10 至 2021-12", "2021-10 to 2021-12"))])
 
 
@@ -153,7 +153,22 @@ def t_a9(zh):
                               ("kumar_cost_drop_test", T("Kumar 的成本口径，丢弃宽价差报价", "Kumar's cost convention, wide quotes dropped")), ("kumar_cost_ext", T("Kumar 的成本口径，2025 至 2026 年", "Kumar's cost convention, 2025–2026 days"))])
 
 
-BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9}
+def t_a11(zh):
+    """Training-days experiment (results/W9_learning_curve): difference to the delta hedge by number of training days."""
+    LC = D["btc"]["lcurve"]; T = lambda z, e: z if zh else e; P = LC["points"]
+    head = [T("策略", "Strategy")] + [T(f"{p['days']} 天（{p['episodes']} 个回合）", f"{p['days']} days ({p['episodes']:,} episodes)") for p in P]
+    rows = []
+    for g, gz, ge in GROUPS[1:3]:
+        rows.append([f"*{gz if zh else ge}*"] + [""] * len(P))
+        for k, lab in LC["labels"].items():
+            rows.append([lab["zh"] if zh else lab["en"]] + [cell(p[g].get(k), zh) for p in P])
+    rows.append([f"*{GROUPS[3][1] if zh else GROUPS[3][2]}*"] + [""] * len(P))
+    for k, lab in LC["labels"].items():
+        rows.append([lab["zh"] if zh else lab["en"], cell(LC["zeroshot"].get(k), zh)] + ["〃"] * (len(P) - 1))
+    return table(head, rows)
+
+
+BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11}
 
 
 def main():
