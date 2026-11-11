@@ -140,7 +140,7 @@ VIZ['s-why'] = {
         TXT(s, 0, 30, `CVaR 95% 相对 delta 对冲的差 · 测试集：${LC.test.period}（${LC.test.days} 天，留出）`, `CVaR 95% relative to delta · test set: ${LC.test.period} (${LC.test.days} days, held out)`, { class: 'lbl' });
         [0, 25, 50, 75].forEach(v => { svgEl('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), style: `stroke:var(${v === 0 ? '--ink' : '--line'});stroke-width:${v === 0 ? 2 : 1}` }, s); svgEl('text', { x: x0 - 12, y: Y(v) + 7, 'text-anchor': 'end' }, s, v === 0 ? '0' : '+' + v + '%'); });
         P.forEach(p => { svgEl('line', { x1: X(p.days), x2: X(p.days), y1: yb, y2: yb + 8, style: 'stroke:var(--muted)' }, s); svgEl('text', { x: X(p.days), y: yb + 36, 'text-anchor': 'middle', class: 'big', style: 'font-size:24px' }, s, p.days); });
-        TXT(s, (x0 + x1) / 2, h - 6, '训练天数（2024 年 8 月之前最近的 k 个快照日）', 'training days (the k most recent snapshot days before September 2024)', { 'text-anchor': 'middle' });
+        TXT(s, (x0 + x1) / 2, h - 6, '训练天数（2024 年 9 月之前最近的 k 个快照日）', 'training days (the k most recent snapshot days before September 2024)', { 'text-anchor': 'middle' });
         const defs = svgEl('defs', {}, s), cp = svgEl('clipPath', { id: 'lc-clip' }, defs); this.lcClip = svgEl('rect', { x: 0, y: 0, width: 0, height: h }, cp); this.lcW = w;
         const G = svgEl('g', { 'clip-path': 'url(#lc-clip)' }, s), vals = (p, g, kinds) => kinds.map(k => p[g][k]).filter(Boolean).map(r => r.pct);
         /* pretrained, no fine-tuning: does not depend on the number of training days */

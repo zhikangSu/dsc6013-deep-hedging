@@ -114,7 +114,7 @@ def main():
         for j, k in enumerate(free):                      # 95% intervals at the largest training set
             r = P[-1]["scratch"][k]; ax.plot([xs[-1] + 0.9 + 0.55 * j] * 2, [r["lo"], r["hi"]], color=LOSS, lw=1.1)
         ax.axhline(0, color="#222", lw=1.2); ax.set_xticks(xs); ax.set_xlim(xs[0] - 2, xs[-1] + 4); ax.grid(alpha=0.25); ax.legend(fontsize=8, loc="upper right")
-        ax.set_xlabel(T("训练天数（2024 年 8 月之前最近的 k 个快照日）", "training days (the k most recent snapshot days before September 2024)"), fontsize=9)
+        ax.set_xlabel(T("训练天数（2024 年 9 月之前最近的 k 个快照日）", "training days (the k most recent snapshot days before September 2024)"), fontsize=9)
         ax.set_ylabel(T("95% 期望损失相对 delta 对冲的差（%）", "expected shortfall 0.95 relative to the delta hedge (%)"), fontsize=9)
         ax.set_title(T(f"测试集：留出窗口 {LC['test']['period']}（{LC['test']['days']} 天，{LC['test']['episodes']} 个回合）", f"Test set: held-out window {LC['test']['period']} ({LC['test']['days']} days, {LC['test']['episodes']:,} episodes)"), fontsize=10)
         fig.tight_layout(); fig.savefig(os.path.join(out, f"lcurve_{a.lang}.png"), dpi=170); plt.close(fig)

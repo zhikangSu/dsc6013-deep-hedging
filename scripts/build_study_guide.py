@@ -84,15 +84,15 @@ def embed_images(body: str, base: Path) -> str:
             return m.group(0)
         mime = mimetypes.guess_type(p.name)[0] or "image/png"
         data = p.read_bytes()
-        if COMPRESS and len(data) > 60_000:           # large figures: JPEG at 1300 px keeps the page small enough to upload
+        if COMPRESS and len(data) > 40_000:           # large figures: JPEG at 1100 px keeps the page small enough to upload
             try:
                 import io
                 from PIL import Image
                 im = Image.open(io.BytesIO(data)).convert("RGBA")
                 bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=im.split()[3])
-                if bg.width > 1300:
-                    bg = bg.resize((1300, round(bg.height * 1300 / bg.width)), Image.LANCZOS)
-                buf = io.BytesIO(); bg.save(buf, "JPEG", quality=78, optimize=True)
+                if bg.width > 1100:
+                    bg = bg.resize((1100, round(bg.height * 1100 / bg.width)), Image.LANCZOS)
+                buf = io.BytesIO(); bg.save(buf, "JPEG", quality=68, optimize=True)
                 data, mime = buf.getvalue(), "image/jpeg"
             except Exception:
                 pass

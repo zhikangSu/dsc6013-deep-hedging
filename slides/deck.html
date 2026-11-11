@@ -367,7 +367,7 @@ html[data-lang="en"] #s-take .lead { font-size: 28px !important; }
 html[data-lang="en"] #s-find1 .lead { font-size: 26px !important; }
 html[data-lang="en"] .fcard p { font-size: 23px; }
 html[data-lang="en"] #s-real h2 { font-size: 46px !important; }
-html[data-lang="en"] #s-fair .chip, html[data-lang="en"] #s-idea .chip { font-size: 19px; }
+#s-fair .chip, html[data-lang="en"] #s-idea .chip { font-size: 19px; }
 html[data-lang="en"] #s-why .panel > div:last-child { font-size: 24px !important; }
 
 @keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
@@ -554,7 +554,7 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
         <div class="fcard panel" data-at="3"><div class="small mono c-loss"><span lang="zh">③ 方差互换的定价公式</span><span lang="en">③ Pricing the variance swap</span></div>
             <h3><span lang="zh">论文的连续时间公式用于离散模拟，会产生套利</span><span lang="en">The paper’s continuous-time formula creates an arbitrage in a discrete simulation</span></h3>
             <div class="fbig mono"><span class="c-ref">1.95</span><span class="c-muted"> → </span><span class="c-loss" id="f1-cheat">−1.91</span></div>
-            <p><span lang="zh">按论文式 (31) 定价，最后一步的价格变动在前一步即可算出。网络利用这一点持有数千份，每条路径平均获利 <span data-calc="cheat_pnl"></span>，“价格”变为负数。改用离散求和后，套利消失。</span><span lang="en">Priced with the paper’s equation (31), the last price move is known one step ahead. The network exploits this with thousands of units and earns <span data-calc="cheat_pnl"></span> per path on average; the “price” turns negative. A discrete sum removes the arbitrage.</span></p></div>
+            <p><span lang="zh">按论文式 (31) 定价，最后一步的价格变动在前一步即可算出。网络在最后一步持有上万份，到期盈亏的均值为 +<span data-calc="cheat_pnl"></span>（模型对冲为 −1.7），“价格”变为负数。按离散求和定价则没有套利。</span><span lang="en">Priced with the paper’s equation (31), the last price move is known one step ahead. The network holds more than ten thousand units in the last step; its mean terminal P&amp;L is +<span data-calc="cheat_pnl"></span> (model hedge: −1.7) and the “price” turns negative. With a discrete sum there is no arbitrage.</span></p></div>
     </div>
     <p class="lead" style="position:absolute;left:104px;right:104px;top:960px;font-size:28px;margin:0" data-at="4"><span lang="zh">实验 3 的差异（3.49 对 2.64）部分来自训练设置：按论文的批大小 256、恒定学习率重跑，得到 <b data-calc="b256_paper"></b>。<span class="c-muted">（见备用页）</span></span><span lang="en">Part of the gap in experiment 3 (3.49 vs 2.64) is a training setting: re-run with the paper’s batch size of 256 and a constant learning rate, we get <b data-calc="b256_paper"></b>. <span class="c-muted">(see backup)</span></span></p>
     <aside class="notes">
@@ -562,14 +562,14 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
             <p data-s="0">第一项发现来自复现过程。按论文的描述直接实现，价格停在 2.5。原因是三个论文没有说明的实现问题。</p>
             <p data-s="1">第一，方差互换的价格只有千分之三，对冲要持有约 360 份，网络输出很难达到。把报价放大一千倍，盈亏不变，问题消失。</p>
             <p data-s="2">第二，批归一化在训练和评估时用的统计量不同。同样 5 个网络，直接评估的价格从 2.0 到 165；重新估计统计量后全部回到 1.95。</p>
-            <p data-s="3">第三，论文中方差互换的定价公式是连续时间的，用在离散模拟中，最后一步的价格变动可以提前算出。网络利用这一点套利，每条路径获利 2.3，价格变成负数。改用离散求和后恢复正常。</p>
+            <p data-s="3">第三，论文中方差互换的定价公式是连续时间的，用在离散模拟中，最后一步的价格变动可以提前算出。网络利用这一点套利，每条路径获利 2.3，价格变成负数。按离散求和定价则没有这个问题。</p>
             <p data-s="4">实验 3 的差异也和训练设置有关：按论文的批大小 256 重跑，得到 3.13。</p>
         </div>
         <div lang="en">
             <p data-s="0">The first finding comes from the replication. Implemented as described, the price stalls at 2.5. Three issues the paper does not mention are the cause.</p>
             <p data-s="1">One: the variance swap is priced near 0.003, so the hedge needs about 360 units, which the network output rarely reaches. Quoting it a thousand times larger fixes this without changing the P&amp;L.</p>
             <p data-s="2">Two: batch normalisation uses different statistics in training and evaluation. The same five networks price between 2.0 and 165; after re-estimating the statistics, all return to 1.95.</p>
-            <p data-s="3">Three: the paper’s continuous-time pricing formula makes the last price move predictable in a discrete simulation. The network exploits this arbitrage, earns 2.3 per path, and the price turns negative. A discrete sum fixes it.</p>
+            <p data-s="3">Three: the paper’s continuous-time pricing formula makes the last price move predictable in a discrete simulation. The network exploits this arbitrage, earns 2.3 per path, and the price turns negative. A discrete sum avoids it.</p>
             <p data-s="4">Experiment 3 is partly a training setting: with the paper’s batch size of 256 we get 3.13.</p>
         </div>
     </aside>
@@ -579,7 +579,7 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
 <section class="slide" id="s-fair" data-steps="4">
     <div class="pad">
         <div class="kicker"><span lang="zh">06 · 发现二</span><span lang="en">06 · Finding 2</span></div>
-        <h2><span lang="zh">只用股票对冲：网络比 BS delta 低 <span data-calc="h_edge_bs"></span>，<em>其中 <span data-calc="h_formula_pct"></span>来自最小方差 delta</em></span><span lang="en">Stock-only hedging: the network is <span data-calc="h_edge_bs"></span> below the BS delta; <em><span data-calc="h_formula_pct"></span> of that come from the minimum-variance delta</em></span></h2>
+        <h2><span lang="zh">只用股票对冲：网络比 BS delta 低 <span data-calc="h_edge_bs"></span>，<br><em>其中 <span data-calc="h_formula_pct"></span>用最小方差 delta 即可得到</em></span><span lang="en">Stock-only hedging: the network is <span data-calc="h_edge_bs"></span> below the BS delta; <em>the minimum-variance delta alone gives <span data-calc="h_formula_pct"></span></em></span></h2>
     </div>
     <div class="viz" id="fair-line" style="left:104px;top:330px;width:1712px;height:300px"></div>
     <div class="viz" id="fair-why" style="left:104px;top:660px;width:820px;height:300px" data-at="1" data-fx="fade"></div>
@@ -587,21 +587,21 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
     <div style="position:absolute;left:104px;right:104px;top:984px;display:flex;gap:22px" data-at="4">
         <span class="chip near"><span lang="zh">有交易成本：网络比最优规则低 <span data-calc="h_edge_range"></span></span><span lang="en">costs: network <span data-calc="h_edge_range"></span> below the best rule</span></span>
         <span class="chip near"><span lang="zh">Bates 模型（有跳跃）：<span data-calc="b_edge_bs"></span> 中公式占 <span data-calc="b_formula_pts"></span> 个点，网络再低 <span data-calc="b_learn_pct"></span></span><span lang="en">Bates (jumps): of <span data-calc="b_edge_bs"></span>, formula <span data-calc="b_formula_pts"></span> points, network <span data-calc="b_learn_pct"></span> more</span></span>
-        <span class="chip"><span lang="zh">网络的持仓与最小方差 delta 形状一致</span><span lang="en">same shape as the min-variance delta</span></span>
+        <span class="chip"><span lang="zh">平均持股：网络 0.26，最小方差 0.42，BS 0.64</span><span lang="en">mean holding: net 0.26, MV 0.42, BS 0.64</span></span>
     </div>
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">第二项发现。只用股票对冲时，BS delta 的 CVaR 是 5.29，网络是 4.54，低 14%。</p>
             <p data-s="1">Heston 模型中，股价下跌时波动率上升，因此只用股票对冲时持股应少于 BS delta。这个修正有现成的公式，即最小方差 delta，期初持股从 0.51 降到 0.30。</p>
             <p data-s="2">把它加入比较，CVaR 是 4.73。14% 的改进中，10.6 个百分点来自这个公式，网络在公式之上再低 4.0%。</p>
-            <p data-s="3">同一条路径上，网络的持仓与最小方差 delta 形状一致，整体略低。</p>
+            <p data-s="3">同一条路径上，网络的持仓比 BS delta 更接近最小方差 delta，持股更少。</p>
             <p data-s="4">加入交易成本或跳跃，结论相同：带跳跃的模型里，39 个点中有 37 个来自公式。网络超出公式的部分是 2.5% 到 4.5%，它的主要作用是在没有解析公式时找到接近最优的策略。</p>
         </div>
         <div lang="en">
             <p data-s="0">The second finding. With the stock alone, the BS delta has a CVaR of 5.29 and the network 4.54, 14% lower.</p>
             <p data-s="1">In the Heston model volatility rises when the price falls, so one should hold fewer shares than the BS delta. The minimum-variance delta is a known formula for this: the initial holding drops from 0.51 to 0.30.</p>
             <p data-s="2">It scores 4.73. So 10.6 of the 14 points come from the formula, and the network is a further 4.0% lower.</p>
-            <p data-s="3">Along one path the network’s position has the same shape as the formula, slightly lower.</p>
+            <p data-s="3">Along one path the network’s position is closer to the formula than to the BS delta, and lower.</p>
             <p data-s="4">Costs and jumps give the same picture: with jumps, 37 of 39 points come from the formula. The network adds 2.5 to 4.5%; its main use is finding a near-optimal strategy when no formula exists.</p>
         </div>
     </aside>
@@ -622,12 +622,12 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">第三项发现用真实数据：Deribit 比特币期权每月第一天的报价，共 75 天。每个期权按小时对冲，最多 24 步，称为一个回合，每笔成本万分之五。</p>
-            <p data-s="1">划分沿用 Kumar：27 天训练，4 天验证，16 天测试；2025 到 2026 年的 19 天留作最终检验。训练期隐含波动率约 0.8，测试期约 0.5。</p>
+            <p data-s="1">划分沿用 Kumar：27 天训练，4 天验证，16 天测试；2025 到 2026 年的 19 天留作最终检验。隐含波动率的中位数在训练期是 76%，测试期是 57%。</p>
             <p data-s="2">比较三类策略：规则、直接用真实数据训练的网络、在模拟器中预训练的网络。</p>
         </div>
         <div lang="en">
             <p data-s="0">The third finding uses real data: Deribit Bitcoin option quotes on the first day of each month, 75 days. Each option is hedged hourly for up to 24 steps, one episode, at 5 basis points per trade.</p>
-            <p data-s="1">Following Kumar: 27 days to train, 4 to validate, 16 to test. The 19 days of 2025–26 are held out. Implied volatility is about 0.8 in training and 0.5 in testing.</p>
+            <p data-s="1">Following Kumar: 27 days to train, 4 to validate, 16 to test. The 19 days of 2025–26 are held out. Median implied volatility is 76% in training and 57% in testing.</p>
             <p data-s="2">We compare rules, networks trained directly on real data, and networks pretrained in a simulator.</p>
         </div>
     </aside>
@@ -696,7 +696,7 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
         <h2><span lang="zh">结论：五个实验的复现与三项发现</span><span lang="en">Conclusions: five experiments replicated, three findings</span></h2>
         <div class="takeaways" style="margin-top:40px;gap:24px">
             <div class="takeaway panel" data-at="1" data-fx="left"><div class="idx">1</div><div><h3><span lang="zh">复现结果对实现细节敏感</span><span lang="en">The replication is sensitive to implementation details</span></h3><p><span lang="zh">报价尺度、批归一化的统计量、定价与模拟的一致性，任何一项处理不当，网络或者不收敛，或者利用模拟器中的套利。</span><span lang="en">The quoting scale, the batch-norm statistics and consistency between pricing and simulation: mishandle any one and the network either fails to converge or exploits an arbitrage in the simulator.</span></p></div></div>
-            <div class="takeaway panel" data-at="2" data-fx="left"><div class="idx">2</div><div><h3><span lang="zh">模拟中，网络的优势大部分来自最小方差 delta</span><span lang="en">In simulation, most of the network’s edge is the minimum-variance delta</span></h3><p><span lang="zh">网络比 BS delta 低 14%（Heston）和 39%（Bates），其中大部分可由最小方差 delta 公式得到；网络在公式之上再低 <span data-calc="edge_all"></span>。</span><span lang="en">The network is 14% (Heston) and 39% (Bates) below the BS delta. Most of that is available from the minimum-variance delta formula; the network is a further <span data-calc="edge_all"></span> lower.</span></p></div></div>
+            <div class="takeaway panel" data-at="2" data-fx="left"><div class="idx">2</div><div><h3><span lang="zh">模拟中，网络的优势大部分可由最小方差 delta 得到</span><span lang="en">In simulation, the minimum-variance delta gives most of the network’s edge</span></h3><p><span lang="zh">网络比 BS delta 低 14%（Heston）和 39%（Bates），其中大部分可由最小方差 delta 公式得到；网络在公式之上再低 <span data-calc="edge_all"></span>。</span><span lang="en">The network is 14% (Heston) and 39% (Bates) below the BS delta. Most of that is available from the minimum-variance delta formula; the network is a further <span data-calc="edge_all"></span> lower.</span></p></div></div>
             <div class="takeaway panel" data-at="3" data-fx="left"><div class="idx">3</div><div><h3><span lang="zh">真实数据上，模拟器预训练优于直接训练</span><span lang="en">On real data, simulator pretraining beats direct training</span></h3><p><span lang="zh">用 27 个交易日直接训练的网络比 delta 对冲差 <span data-calc="real_scratch_abs"></span>；模拟器预训练、不微调的网络与 delta 无显著差异。在留出窗口上，训练天数从 <span data-calc="lc_d0"></span> 增加到 <span data-calc="lc_d1"></span>，直接训练的差距从 <span data-calc="lc_first"></span> 缩小到 <span data-calc="lc_last"></span>。</span><span lang="en">Networks trained directly on 27 trading days are <span data-calc="real_scratch_abs"></span> worse than the delta hedge; simulator-pretrained networks without fine-tuning do not differ significantly from it. On the held-out window, going from <span data-calc="lc_d0"></span> to <span data-calc="lc_d1"></span> training days narrows the gap of direct training from <span data-calc="lc_first"></span> to <span data-calc="lc_last"></span>.</span></p></div></div>
         </div>
         <p class="lead" style="font-size:31px;margin-top:30px;color:var(--ink)" data-at="4"><span lang="zh">共同原因：网络会利用训练环境中的所有规律，包括模拟器的不一致和小样本中的偶然走势，因此<em style="font-style:normal;color:var(--rule)">训练环境的质量决定结果</em>。</span><span lang="en">Common cause: the network exploits every regularity in its training environment, including inconsistencies in the simulator and chance moves in a small sample, so <em style="font-style:normal;color:var(--rule)">the quality of the training environment determines the result</em>.</span></p>
@@ -713,7 +713,7 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
         <div lang="en">
             <p data-s="0">To conclude: five experiments replicated, three findings.</p>
             <p data-s="1">One: the replication is sensitive to the quoting scale, the batch-norm statistics, and consistency between pricing and simulation.</p>
-            <p data-s="2">Two: in simulation most of the network’s edge comes from the minimum-variance delta; the network adds 2.5 to 4.5%.</p>
+            <p data-s="2">Two: in simulation most of the network’s edge is available from the minimum-variance delta; the network adds 2.5 to 4.5%.</p>
             <p data-s="3">Three: with a few dozen days of real data, direct training is worse than simulator pretraining, and the gap narrows with more days.</p>
             <p data-s="4">The common cause: the network exploits every regularity in its training environment, including simulator inconsistencies and chance moves in a small sample. Thank you.</p>
         </div>
@@ -749,9 +749,9 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
         <div class="kicker"><span lang="zh">备用 · 发现三：训练天数</span><span lang="en">Backup · Finding 3: training days</span></div>
         <h2 style="font-size:42px;max-width:none"><span lang="zh">训练天数从 6 到 52：CVaR 95% 相对 delta 对冲的差（%，括号内为按天重抽样的 95% 区间）</span><span lang="en">From 6 to 52 training days: CVaR 95% relative to delta (%, 95% day-bootstrap interval in brackets)</span></h2>
         <table class="score compact" id="lcurve-table" style="margin-top:16px"><thead></thead><tbody></tbody></table>
-        <p class="small" style="margin-top:14px"><span lang="zh">训练集为 2024 年 8 月之前最近的 k 个快照日，验证集 2024-09 至 2024-12，测试集 2025-01 至 2026-07（19 天，8,772 个回合，delta 对冲的 CVaR 95% 为 <span data-calc="lc_delta"></span> 美元）。每种结构 5 个随机种子。</span><span lang="en">Training set: the k most recent snapshot days before September 2024; validation 2024-09 to 2024-12; test 2025-01 to 2026-07 (19 days, 8,772 episodes, delta-hedge CVaR 95% of <span data-calc="lc_delta"></span> USD). Five seeds per architecture.</span></p>
+        <p class="small" style="margin-top:14px"><span lang="zh">训练集为 2024 年 9 月之前最近的 k 个快照日，验证集 2024-09 至 2024-12，测试集 2025-01 至 2026-07（19 天，8,772 个回合，delta 对冲的 CVaR 95% 为 <span data-calc="lc_delta"></span> 美元）。每种结构 5 个随机种子。</span><span lang="en">Training set: the k most recent snapshot days before September 2024; validation 2024-09 to 2024-12; test 2025-01 to 2026-07 (19 days, 8,772 episodes, delta-hedge CVaR 95% of <span data-calc="lc_delta"></span> USD). Five seeds per architecture.</span></p>
     </div>
-    <aside class="notes"><div lang="zh"><p data-s="0">如果被问到“数据更多会怎样”：我们用已有数据做了训练天数的实验。训练集取 2024 年 8 月之前最近的 6、12、24、36、52 天，测试集是 2025 到 2026 年的 19 天。直接训练的网络与 delta 的差距随天数单调缩小，52 天时为 8% 到 11%，区间仍不含零。预训练后微调的网络在 12 天及以上时为 0% 到 6%，多数区间包含零。没有任何策略显著好于 delta。免费数据每月只有一天，目前可得约 83 天，我们用了 75 天；要明显增加天数需要付费的逐日数据。差距在多少天时消失，我们没有数据可以回答。</p></div><div lang="en"><p data-s="0">If asked what more data would do: we ran a training-days experiment on the data we have. The training set is the 6, 12, 24, 36 or 52 most recent days before September 2024; the test set is the 19 days of 2025–26. The gap of directly trained networks falls monotonically with the number of days and is 8–11% at 52 days, with intervals that still exclude zero. Pretrained and fine-tuned networks are at 0–6% from 12 days on, and most of those intervals include zero. No strategy is significantly better than delta. The free data have one day per month, about 83 days to date, of which we use 75; substantially more days would require paid daily data. We have no data to say at how many days the gap would close.</p></div></aside>
+    <aside class="notes"><div lang="zh"><p data-s="0">如果被问到“数据更多会怎样”：我们用已有数据做了训练天数的实验。训练集取 2024 年 9 月之前最近的 6、12、24、36、52 天，测试集是 2025 到 2026 年的 19 天。直接训练的四种自由形式网络与 delta 的差距随天数单调缩小，52 天时为 8% 到 11%，区间仍不含零。预训练后微调的网络在 12 天及以上时为 0% 到 6%，多数区间包含零。没有任何策略显著好于 delta。免费数据每月只有一天，目前可得约 83 天，我们用了 75 天；要明显增加天数需要付费的逐日数据。差距在多少天时消失，我们没有数据可以回答。</p></div><div lang="en"><p data-s="0">If asked what more data would do: we ran a training-days experiment on the data we have. The training set is the 6, 12, 24, 36 or 52 most recent days before September 2024; the test set is the 19 days of 2025–26. The gap of the four directly trained free-form networks falls monotonically with the number of days and is 8–11% at 52 days, with intervals that still exclude zero. Pretrained and fine-tuned networks are at 0–6% from 12 days on, and most of those intervals include zero. No strategy is significantly better than delta. The free data have one day per month, about 83 days to date, of which we use 75; substantially more days would require paid daily data. We have no data to say at how many days the gap would close.</p></div></aside>
 </section>
 
 <!-- B2 KUMAR SETUP -->
@@ -1626,7 +1626,7 @@ VIZ['s-why'] = {
         TXT(s, 0, 30, `CVaR 95% 相对 delta 对冲的差 · 测试集：${LC.test.period}（${LC.test.days} 天，留出）`, `CVaR 95% relative to delta · test set: ${LC.test.period} (${LC.test.days} days, held out)`, { class: 'lbl' });
         [0, 25, 50, 75].forEach(v => { svgEl('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), style: `stroke:var(${v === 0 ? '--ink' : '--line'});stroke-width:${v === 0 ? 2 : 1}` }, s); svgEl('text', { x: x0 - 12, y: Y(v) + 7, 'text-anchor': 'end' }, s, v === 0 ? '0' : '+' + v + '%'); });
         P.forEach(p => { svgEl('line', { x1: X(p.days), x2: X(p.days), y1: yb, y2: yb + 8, style: 'stroke:var(--muted)' }, s); svgEl('text', { x: X(p.days), y: yb + 36, 'text-anchor': 'middle', class: 'big', style: 'font-size:24px' }, s, p.days); });
-        TXT(s, (x0 + x1) / 2, h - 6, '训练天数（2024 年 8 月之前最近的 k 个快照日）', 'training days (the k most recent snapshot days before September 2024)', { 'text-anchor': 'middle' });
+        TXT(s, (x0 + x1) / 2, h - 6, '训练天数（2024 年 9 月之前最近的 k 个快照日）', 'training days (the k most recent snapshot days before September 2024)', { 'text-anchor': 'middle' });
         const defs = svgEl('defs', {}, s), cp = svgEl('clipPath', { id: 'lc-clip' }, defs); this.lcClip = svgEl('rect', { x: 0, y: 0, width: 0, height: h }, cp); this.lcW = w;
         const G = svgEl('g', { 'clip-path': 'url(#lc-clip)' }, s), vals = (p, g, kinds) => kinds.map(k => p[g][k]).filter(Boolean).map(r => r.pct);
         /* pretrained, no fine-tuning: does not depend on the number of training days */

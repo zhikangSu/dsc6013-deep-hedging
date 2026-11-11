@@ -92,7 +92,8 @@ GROUPS = [("rule", "规则", "Rule"), ("scratch", "只用真实数据训练", "T
 def cell(r, zh):
     if r is None:
         return "—"
-    return f"{sg(r['pct'])}［{sg(r['lo'], 0)}，{sg(r['hi'], 0)}］" if zh else f"{sg(r['pct'])} [{sg(r['lo'], 0)}, {sg(r['hi'], 0)}]"
+    b = lambda x: sg(x, 1 if 0 < abs(x) < 1 else 0)          # keep one decimal for bounds that would round to zero
+    return f"{sg(r['pct'])}［{b(r['lo'])}，{b(r['hi'])}］" if zh else f"{sg(r['pct'])} [{b(r['lo'])}, {b(r['hi'])}]"
 
 
 def windows_table(zh, cols):

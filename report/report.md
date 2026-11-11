@@ -10,7 +10,7 @@ A bank that sells an option must hedge it. The Black–Scholes hedge is the delt
 
 Buehler et al. (2019) replace closed-form rules with neural networks that map the market state and the previous position to the new position and are trained to minimise a convex risk measure of the terminal P&L over simulated paths.
 
-Kumar (2026) applies deep hedging to Deribit Bitcoin options: two LSTMs and a feed-forward network fail to beat classical baselines and trade almost every hour, and none takes the previous position as an input. We replicate the five main experiments of Buehler et al. and report three findings: (i) replication depends on three implementation issues the paper does not mention; (ii) with the stock as the only hedge, most of the network's edge over the Black–Scholes delta comes from the closed-form minimum-variance delta; (iii) on real data Kumar's negative result reproduces, simulator pretraining beats direct training, and the cause is the effective sample size.
+Kumar (2026) applies deep hedging to Deribit Bitcoin options: two LSTMs and a feed-forward network fail to beat classical baselines and trade almost every hour, and none takes the previous position as an input. We replicate the five main experiments of Buehler et al. and report three findings: (i) replication depends on three implementation issues the paper does not mention; (ii) with the stock as the only hedge, most of the network's edge over the Black–Scholes delta is available from the closed-form minimum-variance delta; (iii) on real data Kumar's negative result reproduces, simulator pretraining beats direct training, and the cause is the effective sample size.
 
 ## 2. Research Questions
 
@@ -55,7 +55,7 @@ The split follows Kumar: 27 days up to July 2022 for training (4,650 episodes), 
 
 Without costs the numbers match: the deep hedge prices the option at 1.954, the model hedge at 1.948, the paper at 1.94, and the hedging-error distributions coincide (Figure A1). At ES 0.99 the trade-off between mean and tail loss has the paper's direction but different values: our strategy prices at 2.64, the paper's at 3.49. Against the table under the paper's Figure 7 only the worst 1% differs (0.95 vs 1.80; Table A2). Trained as in the paper (batch 256, constant learning rate) and evaluated with running averages, the price is 3.13 (Table A3): training settings explain about 0.5 of the gap and 0.36 remains unexplained. Under a 1% cost the previous-position input lowers the price by 0.7%, against 22% in the paper, and the price increment grows as ε^0.80 rather than ε^0.67. We have not found the cause of these two differences.
 
-The paper's variance-swap price (31) is a continuous-time formula. On a discrete grid the last price move is known one step ahead; the network exploits this arbitrage, earns about 2.3 per path, and the "price" falls to between −1.6 and −2.3. A discrete sum consistent with the simulator removes it (Appendix A.1).
+The paper's variance-swap price (31) is a continuous-time formula. On a discrete grid the last price move is known one step ahead; the network exploits this arbitrage, earns about 2.3 per path, and the "price" falls to between −1.6 and −2.3. A discrete sum, used for all our results, avoids it (Appendix A.1).
 
 ### 4.2 Diagnosis in simulation (RQ1)
 
@@ -74,7 +74,7 @@ The answer to RQ1 is no. With the stock alone and ES 0.95, at Kumar's 5 basis po
 | Bates, 0 | 9.34 | 6.97 | 5.85 | 5.84 | 6.06 | 5.68 | 5.67 | −2.9% [−3.0, −2.7] |
 | Bates, 1% | 11.74 | 8.23 | 7.83 | 7.04 | 7.52 | 6.98 | 6.80 | −3.4% [−3.6, −3.3] |
 
-Learned policies beat every rule at every cost level, but most of the edge needs no learning. Without costs the network is 14.1% below the Black–Scholes delta; the closed-form minimum-variance delta is already 10.6% below it, and the network is a further 4.0% lower. The reason is ρ = −0.7: the variance rises when the price falls, so one should hold fewer shares (initially 0.30 instead of 0.51). With costs the network is 3.0% to 4.5% below the tuned rule around the minimum-variance delta, every paired interval excluding zero (Figure 1). With jumps the network is 39.3% below the Black–Scholes delta, the minimum-variance delta with a jump term 37.4%. The network's position has the shape of the minimum-variance delta; in such models deep hedging mainly serves to reach a near-optimal strategy without a closed form, adding 2.5% to 4.5%.
+Learned policies beat every rule at every cost level, but most of the edge needs no learning. Without costs the network is 14.1% below the Black–Scholes delta; the closed-form minimum-variance delta is already 10.6% below it, and the network is a further 4.0% lower. The reason is ρ = −0.7: the variance rises when the price falls, so one should hold fewer shares (initially 0.30 instead of 0.51). With costs the network is 3.0% to 4.5% below the tuned rule around the minimum-variance delta, every paired interval excluding zero (Figure 1). With jumps the network is 39.3% below the Black–Scholes delta, the minimum-variance delta with a jump term 37.4%. The network holds less stock than even the minimum-variance delta (0.26 against 0.42 on average); in such models deep hedging mainly serves to reach a near-optimal strategy without a closed form, adding 2.5% to 4.5%.
 
 The band network is 4% to 9% worse than rules around the minimum-variance delta, also when retrained around that delta (Table A5): its bands are too wide. Model misspecification is costly: networks trained in the Heston model are 9% to 29% worse than the best rule in the Bates model; the reverse costs 0.1% (Table A6).
 
@@ -88,16 +88,16 @@ The band network is 4% to 9% worse than rules around the minimum-variance delta,
 | Strategy | Kumar's test window (16 days) | Held-out window, 2025–2026 (19 days) |
 |---|---|---|
 | No hedge / hourly Black–Scholes delta (USD) | 1999 / 396 | 2273 / 681 |
-| Whalley–Wilmott band, Kumar's λ = 60 | −2.3 [−10, +10] | +5.1 [0, +12] |
-| Real data only: free-form, best to worst | +21.7 [−1, +41] to +71.0 [+37, +100] | +14.2 [+5, +21] to +40.2 [+19, +58] |
-| Real data only: band network | +5.1 [−4, +16] | +1.4 [0, +3] |
-| Pretrained and fine-tuned: free-form, best to worst | +7.8 [+1, +13] to +10.5 [+2, +17] | −0.8 [−4, +2] to +3.0 [+1, +4] |
+| Whalley–Wilmott band, Kumar's λ = 60 | −2.3 [−10, +10] | +5.1 [−0.5, +12] |
+| Real data only: free-form, best to worst | +21.7 [−0.6, +41] to +71.0 [+37, +100] | +14.2 [+5, +21] to +40.2 [+19, +58] |
+| Real data only: band network | +5.1 [−4, +16] | +1.4 [−0.5, +3] |
+| Pretrained and fine-tuned: free-form, best to worst | +7.8 [+0.6, +13] to +10.5 [+2, +17] | −0.8 [−4, +2] to +3.0 [+1, +4] |
 | Pretrained and fine-tuned: band network | −0.6 [−3, +2] | +0.4 [−1, +2] |
-| Pretrained, not fine-tuned: free-form, best to worst | −3.8 [−10, +4] to +2.1 [−1, +5] | +0.1 [−1, +1] to +2.9 [−2, +7] |
+| Pretrained, not fine-tuned: free-form, best to worst | −3.8 [−10, +4] to +2.1 [−0.6, +5] | +0.1 [−0.9, +0.9] to +2.9 [−2, +7] |
 | Pretrained, not fine-tuned: band network | −0.8 [−3, +2] | +0.6 [−2, +2] |
 <!-- /AUTO:TABLE_3 -->
 
-Kumar's negative result reproduces and is significant in the paired comparison: free-form networks trained on real data alone are 22% to 71% worse than the delta hedge, three of four with intervals excluding zero. His λ = 60 band does not differ significantly from the delta hedge (−2.3%, interval −10% to +10%).
+Kumar's negative result reproduces: free-form networks trained on real data alone are 22% to 71% worse than the delta hedge, three of four with intervals excluding zero. His λ = 60 band does not differ significantly from the delta hedge (−2.3%, interval −10% to +10%).
 
 Pretraining narrows the gap to 8–10%, and the improvement comes from the pretraining itself: without fine-tuning none of the five networks differs significantly from the delta hedge. Only the band network shows no significant difference in all three versions, because its output stays near the delta. The held-out window shows the same pattern, as do Kumar's cost convention, dropping wide quotes, and a rolling 2024 window (Tables A8, A9).
 
@@ -115,11 +115,11 @@ Our 0.99 price gap is partly explained; the differences in the position input an
 
 ## 5. Conclusion
 
-We replicated the five main experiments of *Deep Hedging*. Without costs the learned hedge matches the model hedge (1.954 vs 1.948; paper 1.94); the other three experiments agree in direction and differ in value, one difference being partly explained. Three findings follow.
+We replicated the five main experiments of *Deep Hedging*. Without costs the learned hedge matches the model hedge (1.954 vs 1.948; paper 1.94); the other three experiments agree in direction and differ in value, one difference being partly explained.
 
 First, replication is sensitive to implementation details: the quoting scale of the variance swap, the batch-norm statistics, and consistency between pricing and simulation. Otherwise the network fails to converge or exploits an arbitrage in the simulator.
 
-Second, in simulation most of the network's edge is the minimum-variance delta: of the 14% (Heston) and 39% (Bates) below the Black–Scholes delta, the closed-form formula delivers most, and the network adds 2.5% to 4.5%. The missing position input does not explain Kumar's result.
+Second, in simulation most of the network's edge is available from the minimum-variance delta: of the 14% (Heston) and 39% (Bates) below the Black–Scholes delta, the closed-form formula delivers most, and the network adds 2.5% to 4.5%. The missing position input does not explain Kumar's result.
 
 Third, on real Bitcoin options simulator pretraining beats direct training. Free-form networks trained on 27 days are 22% to 71% worse than the delta hedge; pretrained networks without fine-tuning do not differ significantly from it. The cause is the effective sample size: from 6 to 52 training days the gap of direct training narrows from +49–69% to +8–11%. No strategy is significantly better than the delta hedge.
 
@@ -258,26 +258,26 @@ With jumps the Black–Scholes delta improves the tail only slightly (no hedge 1
 |---|---|---|---|---|
 | delta hedge ES 0.95 (USD) / test episodes / days | 396 / 8064 / 16 | 681 / 8772 / 19 | 442 / 4008 / 7 | 377 / 544 / 3 |
 | *Rule* |  |  |  |  |
-| Band rule, λ=60 (Kumar's) | −2.3 [−10, +10] | +5.1 [0, +12] | −2.8 [−11, +8] | +30.3 [−7, +40] |
-| Band rule (tuned) | −0.2 [−5, +4] | −0.2 [−3, +1] | −0.5 [−6, +5] | +7.7 [0, +8] |
+| Band rule, λ=60 (Kumar's) | −2.3 [−10, +10] | +5.1 [−0.5, +12] | −2.8 [−11, +8] | +30.3 [−7, +40] |
+| Band rule (tuned) | −0.2 [−5, +4] | −0.2 [−3, +1] | −0.5 [−6, +5] | +7.7 [−0.5, +8] |
 | *Trained on real data only* |  |  |  |  |
 | Feed-forward | +31.6 [+4, +53] | +14.2 [+5, +21] | +64.5 [+19, +87] | −13.3 [−24, +16] |
 | Feed-forward + previous position | +46.3 [+4, +79] | +24.5 [+7, +37] | +55.7 [+14, +77] | +8.0 [+2, +14] |
-| Feed-forward, 4-step look-back | +21.7 [−1, +41] | +14.5 [+6, +24] | — | — |
+| Feed-forward, 4-step look-back | +21.7 [−0.6, +41] | +14.5 [+6, +24] | — | — |
 | LSTM | +71.0 [+37, +100] | +40.2 [+19, +58] | — | — |
-| Band network | +5.1 [−4, +16] | +1.4 [0, +3] | +21.9 [+3, +37] | +9.5 [−7, +10] |
+| Band network | +5.1 [−4, +16] | +1.4 [−0.5, +3] | +21.9 [+3, +37] | +9.5 [−7, +10] |
 | *Simulator-pretrained, fine-tuned on real data* |  |  |  |  |
 | Feed-forward | +8.6 [+1, +15] | +0.7 [−4, +5] | +35.4 [+14, +47] | −17.9 [−24, +3] |
 | Feed-forward + previous position | +10.5 [+2, +17] | +0.3 [−5, +5] | +40.5 [+16, +53] | −26.0 [−34, +4] |
-| Feed-forward, 4-step look-back | +8.5 [0, +14] | +3.0 [+1, +4] | — | — |
-| LSTM | +7.8 [+1, +13] | −0.8 [−4, +2] | — | — |
+| Feed-forward, 4-step look-back | +8.5 [+0.2, +14] | +3.0 [+1, +4] | — | — |
+| LSTM | +7.8 [+0.6, +13] | −0.8 [−4, +2] | — | — |
 | Band network | −0.6 [−3, +2] | +0.4 [−1, +2] | −0.9 [−3, +1] | −0.1 [−2, +2] |
 | *Simulator-pretrained, not fine-tuned* |  |  |  |  |
-| Feed-forward | +2.1 [−1, +5] | +0.3 [−1, +1] | +2.9 [−1, +5] | −9.2 [−11, +1] |
-| Feed-forward + previous position | +1.9 [0, +4] | +0.1 [−1, +1] | +2.2 [0, +4] | −6.9 [−9, +2] |
+| Feed-forward | +2.1 [−0.6, +5] | +0.3 [−0.6, +1] | +2.9 [−0.7, +5] | −9.2 [−11, +1] |
+| Feed-forward + previous position | +1.9 [−0.2, +4] | +0.1 [−0.9, +0.9] | +2.2 [−0.2, +4] | −6.9 [−9, +2] |
 | Feed-forward, 4-step look-back | −3.8 [−10, +4] | +2.0 [−2, +5] | — | — |
 | LSTM | −3.0 [−7, +2] | +2.9 [−2, +7] | — | — |
-| Band network | −0.8 [−3, +2] | +0.6 [−2, +2] | −1.1 [−4, +2] | +4.3 [−1, +5] |
+| Band network | −0.8 [−3, +2] | +0.6 [−2, +2] | −1.1 [−4, +2] | +4.3 [−0.6, +5] |
 <!-- /AUTO:TABLE_A8 -->
 
 The rolling 2024 window trains on the months just before the test period together with 2020–2021 (26 days) and validates on March–April 2024; trained on the six most recent days alone, the three networks trained from scratch are 117% to 154% worse than the delta hedge. The 2021 window has three test days and very wide intervals; training and test share a regime there, and the feed-forward network trained from scratch holds 0.07 shares more than delta and earns about 70 USD more per episode, with a lower point estimate of the tail loss (−13%, interval including zero). Once the regime changes, the same deviation becomes tail loss. In Kumar's window early stopping halts 12 of 15 fine-tuning runs after the first epoch, which already makes the free-form networks worse. In all four windows the validation set drives the Whalley–Wilmott risk aversion to the top of its grid (2000), a band of almost zero width: validation prefers no band.
@@ -289,25 +289,25 @@ The rolling 2024 window trains on the months just before the test period togethe
 |---|---|---|---|---|
 | delta hedge ES 0.95 (USD) / test episodes / days | 396 / 8064 / 16 | 364 / 8064 / 16 | 371 / 8507 / 16 | 622 / 8772 / 19 |
 | *Rule* |  |  |  |  |
-| Band rule, λ=60 (Kumar's) | −2.3 [−10, +10] | −1.6 [−9, +11] | −3.0 [−12, +11] | +6.1 [0, +13] |
+| Band rule, λ=60 (Kumar's) | −2.3 [−10, +10] | −1.6 [−9, +11] | −3.0 [−12, +11] | +6.1 [+0.3, +13] |
 | Band rule (tuned) | −0.2 [−5, +4] | +0.5 [−4, +6] | −0.2 [−5, +5] | +0.2 [−2, +1] |
 | *Trained on real data only* |  |  |  |  |
 | Feed-forward | +31.6 [+4, +53] | +34.2 [+5, +56] | +27.8 [+4, +47] | +18.9 [+8, +26] |
 | Feed-forward + previous position | +46.3 [+4, +79] | +27.7 [+4, +48] | +28.3 [+3, +50] | +18.9 [+8, +29] |
-| Feed-forward, 4-step look-back | +21.7 [−1, +41] | +21.3 [−1, +40] | +22.5 [0, +41] | +26.8 [+9, +40] |
+| Feed-forward, 4-step look-back | +21.7 [−0.6, +41] | +21.3 [−0.8, +40] | +22.5 [+0.3, +41] | +26.8 [+9, +40] |
 | LSTM | +71.0 [+37, +100] | +78.4 [+42, +110] | +89.0 [+45, +126] | +45.9 [+23, +65] |
-| Band network | +5.1 [−4, +16] | +5.0 [−4, +16] | +4.2 [−5, +17] | +2.0 [0, +4] |
+| Band network | +5.1 [−4, +16] | +5.0 [−4, +16] | +4.2 [−5, +17] | +2.0 [−0.1, +4] |
 | *Simulator-pretrained, fine-tuned on real data* |  |  |  |  |
-| Feed-forward | +8.6 [+1, +15] | +9.3 [+1, +15] | +9.4 [+1, +15] | +0.8 [−3, +5] |
-| Feed-forward + previous position | +10.5 [+2, +17] | +12.9 [+2, +20] | +11.1 [+1, +18] | +0.8 [−4, +5] |
-| Feed-forward, 4-step look-back | +8.5 [0, +14] | +10.9 [+2, +18] | +10.5 [0, +16] | +1.6 [0, +3] |
-| LSTM | +7.8 [+1, +13] | +8.6 [+1, +14] | +8.0 [0, +13] | −0.1 [−3, +3] |
-| Band network | −0.6 [−3, +2] | −0.3 [−2, +2] | −0.4 [−2, +2] | +0.5 [−1, +2] |
+| Feed-forward | +8.6 [+1, +15] | +9.3 [+1, +15] | +9.4 [+0.8, +15] | +0.8 [−3, +5] |
+| Feed-forward + previous position | +10.5 [+2, +17] | +12.9 [+2, +20] | +11.1 [+0.7, +18] | +0.8 [−4, +5] |
+| Feed-forward, 4-step look-back | +8.5 [+0.2, +14] | +10.9 [+2, +18] | +10.5 [+0.5, +16] | +1.6 [+0.2, +3] |
+| LSTM | +7.8 [+0.6, +13] | +8.6 [+0.9, +14] | +8.0 [+0.3, +13] | −0.1 [−3, +3] |
+| Band network | −0.6 [−3, +2] | −0.3 [−2, +2] | −0.4 [−2, +2] | +0.5 [−0.9, +2] |
 | *Simulator-pretrained, not fine-tuned* |  |  |  |  |
-| Feed-forward | +2.1 [−1, +5] | −2.1 [−4, 0] | — | +2.6 [0, +6] |
-| Feed-forward + previous position | +1.9 [0, +4] | −5.2 [−10, +1] | — | +6.5 [−1, +12] |
+| Feed-forward | +2.1 [−0.6, +5] | −2.1 [−4, +0.5] | — | +2.6 [−0.5, +6] |
+| Feed-forward + previous position | +1.9 [−0.2, +4] | −5.2 [−10, +1] | — | +6.5 [−1, +12] |
 | Feed-forward, 4-step look-back | −3.8 [−10, +4] | −2.7 [−8, +4] | — | +2.6 [−1, +6] |
-| LSTM | −3.0 [−7, +2] | −3.0 [−7, +2] | — | +3.8 [−1, +8] |
+| LSTM | −3.0 [−7, +2] | −3.0 [−7, +2] | — | +3.8 [−0.8, +8] |
 | Band network | −0.8 [−3, +2] | −0.5 [−2, +2] | — | +0.7 [−1, +2] |
 <!-- /AUTO:TABLE_A9 -->
 
@@ -336,14 +336,14 @@ Under his cost convention our delta hedge costs 9.19 USD on average against the 
 | LSTM | +68.7 [+33, +99] | +63.7 [+32, +93] | +26.2 [+12, +37] | +17.9 [+8, +27] | +7.7 [+3, +12] |
 | Band network | +19.1 [+3, +32] | +2.3 [−1, +5] | +1.8 [−2, +5] | +1.4 [−2, +4] | +1.6 [−2, +4] |
 | *Simulator-pretrained, fine-tuned on real data* |  |  |  |  |  |
-| Feed-forward | +34.0 [+6, +53] | +5.5 [−1, +13] | +4.7 [−1, +12] | +4.1 [−1, +10] | +4.4 [+1, +8] |
-| Feed-forward + previous position | +34.6 [+6, +52] | +5.0 [−1, +11] | +3.6 [−1, +9] | +2.3 [−1, +6] | +2.0 [0, +4] |
-| Feed-forward, 4-step look-back | +27.2 [+4, +43] | +5.4 [−2, +13] | +4.1 [−3, +10] | +3.0 [−2, +7] | +1.7 [0, +4] |
-| LSTM | +27.2 [+8, +43] | +4.1 [+1, +7] | +3.6 [−2, +9] | +2.1 [0, +4] | +2.7 [−1, +6] |
+| Feed-forward | +34.0 [+6, +53] | +5.5 [−1, +13] | +4.7 [−0.9, +12] | +4.1 [−0.7, +10] | +4.4 [+1, +8] |
+| Feed-forward + previous position | +34.6 [+6, +52] | +5.0 [−1, +11] | +3.6 [−1, +9] | +2.3 [−0.8, +6] | +2.0 [−0.1, +4] |
+| Feed-forward, 4-step look-back | +27.2 [+4, +43] | +5.4 [−2, +13] | +4.1 [−3, +10] | +3.0 [−2, +7] | +1.7 [−0.5, +4] |
+| LSTM | +27.2 [+8, +43] | +4.1 [+0.9, +7] | +3.6 [−2, +9] | +2.1 [−0.4, +4] | +2.7 [−0.8, +6] |
 | Band network | +34.7 [+6, +64] | +0.5 [−1, +2] | +0.8 [−1, +3] | +0.4 [−1, +2] | +0.2 [−1, +1] |
 | *Simulator-pretrained, not fine-tuned* |  |  |  |  |  |
-| Feed-forward | +0.3 [−1, +1] | 〃 | 〃 | 〃 | 〃 |
-| Feed-forward + previous position | +0.1 [−1, +1] | 〃 | 〃 | 〃 | 〃 |
+| Feed-forward | +0.3 [−0.6, +1] | 〃 | 〃 | 〃 | 〃 |
+| Feed-forward + previous position | +0.1 [−0.9, +0.9] | 〃 | 〃 | 〃 | 〃 |
 | Feed-forward, 4-step look-back | +2.0 [−2, +5] | 〃 | 〃 | 〃 | 〃 |
 | LSTM | +2.9 [−2, +7] | 〃 | 〃 | 〃 | 〃 |
 | Band network | +0.6 [−2, +2] | 〃 | 〃 | 〃 | 〃 |

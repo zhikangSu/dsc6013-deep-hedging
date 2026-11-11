@@ -355,5 +355,5 @@ html[data-lang="en"] #s-take .lead { font-size: 28px !important; }
 html[data-lang="en"] #s-find1 .lead { font-size: 26px !important; }
 html[data-lang="en"] .fcard p { font-size: 23px; }
 html[data-lang="en"] #s-real h2 { font-size: 46px !important; }
-html[data-lang="en"] #s-fair .chip, html[data-lang="en"] #s-idea .chip { font-size: 19px; }
+#s-fair .chip, html[data-lang="en"] #s-idea .chip { font-size: 19px; }
 html[data-lang="en"] #s-why .panel > div:last-child { font-size: 24px !important; }
