@@ -1,0 +1,136 @@
+"""Regenerate the auto-generated appendix tables of the reports from the result files.
+
+    python scripts/deck/collect_data.py && python scripts/fill_report.py
+
+Every block between <!-- AUTO:NAME --> and <!-- /AUTO:NAME --> in report/report_zh.md and
+report/report.md is rewritten; everything else in the reports is hand-written.
+"""
+import json
+import os
+import re
+
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+D = json.load(open(os.path.join(ROOT, "slides", "deck", "data.json")))
+R = lambda *p: os.path.join(ROOT, "results", *p)
+sg = lambda x, d=1: f"{x:+.{d}f}".replace("-", "−")
+pc = lambda c: f"{c * 100:g}%"
+
+
+def table(header, rows):
+    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    return "\n".join(out)
+
+
+def t_a3(zh):
+    ab = D["ablation"]; T = lambda z, e: z if zh else e
+    rows = []
+    def row(key, label, level):
+        a = ab.get(key)
+        if a:
+            rows.append([label, level, f"{a['running']['mean']:.2f}（{a['running']['min']:.2f}–{a['running']['max']:.2f}）" if zh else f"{a['running']['mean']:.2f} ({a['running']['min']:.2f}–{a['running']['max']:.2f})",
+                         f"{a['recal']['mean']:.3f} ± {a['recal']['sd']:.3f}", f"{a['test']['mean']:.3f}", a["test"]["n"]])
+    row("b4096_cvar50", T("batch 4096，8000 步（本项目的配方）", "batch 4096, 8,000 steps (our recipe)"), "ES 0.5")
+    row("b256_cvar50_30k", T("batch 256，30000 步", "batch 256, 30,000 steps"), "ES 0.5")
+    row("b4096_cvar99", T("batch 4096，8000 步（本项目的配方）", "batch 4096, 8,000 steps (our recipe)"), "ES 0.99")
+    row("b256_cvar99_8k", T("batch 256，8000 步", "batch 256, 8,000 steps"), "ES 0.99")
+    row("b256_cvar99_30k", T("batch 256，30000 步", "batch 256, 30,000 steps"), "ES 0.99")
+    row("b256_cvar99_30k_constlr", T("batch 256，30000 步，学习率不衰减（论文的设置）", "batch 256, 30,000 steps, constant learning rate (the paper's setting)"), "ES 0.99")
+    rows.append([T("论文报告", "reported in the paper"), "ES 0.5 / ES 0.99", "1.94 / 3.49", "—", "—", "—"])
+    return table([T("训练配方", "Training recipe"), T("目标", "Objective"), T("滑动平均（验证集）", "Running averages (validation)"), T("重新估计（验证集）", "Re-estimated (validation)"),
+                  T("重新估计（20 万条测试路径）", "Re-estimated (200k test paths)"), T("种子数", "Seeds")], rows)
+
+
+def t_a5(zh):
+    T = lambda z, e: z if zh else e
+    cols = [("no_hedge", T("不对冲", "No hedge")), ("bs_delta", "BS delta"), ("leland", "Leland"), ("ww", T("WW 区间", "WW band")), ("time", T("每 m 天", "Every m days")),
+            ("bs_scaled", "c × BS delta"), ("model_delta", "Heston delta"), ("mv_delta", T("最小方差 delta", "Min-variance delta")), ("ww_mv", T("区间（最小方差）", "Band (min-variance)")),
+            ("ntb", T("区间网络", "Band network")), ("deep_prev_false", T("深度，无持仓", "Deep, no position")), ("deep_prev_true", T("深度，有持仓", "Deep, position"))]
+    par = {"ww": "λ=", "time": "m=", "bs_scaled": "c=", "ww_mv": "λ="}
+    rows = []
+    for wk, name in (("heston", "Heston"), ("bates", "Bates")):
+        W = D[wk]
+        for i, c in enumerate(W["costs"]):
+            r = [f"{name}, {pc(c)}"]
+            for key, _ in cols:
+                v = W["rows"][key]["cvar95"][i]; p = W["rows"][key]["param"][i]
+                r.append(f"{v:.2f}" + (f" ({par[key]}{p})" if key in par and p and c > 0 or key == "bs_scaled" else ""))
+            r.append(f"{W['rows']['ww_mv']['trades'][i]:.0f} / {W['rows']['ntb']['trades'][i]:.0f} / {W['rows']['deep_prev_true']['trades'][i]:.0f}")
+            rows.append(r)
+    return table([T("世界，成本", "World, cost")] + [c[1] for c in cols] + [T("交易次数：区间（最小方差）/ 区间网络 / 深度", "Trades: band (min-var) / band network / deep")], rows)
+
+
+def t_a6(zh):
+    T = lambda z, e: z if zh else e
+    hb, bh, H, B = D.get("heston_in_bates"), D.get("bates_in_heston"), D["heston"], D["bates"]
+    if not hb or not bh:
+        return T("（结果待补）", "(pending)")
+    rows = []
+    for i, c in enumerate(H["costs"]):
+        e1 = hb["edge"]["deep_prev_true|best_rule"]; e2 = bh["edge"]["deep_prev_true|best_rule"]
+        rows.append([pc(c), f"{B['best_mv'][i]:.2f}", f"{B['rows']['deep_prev_true']['cvar95'][i]:.2f}",
+                     f"{hb['rows']['deep_prev_true']['cvar95'][i]:.2f}（{sg(e1['pct'][i])}%）" if zh else f"{hb['rows']['deep_prev_true']['cvar95'][i]:.2f} ({sg(e1['pct'][i])}%)",
+                     f"{H['best_mv'][i]:.2f}", f"{H['rows']['deep_prev_true']['cvar95'][i]:.2f}",
+                     f"{bh['rows']['deep_prev_true']['cvar95'][i]:.2f}（{sg(e2['pct'][i])}%）" if zh else f"{bh['rows']['deep_prev_true']['cvar95'][i]:.2f} ({sg(e2['pct'][i])}%)"])
+    return table([T("成本", "Cost"), T("Bates 世界：最好的规则", "Bates world: best rule"), T("在 Bates 训练的网络", "network trained in Bates"), T("在 Heston 训练的网络", "network trained in Heston"),
+                  T("Heston 世界：最好的规则", "Heston world: best rule"), T("在 Heston 训练的网络", "network trained in Heston"), T("在 Bates 训练的网络", "network trained in Bates")], rows)
+
+
+GROUPS = [("rule", "规则", "Rule"), ("scratch", "只用真实数据训练", "Trained on real data only"), ("finetune", "模拟预训练，再用真实数据微调", "Simulator-pretrained, fine-tuned on real data"),
+          ("zeroshot", "模拟预训练，不微调", "Simulator-pretrained, not fine-tuned")]
+
+
+def cell(r, zh):
+    if r is None:
+        return "—"
+    return f"{sg(r['pct'])}［{sg(r['lo'], 0)}，{sg(r['hi'], 0)}］" if zh else f"{sg(r['pct'])} [{sg(r['lo'], 0)}, {sg(r['hi'], 0)}]"
+
+
+def windows_table(zh, cols):
+    W = D["btc"]["windows"]; T = lambda z, e: z if zh else e
+    rows = [[T("delta 对冲的 ES 0.95（美元）/ 测试回合 / 天数", "delta hedge ES 0.95 (USD) / test episodes / days")] + [f"{W[k]['delta_cvar']:.0f} / {W[k]['episodes']} / {W[k]['days']}" for k, _ in cols]]
+    for g, gz, ge in GROUPS:
+        rows.append([f"*{gz if zh else ge}*"] + [""] * len(cols))
+        base = W[cols[0][0]]["groups"][g]
+        for r0 in base:
+            if g == "rule" and r0["key"] == "leland":
+                continue
+            row = [r0["zh"] if zh else r0["en"]]
+            for k, _ in cols:
+                r = next((q for q in W[k]["groups"].get(g, []) if q["key"] == r0["key"]), None)
+                row.append(cell(r, zh))
+            rows.append(row)
+    return table([T("策略", "Strategy")] + [c[1] for c in cols], rows)
+
+
+def t_a8(zh):
+    T = lambda z, e: z if zh else e
+    return windows_table(zh, [("kumar", T("Kumar 窗口，2023-09 至 2024-12", "Kumar window, 2023-09 to 2024-12")), ("ext", T("2025-01 至 2026-07（事后评估）", "2025-01 to 2026-07 (evaluated afterwards)")),
+                              ("rolling", T("滚动窗口，2024-05 至 2024-11", "Rolling window, 2024-05 to 2024-11")), ("y2021", T("2021-10 至 2021-12", "2021-10 to 2021-12"))])
+
+
+def t_a9(zh):
+    T = lambda z, e: z if zh else e
+    return windows_table(zh, [("kumar", T("主结果：5 个基点，含平仓，截断", "Main: 5 bps, liquidation charged, truncation")), ("kumar_cost_test", T("Kumar 的成本口径，截断", "Kumar's cost convention, truncation")),
+                              ("kumar_cost_drop_test", T("Kumar 的成本口径，丢弃宽价差报价", "Kumar's cost convention, wide quotes dropped")), ("kumar_cost_ext", T("Kumar 的成本口径，2025 至 2026 年", "Kumar's cost convention, 2025–2026 days"))])
+
+
+BLOCKS = {"TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9}
+
+
+def main():
+    for fn, zh in (("report_zh.md", True), ("report.md", False)):
+        p = os.path.join(ROOT, "report", fn)
+        s = open(p, encoding="utf-8").read(); n = 0
+        for name, f in BLOCKS.items():
+            pat = re.compile(rf"(<!-- AUTO:{name} -->\n).*?(\n<!-- /AUTO:{name} -->)", flags=re.S)
+            if pat.search(s):
+                s = pat.sub(lambda m: m.group(1) + f(zh) + m.group(2), s); n += 1
+        open(p, "w", encoding="utf-8").write(s)
+        print(fn, "blocks filled:", n)
+
+
+if __name__ == "__main__":
+    main()

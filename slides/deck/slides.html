@@ -266,23 +266,24 @@
         <div class="kicker"><span lang="zh">09 · 为什么</span><span lang="en">09 · Why</span></div>
         <h2><span lang="zh">藏着的变量：<em>4650 个回合，背后只有 27 天的行情</em></span><span lang="en">The hidden variable: <em>4,650 episodes ride on only 27 days of market history</em></span></h2>
     </div>
-    <div class="viz" id="why-dots" style="left:104px;top:300px;width:1712px;height:470px"></div>
+    <div class="viz" id="why-dots" style="left:104px;top:300px;width:1150px;height:460px"></div>
+    <div class="viz" id="why-scatter" style="left:1290px;top:300px;width:526px;height:460px" data-at="2" data-fx="fade"></div>
     <div style="position:absolute;left:104px;right:104px;top:800px;display:grid;grid-template-columns:1fr 1fr;gap:26px">
-        <div class="panel" style="padding:22px 28px" data-at="2"><div class="small mono c-loss"><span lang="zh">证据一：网络学到的是押方向</span><span lang="en">Evidence 1: the network learns a directional bet</span></div><div style="font-size:27px;margin-top:6px"><span lang="zh">2021 年窗口里，从零训练的网络平均每回合赚 99 美元，delta 对冲是 28 美元。对冲不该赚这么多。</span><span lang="en">In the 2021 window the network trained from scratch earns 99 dollars per episode on average; delta earns 28. A hedge should not earn that much.</span></div></div>
-        <div class="panel" style="padding:22px 28px" data-at="3"><div class="small mono c-loss"><span lang="zh">证据二：模拟器错了也一样</span><span lang="en">Evidence 2: a wrong simulator does the same</span></div><div style="font-size:27px;margin-top:6px"><span lang="zh">在不会跳的世界里训练的网络，拿到会跳的世界，比那里的公式差 <span data-calc="mis_pct"></span>。</span><span lang="en">A network trained in the world without jumps, moved to the world with jumps, is <span data-calc="mis_pct"></span> worse than the formula there.</span></div></div>
+        <div class="panel" style="padding:22px 28px" data-at="2"><div class="small mono c-loss"><span lang="zh">网络学到的不是对冲，是那 27 天的行情</span><span lang="en">The network learns those 27 days, not hedging</span></div><div style="font-size:27px;margin-top:6px"><span lang="zh">持仓离 delta 每远 0.01 份，尾部损失约多 <span data-calc="bias_slope"></span> 个百分点。2021 年窗口里，从零训练的网络平均多持 <span data-calc="y21_tilt"></span> 份，每回合赚 <span data-calc="y21_pnl"></span> 美元（delta 是 28）：它在押上涨。</span><span lang="en">Each 0.01 share away from delta adds about <span data-calc="bias_slope"></span> points of tail loss. In the 2021 window the network trained from scratch holds <span data-calc="y21_tilt"></span> shares more on average and earns <span data-calc="y21_pnl"></span> dollars per episode (delta: 28): it is betting on a rise.</span></div></div>
+        <div class="panel" style="padding:22px 28px" data-at="3"><div class="small mono c-loss"><span lang="zh">模拟器错了，结果也一样</span><span lang="en">A wrong simulator does the same</span></div><div style="font-size:27px;margin-top:6px"><span lang="zh">在不会跳的世界里训练的网络，拿到会跳的世界，比那里的公式差 <span data-calc="mis_pct"></span>；反过来，见过跳跃的网络回到不会跳的世界，和公式打平。</span><span lang="en">A network trained in the world without jumps, moved to the world with jumps, is <span data-calc="mis_pct"></span> worse than the formula there; a network that has seen jumps ties with the formula in the world without them.</span></div></div>
     </div>
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">为什么真实数据反而教坏了网络？左边是模拟器：每一步 4096 条互相独立的新路径，一共三千多万条。右边是真实数据：27 天。</p>
-            <p data-s="1">每一天有一百多个期权，看起来有 4650 个回合。但同一天的所有期权，押的是同一条比特币走势，它们一起涨一起跌。所以真正独立的信息接近 27 份，不是 4650 份。几千个参数的网络从这里学，学到的只能是那 27 天的行情。</p>
-            <p data-s="2">证据：2021 年那个窗口里，从零训练的网络平均每回合赚 99 美元，delta 只有 28。对冲不应该赚这么多，它是在押方向，行情一变就亏。</p>
-            <p data-s="3">另一个证据在模拟里：在不会跳的世界里训练的网络，拿到会跳的世界，比那里的公式差 <span data-calc="mis_pct"></span>。训练的世界和考试的世界不一样，或者训练的样本太少，结果是一样的。</p>
+            <p data-s="1">每一天有一百多个期权，加起来 4650 个回合。但同一天的所有期权，押的是同一条比特币走势，它们一起涨一起跌。所以真正独立的信息接近 27 份，不是 4650 份。</p>
+            <p data-s="2">结果是什么？右边每个点是一个模型。横轴是它的持仓平均离 delta 多远，纵轴是它的尾部损失比 delta 高多少。几乎是一条直线：离 delta 越远，输得越多。模拟器里学的离 delta 最近，微调之后远一点，只用真实数据训练的最远。2021 年那个窗口里，从零训练的网络平均多持 0.07 份，是净多头，那几个月比特币在涨，所以它平均多赚了 70 美元。它学到的是那段行情，不是对冲。</p>
+            <p data-s="3">模拟里也有同样的现象：在不会跳的世界里训练的网络，拿到会跳的世界，比那里的公式差 <span data-calc="mis_pct"></span>。训练的世界和考试的世界不一样，或者训练的样本太少，结果是一样的。</p>
         </div>
         <div lang="en">
             <p data-s="0">Why does real data make the network worse? Left, the simulator: 4,096 independent fresh paths per step, over thirty million in total. Right, the real data: 27 days.</p>
-            <p data-s="1">Each day has over a hundred options, 4,650 episodes in all. But every option on a given day rides the same Bitcoin path; they rise and fall together. The independent information is closer to 27 samples than to 4,650. A network with thousands of parameters fitted to this can only learn those 27 days.</p>
-            <p data-s="2">Evidence: in the 2021 window the network trained from scratch earns 99 dollars per episode; delta earns 28. A hedge should not earn that. It is betting on direction, and loses when the regime changes.</p>
-            <p data-s="3">More evidence from simulation: a network trained in the world without jumps, moved to the world with jumps, is <span data-calc="mis_pct"></span> worse than the formula there. A training world that differs from the test world, or too few training samples: the outcome is the same.</p>
+            <p data-s="1">Each day has over a hundred options, 4,650 episodes in all. But every option on a given day rides the same Bitcoin path; they rise and fall together. The independent information is closer to 27 samples than to 4,650.</p>
+            <p data-s="2">The consequence: each dot on the right is one model. Horizontal: how far its position sits from delta on average. Vertical: how much worse its tail loss is than delta’s. It is nearly a straight line: the further from delta, the larger the loss. Simulator-trained models are closest, fine-tuned ones further, models trained on real data alone furthest. In the 2021 window the network trained from scratch holds 0.07 shares more on average, a net long position, in months when Bitcoin rose, so it earned 70 dollars more per episode. It learned that market, not hedging.</p>
+            <p data-s="3">Simulation shows the same: a network trained in the world without jumps, moved to the world with jumps, is <span data-calc="mis_pct"></span> worse than the formula there. A training world that differs from the test world, or too few training samples: the outcome is the same.</p>
         </div>
     </aside>
 </section>

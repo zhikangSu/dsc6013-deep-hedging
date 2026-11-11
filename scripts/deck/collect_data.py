@@ -184,6 +184,16 @@ def btc():
         first = d[d.step == d.groupby("episode_id").step.transform("min")]
         days.append({"day": day, "n": int(d.episode_id.nunique()), "iv": r2(first.iv.clip(upper=3).median(), 3), "px": r2(first.underlying_price.median(), 0), "role": role})
     out["days"] = days
+    # distance from the BS delta of every Kumar-window model (scripts/diagnostics/btc_position_bias.py)
+    bias_file = R("W8_btc_sensitivity", "position_bias.json")
+    if os.path.exists(bias_file):
+        bias = json.load(open(bias_file)); pts = []
+        for grp, tag in (("scratch", ""), ("finetune", "_pretrained"), ("zeroshot", "_zeroshot")):
+            for r in out["windows"]["kumar"]["groups"][grp]:
+                b = bias.get(f"kumar_test|{r['key']}{tag}")
+                if b:
+                    pts.append({"group": grp, "key": r["key"], "zh": r["zh"], "en": r["en"], "absdev": r2(b["abs"], 4), "signed": r2(b["signed"], 4), "pct": r["pct"]})
+        out["bias"] = {"points": pts, "y2021": {k.split("|")[1]: {"signed": r2(v["signed"], 3), "mean_pnl": r2(v["mean_pnl"], 1)} for k, v in bias.items() if k.startswith("y2021_test|")}}
     return out
 
 

@@ -98,23 +98,36 @@ VIZ['s-real'] = {
     leave() { this.anim.stop(); },
 };
 
-/* ---------- 09 why: independent simulated paths versus 27 days that move together ---------- */
+/* ---------- 09 why: independent simulated paths versus 27 days that move together; distance from delta ---------- */
 VIZ['s-why'] = {
     init(slide) {
         this.anim = new Anim(); this.host = $('#why-dots', slide); this.cv = makeCanvas(this.host); this.k = 0; this.t = 0;
-        const o = makeSvg(this.host).s, w = this.cv.w;
-        TXT(o, 0, 34, '模拟器：每一步 4096 条互不相关的新路径', 'Simulator: 4,096 unrelated fresh paths at every step', { class: 'lbl' });
-        this.count = svgEl('text', { x: 0, y: 454, class: 'big', style: 'fill:var(--ref);font-size:34px' }, o, '');
-        TXT(o, 300, 452, '条独立路径', 'independent paths');
-        const tr = DATA.btc.days.filter(d => d.role === 'train'); this.tr = tr;
-        TXT(o, 900, 34, `真实数据：${tr.length} 天，${tr.reduce((a, d) => a + d.n, 0).toLocaleString('en-US')} 个回合`, `Real data: ${tr.length} days, ${tr.reduce((a, d) => a + d.n, 0).toLocaleString('en-US')} episodes`, { class: 'lbl' });
+        const o = makeSvg(this.host).s;
+        TXT(o, 0, 34, '模拟器：每步 4096 条互不相关的新路径', 'Simulator: 4,096 unrelated fresh paths per step', { class: 'lbl' });
+        this.count = svgEl('text', { x: 0, y: 444, class: 'big', style: 'fill:var(--ref);font-size:34px' }, o, '');
+        TXT(o, 250, 442, '条独立路径', 'independent paths');
+        const tr = DATA.btc.days.filter(d => d.role === 'train'); this.tr = tr; const n = tr.reduce((a, d) => a + d.n, 0).toLocaleString('en-US');
+        TXT(o, 560, 34, `真实数据：${tr.length} 天，${n} 个回合`, `Real data: ${tr.length} days, ${n} episodes`, { class: 'lbl' });
         this.cap = svgEl('g', { opacity: 0, style: 'transition:opacity .8s' }, o);
-        TXT(this.cap, 900, 452, '同一天的期权押的是同一条比特币走势：一起涨，一起跌', 'options on the same day ride the same Bitcoin path: they move together', { style: 'fill:var(--rule)' });
-        // left: independent dots
+        TXT(this.cap, 560, 442, '同一天的期权押同一条比特币走势：一起涨，一起跌', 'options on one day ride one Bitcoin path: they move together', { style: 'fill:var(--rule)' });
         let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-        this.left = []; for (let i = 0; i < 1500; i++) this.left.push({ x: rnd() * 780, y: 66 + rnd() * 330, p: rnd() * 6.28, q: rnd() * 6.28, s: 0.6 + rnd() * 1.2, a: rnd() });
-        // right: 27 day clusters, one dot per ~5 episodes
-        this.cl = tr.map((d, i) => { const cx = 940 + (i % 9) * 92, cy = 110 + Math.floor(i / 9) * 118, n = Math.round(d.n / 5), pts = []; for (let j = 0; j < n; j++) { const r = 38 * Math.sqrt(rnd()), a = rnd() * 6.28; pts.push([r * Math.cos(a), r * Math.sin(a)]); } return { cx, cy, pts, p: rnd() * 6.28, w: 0.7 + rnd() * 0.8 }; });
+        this.left = []; for (let i = 0; i < 1100; i++) this.left.push({ x: rnd() * 480, y: 66 + rnd() * 320, p: rnd() * 6.28, q: rnd() * 6.28, s: 0.6 + rnd() * 1.2, a: rnd() });
+        this.cl = tr.map((d, i) => { const cx = 592 + (i % 9) * 62, cy = 116 + Math.floor(i / 9) * 112, m = Math.round(d.n / 7), pts = []; for (let j = 0; j < m; j++) { const r = 25 * Math.sqrt(rnd()), a = rnd() * 6.28; pts.push([r * Math.cos(a), r * Math.sin(a)]); } return { cx, cy, pts, p: rnd() * 6.28, w: 0.7 + rnd() * 0.8 }; });
+        /* scatter: the further a network strays from delta, the worse its tail */
+        const host2 = $('#why-scatter', slide), S = makeSvg(host2), sv = S.s, B = DATA.btc.bias; this.sc = sv;
+        if (!B) return;
+        const X = scaleLin(0, 0.105, 86, S.w - 16), Y = scaleLin(-20, 78, S.h - 62, 54);
+        TXT(sv, 0, 30, '离 delta 越远，尾部越差', 'The further from delta, the worse the tail', { class: 'lbl' });
+        [0, 25, 50, 75].forEach(v => { svgEl('line', { x1: 86, x2: S.w - 16, y1: Y(v), y2: Y(v), style: `stroke:var(${v === 0 ? '--muted' : '--line'})` }, sv); svgEl('text', { x: 76, y: Y(v) + 7, 'text-anchor': 'end' }, sv, (v > 0 ? '+' : '') + v + '%'); });
+        [0, 0.05, 0.1].forEach(v => svgEl('text', { x: X(v), y: S.h - 30, 'text-anchor': 'middle' }, sv, v.toFixed(2)));
+        TXT(sv, (86 + S.w - 16) / 2, S.h - 2, '持仓离 delta 的平均距离（份）', 'mean distance of the position from delta (shares)', { 'text-anchor': 'middle' });
+        const sx = B.points.reduce((a, q) => a + q.absdev * q.absdev, 0), sxy = B.points.reduce((a, q) => a + q.absdev * q.pct, 0); this.slope = sxy / sx;
+        this.fit = svgEl('line', { x1: X(0), y1: Y(0), x2: X(0.1), y2: Y(this.slope * 0.1), style: 'stroke:var(--muted);stroke-width:2;stroke-dasharray:6 7;opacity:0;transition:opacity .8s' }, sv);
+        const tint = { zeroshot: 'var(--net)', finetune: 'color-mix(in srgb, var(--net) 55%, var(--rule))', scratch: 'var(--loss)' };
+        this.pts = B.points.map(q => ({ g: q.group, el: svgEl('circle', { cx: X(q.absdev), cy: Y(clamp(q.pct, -20, 78)), r: 10, style: `fill:${tint[q.group]};opacity:0;transition:opacity .6s, transform .6s cubic-bezier(.16,1,.3,1);transform-box:fill-box;transform-origin:center;transform:scale(.2)` }, sv) }));
+        this.tags = svgEl('g', { style: 'opacity:0;transition:opacity .8s' }, sv);
+        const lab = (g, zh, en, dx, dy) => { const qs = B.points.filter(q => q.group === g), mx = qs.reduce((a, q) => a + q.absdev, 0) / qs.length, my = qs.reduce((a, q) => a + q.pct, 0) / qs.length; TXT(this.tags, X(mx) + dx, Y(my) + dy, zh, en, { style: `fill:${tint[g]};font-family:var(--font-body);font-size:23px` }); };
+        lab('zeroshot', '模拟器学的，直接用', 'simulator-trained, as is', -30, 52); lab('finetune', '再用真实数据微调', 'then fine-tuned', 30, 6); lab('scratch', '只用真实数据训练', 'real data only', -250, -30);
     },
     draw(t, grow) {
         const { g, w, h } = this.cv; g.clearRect(0, 0, w, h); this.t = t;
@@ -122,20 +135,21 @@ VIZ['s-why'] = {
         const nShow = Math.floor(this.left.length * clamp(t / 3.5, 0.04, 1));
         for (let i = 0; i < nShow; i++) { const d = this.left[i]; g.globalAlpha = 0.35 + 0.5 * d.a; g.beginPath(); g.arc(d.x + 5 * Math.sin(t * d.s + d.p), d.y + 5 * Math.cos(t * d.s * 0.9 + d.q), 2.1, 0, 6.3); g.fill(); }
         this.count.textContent = Math.round(32768000 * clamp(t / 3.5, 0, 1)).toLocaleString('en-US');
-        g.globalAlpha = 1; g.strokeStyle = css('--line'); g.beginPath(); g.moveTo(840, 60); g.lineTo(840, 410); g.stroke();
+        g.globalAlpha = 1; g.strokeStyle = css('--line'); g.beginPath(); g.moveTo(520, 60); g.lineTo(520, 400); g.stroke();
         g.fillStyle = css('--ink');
         this.cl.forEach(c => {
-            const ox = 13 * Math.sin(t * c.w + c.p) * grow, oy = 10 * Math.cos(t * c.w * 0.8 + c.p) * grow;
-            if (grow < 1) { g.globalAlpha = 1 - grow; g.beginPath(); g.arc(c.cx, c.cy, 15, 0, 6.3); g.fill(); }
-            if (grow > 0) { g.globalAlpha = 0.85 * grow; c.pts.forEach(p => { g.beginPath(); g.arc(c.cx + p[0] * grow + ox, c.cy + p[1] * grow + oy, 2.1, 0, 6.3); g.fill(); }); }
+            const ox = 9 * Math.sin(t * c.w + c.p) * grow, oy = 8 * Math.cos(t * c.w * 0.8 + c.p) * grow;
+            if (grow < 1) { g.globalAlpha = 1 - grow; g.beginPath(); g.arc(c.cx, c.cy, 12, 0, 6.3); g.fill(); }
+            if (grow > 0) { g.globalAlpha = 0.85 * grow; c.pts.forEach(p => { g.beginPath(); g.arc(c.cx + p[0] * grow + ox, c.cy + p[1] * grow + oy, 2, 0, 6.3); g.fill(); }); }
         });
         g.globalAlpha = 1;
     },
     step(k, prev) {
         const A = this.anim; A.stop(); this.k = k; this.cap.style.opacity = k >= 1 ? 1 : 0; this.cap.setAttribute('opacity', k >= 1 ? 1 : 0);
-        let grow = k >= 1 ? (prev < 1 && k === 1 ? 0 : 1) : 0; const t0 = k > prev && k === 0 ? 0 : 3.5;
+        if (this.pts) { const order = { zeroshot: 0, finetune: 1, scratch: 2 }; this.pts.forEach(p => { const on = k >= 2; p.el.style.transitionDelay = (on && prev < 2 ? 250 + order[p.g] * 550 : 0) + 'ms'; p.el.style.opacity = on ? 0.95 : 0; p.el.style.transform = on ? 'scale(1)' : 'scale(.2)'; }); this.fit.style.opacity = k >= 2 ? 0.9 : 0; this.fit.style.transitionDelay = (k >= 2 && prev < 2 ? 1900 : 0) + 'ms'; this.tags.style.opacity = k >= 2 ? 1 : 0; this.tags.style.transitionDelay = (k >= 2 && prev < 2 ? 1500 : 0) + 'ms'; }
+        let grow = k >= 1 ? (prev < 1 && k === 1 ? 0 : 1) : 0; const t0 = k === 0 && prev < 0 ? 0 : 3.5;
         if (PRINT) { this.draw(3.5, k >= 1 ? 1 : 0); return; }
-        A.loop((t, dt) => { if (k >= 1 && grow < 1) grow = Math.min(1, grow + dt / 1.2); this.draw((k === 0 && prev < 0 ? t : t + t0), easeInOut(grow)); });
+        A.loop((t, dt) => { if (k >= 1 && grow < 1) grow = Math.min(1, grow + dt / 1.2); this.draw(t + t0, easeInOut(grow)); });
     },
     leave() { this.anim.stop(); },
     redraw() { this.draw(this.t, this.k >= 1 ? 1 : 0); },
@@ -161,6 +175,10 @@ const CALC = {
     kc_zs: () => rng(DATA.btc.windows.kumar_cost_test.groups.zeroshot.map(r => r.pct)),
     bn_running: () => { const a = DATA.ablation.b4096_cvar50.running; return L(`${a.min.toFixed(2)} 到 ${Math.round(a.max)}`, `${a.min.toFixed(2)} to ${Math.round(a.max)}`); },
     bn_recal: () => { const a = DATA.ablation.b4096_cvar50.recal; return L(`${a.min.toFixed(2)} 到 ${a.max.toFixed(2)}`, `${a.min.toFixed(2)} to ${a.max.toFixed(2)}`); },
+    bias_slope: () => { const b = DATA.btc.bias; if (!b) return '…'; const sx = b.points.reduce((a, q) => a + q.absdev * q.absdev, 0), sxy = b.points.reduce((a, q) => a + q.absdev * q.pct, 0); return (sxy / sx / 100).toFixed(0); },
+    y21_tilt: () => { const b = DATA.btc.bias; return b ? b.y2021.ffn_noprev.signed.toFixed(2) : '…'; },
+    y21_pnl: () => { const b = DATA.btc.bias; return b ? Math.round(b.y2021.ffn_noprev.mean_pnl) : '…'; },
+    y21_delta_pnl: () => 28,
     real_scratch: () => rng(DATA.btc.windows.kumar.groups.scratch.filter(r => r.key !== 'band').map(r => r.pct)),
 };
 function applyBindings(root = document) {
