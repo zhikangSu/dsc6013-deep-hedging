@@ -1,0 +1,38 @@
+36 jobs to run on gpus ['0', '2', '3', '4', '5', '6', '7'] (3 per gpu)
+[gpu0/0] ok   642s  rain.n_iter=8000 --set train.n_val=200000 --out results/W8_batch256/cvar99_steps8000/seed0
+[gpu5/0] ok   638s  rain.n_iter=8000 --set train.n_val=200000 --out results/W8_batch256/cvar99_steps8000/seed1
+[gpu6/1] ok   649s  ap_discrete=false --set train.n_iter=8000 --out results/W8_varswap_continuous/cvar50/seed1
+[gpu2/1] ok   666s  ap_discrete=false --set train.n_iter=8000 --out results/W8_varswap_continuous/cvar50/seed0
+[gpu2/2] ok   733s  t loss.alpha=0.99 --set train.n_iter=8000 --out results/W8_varswap_continuous/cvar99/seed0
+[gpu6/2] ok   753s  t loss.alpha=0.99 --set train.n_iter=8000 --out results/W8_varswap_continuous/cvar99/seed1
+[gpu2/1] ok   665s  rain.n_iter=8000 --set train.n_val=200000 --out results/W8_batch256/cvar99_steps8000/seed2
+[gpu6/1] ok  1478s  ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.01/seed1
+[gpu5/0] ok  1499s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.005/seed1
+[gpu0/0] ok  1559s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.002/seed1
+[gpu2/0] ok  2296s  n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar50_steps30000/seed0
+[gpu5/0] ok   627s  t loss.alpha=0.99 --set train.n_iter=8000 --out results/W8_varswap_continuous/cvar99/seed2
+[gpu6/1] ok   644s  ap_discrete=false --set train.n_iter=8000 --out results/W8_varswap_continuous/cvar50/seed2
+[gpu3/2] ok  2969s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.001/seed0
+[gpu3/0] ok  2971s  pe=ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0/seed0
+[gpu3/1] ok  2973s  b --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.0005/seed0
+[gpu4/2] ok  3005s  ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.01/seed0
+[gpu7/0] ok  3002s  pe=ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0/seed1
+[gpu7/1] ok  3005s  b --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.0005/seed1
+[gpu4/0] ok  3012s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.002/seed0
+[gpu4/1] ok  3012s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.005/seed0
+[gpu7/2] ok  3009s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.001/seed1
+[gpu5/2] ok  3182s  0000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000_constlr/seed1
+[gpu6/0] ok  3217s  n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar50_steps30000/seed1
+[gpu5/1] ok  3257s  n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000/seed1
+[gpu2/2] ok  2894s  n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000/seed2
+[gpu0/0] ok  1531s  pe=ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0/seed2
+[gpu2/0] ok  1442s  b --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.0005/seed2
+[gpu0/1] ok  3797s  n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000/seed0
+[gpu0/2] ok  3838s  0000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000_constlr/seed0
+[gpu5/0] ok  1296s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.001/seed2
+[gpu6/1] ok  1374s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.002/seed2
+[gpu2/1] ok  2830s  n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar50_steps30000/seed2
+[gpu6/2] ok  3545s  0000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000_constlr/seed2
+[gpu3/2] ok  2004s  tb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.005/seed2
+[gpu3/0] ok  2005s  ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_0.01/seed2
+finished; 0 failures

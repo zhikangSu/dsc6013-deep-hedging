@@ -127,7 +127,7 @@ VIZ['s-why'] = {
         this.pts = B.points.map(q => ({ g: q.group, el: svgEl('circle', { cx: X(q.absdev), cy: Y(clamp(q.pct, -20, 78)), r: 10, style: `fill:${tint[q.group]};opacity:0;transition:opacity .6s, transform .6s cubic-bezier(.16,1,.3,1);transform-box:fill-box;transform-origin:center;transform:scale(.2)` }, sv) }));
         this.tags = svgEl('g', { style: 'opacity:0;transition:opacity .8s' }, sv);
         const lab = (g, zh, en, dx, dy) => { const qs = B.points.filter(q => q.group === g), mx = qs.reduce((a, q) => a + q.absdev, 0) / qs.length, my = qs.reduce((a, q) => a + q.pct, 0) / qs.length; TXT(this.tags, X(mx) + dx, Y(my) + dy, zh, en, { style: `fill:${tint[g]};font-family:var(--font-body);font-size:23px` }); };
-        lab('zeroshot', '模拟器学的，直接用', 'simulator-trained, as is', -30, 52); lab('finetune', '再用真实数据微调', 'then fine-tuned', 30, 6); lab('scratch', '只用真实数据训练', 'real data only', -250, -30);
+        lab('zeroshot', '模拟器学的，直接用', 'simulator-trained, as is', -30, 52); lab('finetune', '再用真实数据微调', 'then fine-tuned', 66, 16); lab('scratch', '只用真实数据训练', 'real data only', -250, -30);
     },
     draw(t, grow) {
         const { g, w, h } = this.cv; g.clearRect(0, 0, w, h); this.t = t;
@@ -192,11 +192,18 @@ const BI = (zh, en) => `<span lang="zh">${zh}</span><span lang="en">${en}</span>
 function buildTables() {
     const ab = DATA.ablation, r3 = $('#score-r3');
     const b256 = ab.b256_cvar99_30k_constlr || ab.b256_cvar99_30k || ab.b256_cvar99_8k;
-    if (r3) r3.innerHTML = b256 ? BI(`尾部更薄；照论文的 batch 256 训练是 ${b256.running.mean.toFixed(2)}`, `thinner tail; with the paper’s batch size 256 we get ${b256.running.mean.toFixed(2)}`) : BI('我们的尾部更薄', 'our tail is thinner');
+    if (r3) r3.innerHTML = b256 ? BI(`尾部更薄；照论文的设置训练是 ${b256.running.mean.toFixed(2)}`, `thinner tail; trained as in the paper we get ${b256.running.mean.toFixed(2)}`) : BI('我们的尾部更薄', 'our tail is thinner');
+    const c = ab.b256_cvar99_30k_constlr, dcy = ab.b256_cvar99_30k, ours = ab.b4096_cvar99;
+    if (c && dcy) {
+        const gap = 3.49 - ours.test.mean, got = c.running.mean - ours.test.mean;
+        const zh = `按论文的设置（batch 256、学习率不衰减）训练，照默认方式用滑动平均评估，我们得到 ${c.running.mean.toFixed(2)}；重新估计统计量后是 ${c.recal.mean.toFixed(2)}，让学习率衰减是 ${dcy.recal.mean.toFixed(2)}。所以 ${gap.toFixed(2)} 的差距里大约 ${got.toFixed(1)} 来自优化上的细节，剩下的我们解释不了。`;
+        const en = `Trained as in the paper (batch 256, constant learning rate) and evaluated the default way with running averages we get ${c.running.mean.toFixed(2)}; ${c.recal.mean.toFixed(2)} after re-estimation and ${dcy.recal.mean.toFixed(2)} with a decaying learning rate. So about ${got.toFixed(1)} of the ${gap.toFixed(2)} gap is optimisation detail; the rest we cannot explain.`;
+        [['note-r3-zh', zh], ['note-batch-zh', zh], ['note-r3-en', en], ['note-batch-en', en]].forEach(([id, t]) => { const el = document.getElementById(id); if (el) el.textContent = t; });
+    }
     /* batch-size table */
     const tb = $('#batch-table tbody'); if (tb) {
         tb.innerHTML = '';
-        const rows = [['b4096_cvar99', 'batch 4096，8000 步（我们的做法）', 'batch 4096, 8,000 steps (our recipe)'], ['b256_cvar99_8k', 'batch 256，8000 步', 'batch 256, 8,000 steps'], ['b256_cvar99_30k', 'batch 256，30000 步', 'batch 256, 30,000 steps'], ['b256_cvar99_30k_constlr', 'batch 256，30000 步，学习率不衰减（论文的设置）', 'batch 256, 30,000 steps, constant learning rate (the paper’s setting)']];
+        const rows = [['b4096_cvar99', 'batch 4096，8000 步（我们的做法）', 'batch 4096, 8,000 steps (our recipe)'], ['b256_cvar99_8k', 'batch 256，8000 步', 'batch 256, 8,000 steps'], ['b256_cvar99_30k', 'batch 256，30000 步，学习率衰减', 'batch 256, 30,000 steps, decaying learning rate'], ['b256_cvar99_30k_constlr', 'batch 256，30000 步，学习率不衰减（论文的设置）', 'batch 256, 30,000 steps, constant learning rate (the paper’s setting)']];
         rows.forEach(([k, zh, en]) => { const a = ab[k]; if (!a) return; const tr = document.createElement('tr'); td(tr, BI(zh, en)); td(tr, `${a.running.mean.toFixed(2)} <span class="small">(${a.running.min.toFixed(2)}–${a.running.max.toFixed(2)})</span>`, 'n'); td(tr, `${a.recal.mean.toFixed(2)} <span class="small">± ${a.recal.sd.toFixed(2)}</span>`, 'n'); tb.appendChild(tr); });
         const tr = document.createElement('tr'); td(tr, BI('论文报告', 'reported in the paper')); td(tr, '3.49', 'n c-ref'); td(tr, '–', 'n c-ref'); tb.appendChild(tr);
         const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号里是各随机种子的最小和最大值。模型对冲在同一指标下是 ${m.mean.toFixed(2)}：网络可以照搬模型对冲，所以训练到位的网络不应高于它。`, `Brackets: minimum and maximum over seeds. The model hedge scores ${m.mean.toFixed(2)} on the same metric; a network can copy the model hedge, so a converged network should not exceed it.`);

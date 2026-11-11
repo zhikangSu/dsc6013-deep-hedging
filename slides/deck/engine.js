@@ -13,6 +13,8 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const PARAMS = new URLSearchParams(location.search);
 const PRINT = PARAMS.has('print');
+/* remembered choices; storage may be unavailable (private window, sandboxed frame) */
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } } };
 
 class Deck {
     constructor() {
@@ -20,10 +22,10 @@ class Deck {
         this.slides = $$('.slide', this.stage);
         this.cur = 0; this.stepNo = 0; this.t0 = null; this.wheelLock = 0;
         this.slides.forEach((s, i) => { s.dataset.index = i; s._steps = parseInt(s.dataset.steps || '0', 10); });
-        this.lang = PARAMS.get('lang') || localStorage.getItem('deck-lang') || document.documentElement.dataset.lang || 'zh';
-        this.theme = PARAMS.get('theme') || localStorage.getItem('deck-theme') || 'ink';
+        this.lang = PARAMS.get('lang') || store.get('deck-lang') || document.documentElement.dataset.lang || 'zh';
+        this.theme = PARAMS.get('theme') || store.get('deck-skin') || 'ink';
         document.documentElement.dataset.lang = this.lang;
-        document.documentElement.dataset.theme = this.theme;
+        document.documentElement.dataset.skin = this.theme;
         if (PRINT) document.documentElement.classList.add('printing');
         if (typeof applyBindings === 'function') { applyBindings(); buildTables(); }   // numbers from DATA, in the chosen language
         this.scale(); window.addEventListener('resize', () => this.scale());
@@ -84,7 +86,7 @@ class Deck {
         const s = this.slides[this.cur], isBackup = s.classList.contains('backup');
         $('.progress').style.width = (100 * Math.min(this.cur, main - 1) / (main - 1)) + '%';
         $('.counter').textContent = (isBackup ? 'B' + (this.cur - main + 1) : String(this.cur).padStart(2, '0') + ' / ' + String(main - 1).padStart(2, '0')) + (s._steps ? '  ·  ' + this.stepNo + '/' + s._steps : '');
-        if (!PRINT) history.replaceState(null, '', '#' + this.cur + (this.stepNo ? '.' + this.stepNo : ''));
+        if (!PRINT) { try { history.replaceState(null, '', '#' + this.cur + (this.stepNo ? '.' + this.stepNo : '')); } catch (e) { /* sandboxed frame */ } }
         this.renderNotes();
         $$('.overview button').forEach((b, k) => b.classList.toggle('cur', k === this.cur));
     }
@@ -101,8 +103,8 @@ class Deck {
         el.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
         el.classList.toggle('warn', sec >= 390 && sec < 420); el.classList.toggle('over', sec >= 420);
     }
-    setLang(l) { this.lang = l; document.documentElement.dataset.lang = l; document.documentElement.lang = l; localStorage.setItem('deck-lang', l); if (typeof applyBindings === 'function') { applyBindings(); buildTables(); } this.redrawAll(); this.buildOverview(); this.chrome(); }
-    setTheme(t) { this.theme = t; document.documentElement.dataset.theme = t; localStorage.setItem('deck-theme', t); this.redrawAll(); }
+    setLang(l) { this.lang = l; document.documentElement.dataset.lang = l; document.documentElement.lang = l; store.set('deck-lang', l); if (typeof applyBindings === 'function') { applyBindings(); buildTables(); } this.redrawAll(); this.buildOverview(); this.chrome(); }
+    setTheme(t) { this.theme = t; document.documentElement.dataset.skin = t; store.set('deck-skin', t); this.redrawAll(); }
     redrawAll() { this.slides.forEach(s => { const v = VIZ[s.id]; if (v && v.redraw) { try { v.redraw(s === this.slides[this.cur] ? this.stepNo : null); } catch (e) { console.error(e); } } }); }
 
     buildOverview() {
@@ -167,7 +169,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const fmt = (x, d = 2) => (x === null || x === undefined || isNaN(x) ? '–' : Number(x).toFixed(d));
-const signed = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
+const signed = (x, d = 1) => { const t = Math.abs(x).toFixed(d); return (parseFloat(t) === 0 ? '' : x > 0 ? '+' : '−') + t; };   // never '+0' or '−0'
 
 /* A cancellable animation scope per slide: tweens started through it stop when the slide is left. */
 class Anim {

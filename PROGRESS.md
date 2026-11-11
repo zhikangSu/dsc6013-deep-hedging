@@ -138,7 +138,7 @@ Bates 世界 = 论文的 Heston 参数 + Merton 跳跃（每年平均 5 次，�
 
 ## W5 · Bitcoin 数据管线（已完成）
 
-- 数据源：Tardis.dev 每月第一天的 Deribit 期权链免费快照。实际文件压缩后 0.4 到 5.7 GB/天（2025 到 2026 年的包平均约 7 GB，最大 12.8 GB），不是最初估计的 90 MB；以 data/episodes/summary.csv 为准。下载 20 天后（2020-01 至 2021-12 中的 20 个月）触发 HTTP 429 限流，之后每次请求立即被拒；下载脚本改为按优先级（先 Kumar 的测试窗口 2023-09 至 2024-12）排队，按服务器返回的 Retry-After（约 23 小时）等待后重试。
+- 数据源：Tardis.dev 每月第一天的 Deribit 期权链免费快照。实际文件压缩后每天 0.35 GB 起（2025 到 2026 年的包平均约 5.9 GB，最大 12.2 GB），不是最初估计的 90 MB；以 data/episodes/summary.csv 为准。下载 20 天后（2020-01 至 2021-12 中的 20 个月）触发 HTTP 429 限流，之后每次请求立即被拒；下载脚本改为按优先级（先 Kumar 的测试窗口 2023-09 至 2024-12）排队，按服务器返回的 Retry-After（约 23 小时）等待后重试。
 - 解析：`deephedge/data/tardis.py` 流式读取每天约 1000–2400 万行报价，保留每个合约每个整点的最后一次报价（每天约 1 万行）；`deephedge/data/episodes.py` 按 Kumar 的定义构造小时级对冲回合（每天约 140–240 个）。解析后每天只有几百 KB，原始压缩包解析完即删除，磁盘占用从 16 GB 降到 13 MB。
 - 已有数据（2026-10-13 15:58）：47 天——2020–2021 的 20 天、2022 年 1 到 7 月的 7 天、2023 年 5 月至 2024 年 12 月的全部 20 个月，Kumar 的测试窗口和验证月份齐全。2022 年 8 到 12 月以及 2020-07、2020-11、2021-02、2021-06 还没有拿到，不影响正式结果。原始压缩包解析后即删，bendi 上的衍生数据共 2.1 GB。
 - 最终数据集（2026-10-20）：下载脚本在 10-13 之后继续按优先级拉取，直到 10-20 停止；期间解析循环已到 60 小时上限退出，11 个未解析的原始包（2025-09 至 2026-07，77 GB）堆到 bendi 磁盘 98%。10-20 停掉下载、补解析这 11 天并删除全部原始包后，衍生数据共 75 个快照日（2020-01 至 2026-07，缺 2020-07、2020-11、2021-02、2021-06），bendi 上只占 69 MB，本地 `data/episodes/` 同步。正式结果仍只用到 2022-07 之前的训练数据与 Kumar 窗口，不再重跑。
@@ -190,7 +190,7 @@ Bates 世界 = 论文的 Heston 参数 + Merton 跳跃（每年平均 5 次，�
 - **真实数据敏感性**（`scripts/btc_sensitivity.sh`，`results/W8_btc_sensitivity/`）：预训练后不微调直接评估；Kumar 的两种结构（看最近 4 步的前馈网络、LSTM）；Kumar 的成本口径（每笔 2.5 个基点、不收平仓成本）；丢弃宽价差报价而不是截断回合。结论都不变；不微调的网络与 delta 持平，微调在帮倒忙。
 - **机制诊断**（`scripts/diagnostics/btc_position_bias.py`）：持仓离 BS delta 的平均距离与尾部损失几乎成正比。
 - **复现部分的对照**（`results/W8_batch256/`、`results/W8_varswap_continuous/`，任务清单 `scripts/make_jobs.py --w8-only`）：batch 256 下的 ES 0.99 与 ES 0.5；论文式 (31) 的连续公式直接用于左端点网格会产生无风险套利。对照论文图 7 的表后确认：论文的 "Mean Loss" 是亏损部分的平均，与我们一致（0.264 / 0.151 对 0.255 / 0.131）；体检里"模拟器不同"的判断撤回。
-- **围绕最小方差 delta 的区间网络**（`results/W8_ntb_mv/`）：18 次训练，见报告。
+- **围绕最小方差 delta 的区间网络**（`results/W8_ntb_mv/`）：18 次训练。没有改善（与围绕 BS delta 的区间网络相差 −3% 到 +8%），短板是学到的区间太宽，不是参考 delta。
 - **汇报改为单文件 HTML**（`slides/deck.html`）：`scripts/deck/collect_data.py` 把结果汇总成 `slides/deck/data.json`，`scripts/deck/build_deck.py` 生成网页并导出讲稿，`scripts/deck/export_pdf.py` 用无头 Chrome 导出 PDF；训练过程的动画数据来自 `scripts/deck/training_movie.py`。旧的 pptx 与 yaml 归档到 `slides/archive/`。
 - **报告**：`report/report_zh.md` 重写；附录表由 `scripts/fill_report.py` 从结果文件生成；图由 `scripts/make_figures_w8.py` 生成。
 - **服务器上的教训**：Heston 定价器每次调用都重新计算 Gauss–Legendre 节点（特征值分解，多线程），18 个并行任务一度把共享服务器的 CPU 负载打到 390；已加缓存并把每个任务限制为 2 个线程（`scripts/launch.py`）。

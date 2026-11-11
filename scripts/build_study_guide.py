@@ -14,6 +14,7 @@ import markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs" / "study_guide"
+COMPRESS = False
 
 CSS = """
 /* layout: sidebar chapter list on wide screens, stacked on phones; one reading column */
@@ -82,7 +83,20 @@ def embed_images(body: str, base: Path) -> str:
         if not p.exists():
             return m.group(0)
         mime = mimetypes.guess_type(p.name)[0] or "image/png"
-        return f'src="data:{mime};base64,{base64.b64encode(p.read_bytes()).decode()}"'
+        data = p.read_bytes()
+        if COMPRESS and len(data) > 60_000:           # large figures: JPEG at 1300 px keeps the page small enough to upload
+            try:
+                import io
+                from PIL import Image
+                im = Image.open(io.BytesIO(data)).convert("RGBA")
+                bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=im.split()[3])
+                if bg.width > 1300:
+                    bg = bg.resize((1300, round(bg.height * 1300 / bg.width)), Image.LANCZOS)
+                buf = io.BytesIO(); bg.save(buf, "JPEG", quality=78, optimize=True)
+                data, mime = buf.getvalue(), "image/jpeg"
+            except Exception:
+                pass
+        return f'src="data:{mime};base64,{base64.b64encode(data).decode()}"'
     return re.sub(r'src="([^"]+)"', repl, body)
 
 
@@ -106,7 +120,10 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--standalone", action="store_true", help="full HTML document instead of an artifact fragment")
     ap.add_argument("--title", default="深度对冲学习手册")
+    ap.add_argument("--compress", action="store_true", help="re-encode large figures as JPEG (smaller page)")
     a = ap.parse_args()
+    global COMPRESS
+    COMPRESS = a.compress
     files = sorted(GUIDE.glob("ch*.md"))
     if not files:
         raise SystemExit("no chapters found")

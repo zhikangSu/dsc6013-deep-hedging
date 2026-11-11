@@ -14,7 +14,11 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(ROOT, "slides", "deck", "data.json")))
 R = lambda *p: os.path.join(ROOT, "results", *p)
-sg = lambda x, d=1: f"{x:+.{d}f}".replace("-", "−")
+def sg(x, d=1):
+    t = f"{x:+.{d}f}"
+    if float(t) == 0:                      # no "+0" / "−0"
+        t = f"{0:.{d}f}"
+    return t.replace("-", "−")
 pc = lambda c: f"{c * 100:g}%"
 
 
@@ -47,7 +51,8 @@ def t_a5(zh):
     T = lambda z, e: z if zh else e
     cols = [("no_hedge", T("不对冲", "No hedge")), ("bs_delta", "BS delta"), ("leland", "Leland"), ("ww", T("WW 区间", "WW band")), ("time", T("每 m 天", "Every m days")),
             ("bs_scaled", "c × BS delta"), ("model_delta", "Heston delta"), ("mv_delta", T("最小方差 delta", "Min-variance delta")), ("ww_mv", T("区间（最小方差）", "Band (min-variance)")),
-            ("ntb", T("区间网络", "Band network")), ("deep_prev_false", T("深度，无持仓", "Deep, no position")), ("deep_prev_true", T("深度，有持仓", "Deep, position"))]
+            ("ntb", T("区间网络", "Band network")), ("ntb_mv", T("区间网络（最小方差参考）", "Band network (min-variance reference)")),
+            ("deep_prev_false", T("深度，无持仓", "Deep, no position")), ("deep_prev_true", T("深度，有持仓", "Deep, position"))]
     par = {"ww": "λ=", "time": "m=", "bs_scaled": "c=", "ww_mv": "λ="}
     rows = []
     for wk, name in (("heston", "Heston"), ("bates", "Bates")):
@@ -55,6 +60,8 @@ def t_a5(zh):
         for i, c in enumerate(W["costs"]):
             r = [f"{name}, {pc(c)}"]
             for key, _ in cols:
+                if key not in W["rows"]:
+                    r.append("—"); continue
                 v = W["rows"][key]["cvar95"][i]; p = W["rows"][key]["param"][i]
                 r.append(f"{v:.2f}" + (f" ({par[key]}{p})" if key in par and p and c > 0 or key == "bs_scaled" else ""))
             r.append(f"{W['rows']['ww_mv']['trades'][i]:.0f} / {W['rows']['ntb']['trades'][i]:.0f} / {W['rows']['deep_prev_true']['trades'][i]:.0f}")
@@ -105,6 +112,35 @@ def windows_table(zh, cols):
     return table([T("策略", "Strategy")] + [c[1] for c in cols], rows)
 
 
+def t_3(zh):
+    """Main-body Table 3: full in the Chinese report, condensed to ranges in the English one (word limit)."""
+    W = D["btc"]["windows"]; T = lambda z, e: z if zh else e
+    usd = lambda k: (D["btc"]["kumar_rules"] if k == "kumar" else D["btc"]["ext_rules"])
+    head = [T("策略", "Strategy"), T("Kumar 的测试窗口（16 天）", "Kumar's test window (16 days)"), T("2025 到 2026 年（19 天，事后评估）", "2025–2026 (19 days, evaluated afterwards)")]
+    ww = lambda k: next(q for q in W[k]["groups"]["rule"] if q["key"] == "ww(lam=60)")
+    if zh:
+        rows = [["不对冲（美元）"] + [f"{usd(k)['no_hedge']['cvar']:.0f}" for k in ("kumar", "ext")],
+                ["Black–Scholes delta，逐小时（美元）"] + [f"{usd(k)['bs_delta']['cvar']:.0f}" for k in ("kumar", "ext")],
+                ["Whalley–Wilmott 区间，Kumar 的 λ = 60"] + [cell(ww(k), True) for k in ("kumar", "ext")]]
+        for g, gz, ge in GROUPS[1:]:
+            rows.append([f"*{gz}*", "", ""])
+            for r0 in W["kumar"]["groups"][g]:
+                rows.append([r0["zh"]] + [cell(next(q for q in W[k]["groups"][g] if q["key"] == r0["key"]), True) for k in ("kumar", "ext")])
+        return table(head, rows)
+    rows = [["No hedge / hourly Black–Scholes delta (USD)"] + [f"{usd(k)['no_hedge']['cvar']:.0f} / {usd(k)['bs_delta']['cvar']:.0f}" for k in ("kumar", "ext")],
+            ["Whalley–Wilmott band, Kumar's λ = 60"] + [cell(ww(k), False) for k in ("kumar", "ext")]]
+    names = {"scratch": "Real data only", "finetune": "Pretrained and fine-tuned", "zeroshot": "Pretrained, not fine-tuned"}
+    for g in ("scratch", "finetune", "zeroshot"):
+        free, band = [], []
+        for k in ("kumar", "ext"):
+            ff = sorted((q for q in W[k]["groups"][g] if q["key"] != "band"), key=lambda q: q["pct"])
+            free.append(f"{cell(ff[0], False)} to {cell(ff[-1], False)}")
+            band.append(cell(next(q for q in W[k]["groups"][g] if q["key"] == "band"), False))
+        rows.append([f"{names[g]}: free-form, best to worst"] + free)
+        rows.append([f"{names[g]}: band network"] + band)
+    return table(head, rows)
+
+
 def t_a8(zh):
     T = lambda z, e: z if zh else e
     return windows_table(zh, [("kumar", T("Kumar 窗口，2023-09 至 2024-12", "Kumar window, 2023-09 to 2024-12")), ("ext", T("2025-01 至 2026-07（事后评估）", "2025-01 to 2026-07 (evaluated afterwards)")),
@@ -117,7 +153,7 @@ def t_a9(zh):
                               ("kumar_cost_drop_test", T("Kumar 的成本口径，丢弃宽价差报价", "Kumar's cost convention, wide quotes dropped")), ("kumar_cost_ext", T("Kumar 的成本口径，2025 至 2026 年", "Kumar's cost convention, 2025–2026 days"))])
 
 
-BLOCKS = {"TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9}
+BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9}
 
 
 def main():
