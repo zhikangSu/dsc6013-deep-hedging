@@ -266,10 +266,39 @@ def replication():
     return out
 
 
+def learning_curve():
+    """Real-data learning curve (scripts/btc_learning_curve.sh): CVaR 95% relative to the delta hedge on the
+    2025-01..2026-07 window, by number of training days (the k most recent snapshot days before 2024-09)."""
+    base = R("W9_learning_curve")
+    keep = lambda r: {x: r[x] for x in ("pct", "lo", "hi", "cvar")}
+    pts = []
+    for d in sorted(glob.glob(os.path.join(base, "k[0-9][0-9]"))):
+        rows = paired_rows([f"{d}/btc_paired.csv", f"{d}/btc_paired_pretrained.csv", f"{d}/btc_paired_arch_pretrained.csv"], "test")
+        if not rows:
+            continue
+        m = re.search(r"train: (\d+) episodes over (\d+) days", open(d + ".log").read())
+        pt = {"days": int(m.group(2)), "episodes": int(m.group(1)), "delta_cvar": next(iter(rows.values()))["delta_cvar"], "scratch": {}, "finetune": {}}
+        for kind in KINDS:
+            if kind in rows:
+                pt["scratch"][kind] = keep(rows[kind])
+            for suf in ("_pretrained", "_arch_pretrained"):
+                if kind + suf in rows:
+                    pt["finetune"][kind] = keep(rows[kind + suf])
+        pt["rules"] = {k: keep(rows[k]) for k in rows if k.startswith("ww(") or k == "leland"}
+        pts.append(pt)
+    if not pts:
+        return None
+    z = paired_rows([f"{base}/zeroshot/btc_paired_zeroshot.csv", f"{base}/zeroshot/btc_paired_arch_zeroshot.csv"], "test")
+    zs = {kind: keep(z[kind + suf]) for kind in KINDS for suf in ("_zeroshot", "_arch_zeroshot") if kind + suf in z}
+    return {"points": pts, "zeroshot": zs, "labels": {k: {"zh": LABELS[k][0], "en": LABELS[k][1]} for k in KINDS},
+            "test": {"days": 19, "episodes": 8772, "period": "2025-01 – 2026-07"}, "val": "2024-09 – 2024-12", "train_end": "2024-08"}
+
+
 def main():
     data = {"heston": bench("W8_benchmark_heston"), "bates": bench("W8_benchmark_bates"), "paths": demo_paths(), "btc": btc(), "ablation": ablations()}
     data["heston"]["t0"]["deep"] = data["paths"]["t0_deep"]
     data["repl"] = replication()
+    data["btc"]["lcurve"] = learning_curve()
     for name, d in (("bates_in_heston", "W8_mismatch_bates_policies_in_heston"), ("heston_in_bates", "W8_mismatch_heston_policies_in_bates")):
         data[name] = bench(d)
         if data[name]:

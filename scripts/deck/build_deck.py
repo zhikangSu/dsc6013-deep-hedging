@@ -53,7 +53,7 @@ def main():
     frag = "<title>深度对冲汇报</title>\n" + head[head.index('<link rel="preconnect"'):] + body.replace("<body>", "").replace("</body>", "").replace("</html>", "")
     with open(os.path.join(ROOT, "slides", "deck", "deck_artifact.html"), "w", encoding="utf-8") as f:
         f.write(frag)
-    note = "数字以幻灯片上显示的为准（讲稿里的 … 处由结果文件自动填入）。按 N 可以在演示里直接看到当前这一步该讲的话。"
+    note = "数字以幻灯片上显示的为准。按 N 可以在演示里直接看到当前这一步对应的讲稿。正文 11 页按 7 分钟准备。"
     with open(os.path.join(ROOT, "slides", "讲稿.md"), "w", encoding="utf-8") as f:
         f.write(export_notes(slides, note))
 

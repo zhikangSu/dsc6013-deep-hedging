@@ -1,0 +1,203 @@
+train: 13705 episodes over 52 days, mean steps 18.7
+val: 2197 episodes over 4 days, mean steps 18.8
+test: 8772 episodes over 19 days, mean steps 18.4
+ext: no episodes
+WW risk aversion tuned on validation: 500.0 (scores {0.25: 0.01516808569431305, 0.5: 0.013280232436954975, 1.0: 0.01161275152117014, 2.0: 0.010132784955203533, 5.0: 0.00850581843405962, 10.0: 0.007576137315481901, 20.0: 0.006886590272188187, 60.0: 0.006137615069746971, 100.0: 0.005911645013839006, 200.0: 0.005695645231753588, 500.0: 0.005608650855720043, 2000.0: 0.005783236585557461})
+[val] no_hedge               n=  2197 mean   -91.946 [-185.36,-23.57] cvar95   2436.18 cost   0.000 trades  0.00
+[val] bs_delta               n=  2197 mean   -93.529 [-122.26,-68.02] cvar95    388.78 cost  40.310 trades 18.81
+[val] leland                 n=  2197 mean   -95.833 [-120.98,-71.78] cvar95    385.94 cost  40.221 trades 18.81
+[val] ww(lam=500)            n=  2197 mean   -87.856 [-98.54,-74.50] cvar95    352.97 cost  36.495 trades  7.13
+[val] ww(lam=60)             n=  2197 mean   -87.789 [-99.32,-78.17] cvar95    382.01 cost  35.021 trades  6.25
+[test] no_hedge               n=  8772 mean   -10.512 [-62.04,39.83] cvar95   2272.82 cost   0.000 trades  0.00
+[test] bs_delta               n=  8772 mean   -55.576 [-75.39,-37.63] cvar95    681.12 cost  50.836 trades 18.41
+[test] leland                 n=  8772 mean   -54.388 [-73.41,-36.59] cvar95    686.42 cost  50.690 trades 18.42
+[test] ww(lam=500)            n=  8772 mean   -47.547 [-67.58,-28.05] cvar95    686.13 cost  45.201 trades  6.23
+[test] ww(lam=60)             n=  8772 mean   -45.870 [-66.32,-26.21] cvar95    716.00 cost  43.173 trades  5.37
+  ffn_noprev seed 0 epoch   0 train_loss 0.00738 val_cvar95(scaled) 0.00622 best 0.00622@0
+  ffn_noprev seed 0 epoch   5 train_loss 0.00631 val_cvar95(scaled) 0.00627 best 0.00610@3
+  ffn_noprev seed 0 epoch  10 train_loss 0.00627 val_cvar95(scaled) 0.00625 best 0.00610@3
+  ffn_noprev seed 0 epoch  15 train_loss 0.00870 val_cvar95(scaled) 0.00608 best 0.00608@15
+  ffn_noprev seed 0 epoch  20 train_loss 0.01425 val_cvar95(scaled) 0.00612 best 0.00596@18
+  ffn_noprev seed 0 epoch  25 train_loss 0.01091 val_cvar95(scaled) 0.00601 best 0.00596@18
+  ffn_noprev seed 0 epoch  30 train_loss 0.01000 val_cvar95(scaled) 0.00616 best 0.00596@18
+  ffn_noprev seed 0 epoch  35 train_loss 0.00792 val_cvar95(scaled) 0.00619 best 0.00596@18
+  ffn_noprev seed 0 epoch  39 train_loss 0.00531 val_cvar95(scaled) 0.00619 best 0.00596@18
+[val] ffn_noprev_pretrained_s0 n=  2197 mean   -86.733 [-118.87,-61.42] cvar95    375.89 cost  40.199 trades 18.82
+[test] ffn_noprev_pretrained_s0 n=  8772 mean   -57.331 [-78.02,-37.28] cvar95    707.92 cost  51.067 trades 18.42
+  ffn_noprev seed 1 epoch   0 train_loss 0.01024 val_cvar95(scaled) 0.00612 best 0.00612@0
+  ffn_noprev seed 1 epoch   5 train_loss 0.00840 val_cvar95(scaled) 0.00616 best 0.00603@4
+  ffn_noprev seed 1 epoch  10 train_loss 0.00660 val_cvar95(scaled) 0.00610 best 0.00603@4
+  ffn_noprev seed 1 epoch  15 train_loss 0.00942 val_cvar95(scaled) 0.00616 best 0.00603@4
+  ffn_noprev seed 1 epoch  20 train_loss 0.00732 val_cvar95(scaled) 0.00622 best 0.00603@4
+  ffn_noprev seed 1 epoch  25 train_loss 0.01099 val_cvar95(scaled) 0.00612 best 0.00601@24
+  ffn_noprev seed 1 epoch  30 train_loss 0.00594 val_cvar95(scaled) 0.00604 best 0.00597@26
+  ffn_noprev seed 1 epoch  35 train_loss 0.00949 val_cvar95(scaled) 0.00616 best 0.00597@26
+  ffn_noprev seed 1 epoch  39 train_loss 0.00783 val_cvar95(scaled) 0.00624 best 0.00597@26
+[val] ffn_noprev_pretrained_s1 n=  2197 mean   -90.373 [-118.66,-66.60] cvar95    376.41 cost  39.643 trades 18.82
+[test] ffn_noprev_pretrained_s1 n=  8772 mean   -55.437 [-75.46,-36.36] cvar95    711.62 cost  50.323 trades 18.43
+  ffn_noprev seed 2 epoch   0 train_loss 0.00784 val_cvar95(scaled) 0.00637 best 0.00637@0
+  ffn_noprev seed 2 epoch   5 train_loss 0.00727 val_cvar95(scaled) 0.00617 best 0.00592@4
+  ffn_noprev seed 2 epoch  10 train_loss 0.00764 val_cvar95(scaled) 0.00626 best 0.00592@4
+  ffn_noprev seed 2 epoch  15 train_loss 0.00712 val_cvar95(scaled) 0.00621 best 0.00592@4
+  ffn_noprev seed 2 epoch  20 train_loss 0.00789 val_cvar95(scaled) 0.00620 best 0.00592@4
+  ffn_noprev seed 2 epoch  25 train_loss 0.00892 val_cvar95(scaled) 0.00619 best 0.00592@4
+  ffn_noprev seed 2 epoch  30 train_loss 0.01069 val_cvar95(scaled) 0.00622 best 0.00592@4
+  ffn_noprev seed 2 epoch  35 train_loss 0.00833 val_cvar95(scaled) 0.00610 best 0.00592@4
+  ffn_noprev seed 2 epoch  39 train_loss 0.00900 val_cvar95(scaled) 0.00622 best 0.00592@4
+[val] ffn_noprev_pretrained_s2 n=  2197 mean   -80.379 [-114.31,-48.14] cvar95    374.72 cost  39.989 trades 18.82
+[test] ffn_noprev_pretrained_s2 n=  8772 mean   -58.112 [-82.01,-34.59] cvar95    716.95 cost  50.542 trades 18.42
+  ffn_noprev seed 3 epoch   0 train_loss 0.00614 val_cvar95(scaled) 0.00624 best 0.00624@0
+  ffn_noprev seed 3 epoch   5 train_loss 0.00617 val_cvar95(scaled) 0.00618 best 0.00605@1
+  ffn_noprev seed 3 epoch  10 train_loss 0.00643 val_cvar95(scaled) 0.00639 best 0.00605@1
+  ffn_noprev seed 3 epoch  15 train_loss 0.00707 val_cvar95(scaled) 0.00613 best 0.00601@12
+  ffn_noprev seed 3 epoch  20 train_loss 0.00818 val_cvar95(scaled) 0.00609 best 0.00596@19
+  ffn_noprev seed 3 epoch  25 train_loss 0.01081 val_cvar95(scaled) 0.00618 best 0.00596@19
+  ffn_noprev seed 3 epoch  30 train_loss 0.00601 val_cvar95(scaled) 0.00619 best 0.00596@19
+  ffn_noprev seed 3 epoch  35 train_loss 0.00583 val_cvar95(scaled) 0.00612 best 0.00594@31
+  ffn_noprev seed 3 epoch  39 train_loss 0.00810 val_cvar95(scaled) 0.00617 best 0.00594@31
+[val] ffn_noprev_pretrained_s3 n=  2197 mean   -86.211 [-118.64,-60.74] cvar95    374.34 cost  40.065 trades 18.82
+[test] ffn_noprev_pretrained_s3 n=  8772 mean   -57.352 [-77.94,-37.10] cvar95    713.94 cost  50.865 trades 18.43
+  ffn_noprev seed 4 epoch   0 train_loss 0.00659 val_cvar95(scaled) 0.00624 best 0.00624@0
+  ffn_noprev seed 4 epoch   5 train_loss 0.01482 val_cvar95(scaled) 0.00626 best 0.00611@4
+  ffn_noprev seed 4 epoch  10 train_loss 0.01003 val_cvar95(scaled) 0.00625 best 0.00609@6
+  ffn_noprev seed 4 epoch  15 train_loss 0.00560 val_cvar95(scaled) 0.00631 best 0.00609@6
+  ffn_noprev seed 4 epoch  20 train_loss 0.00982 val_cvar95(scaled) 0.00629 best 0.00604@18
+  ffn_noprev seed 4 epoch  25 train_loss 0.00689 val_cvar95(scaled) 0.00611 best 0.00604@18
+  ffn_noprev seed 4 epoch  30 train_loss 0.00892 val_cvar95(scaled) 0.00614 best 0.00602@28
+  ffn_noprev seed 4 epoch  35 train_loss 0.00577 val_cvar95(scaled) 0.00611 best 0.00602@28
+  ffn_noprev seed 4 epoch  39 train_loss 0.00820 val_cvar95(scaled) 0.00622 best 0.00602@28
+[val] ffn_noprev_pretrained_s4 n=  2197 mean   -90.344 [-119.92,-65.46] cvar95    379.26 cost  39.856 trades 18.82
+[test] ffn_noprev_pretrained_s4 n=  8772 mean   -56.119 [-76.18,-37.46] cvar95    706.58 cost  50.623 trades 18.43
+  ffn_prev seed 0 epoch   0 train_loss 0.00771 val_cvar95(scaled) 0.00628 best 0.00628@0
+  ffn_prev seed 0 epoch   5 train_loss 0.01155 val_cvar95(scaled) 0.00642 best 0.00619@2
+  ffn_prev seed 0 epoch  10 train_loss 0.00698 val_cvar95(scaled) 0.00631 best 0.00619@2
+  ffn_prev seed 0 epoch  15 train_loss 0.00587 val_cvar95(scaled) 0.00646 best 0.00619@2
+  ffn_prev seed 0 epoch  20 train_loss 0.00680 val_cvar95(scaled) 0.00630 best 0.00619@2
+  ffn_prev seed 0 epoch  25 train_loss 0.00610 val_cvar95(scaled) 0.00625 best 0.00619@2
+  ffn_prev seed 0 epoch  30 train_loss 0.00714 val_cvar95(scaled) 0.00624 best 0.00619@2
+  ffn_prev seed 0 epoch  35 train_loss 0.00564 val_cvar95(scaled) 0.00635 best 0.00619@2
+  ffn_prev seed 0 epoch  39 train_loss 0.00666 val_cvar95(scaled) 0.00622 best 0.00619@2
+[val] ffn_prev_pretrained_s0 n=  2197 mean   -91.673 [-118.14,-65.71] cvar95    390.33 cost  39.846 trades 18.82
+[test] ffn_prev_pretrained_s0 n=  8772 mean   -55.628 [-75.31,-36.07] cvar95    695.84 cost  50.423 trades 18.42
+  ffn_prev seed 1 epoch   0 train_loss 0.00786 val_cvar95(scaled) 0.00628 best 0.00628@0
+  ffn_prev seed 1 epoch   5 train_loss 0.00787 val_cvar95(scaled) 0.00641 best 0.00607@1
+  ffn_prev seed 1 epoch  10 train_loss 0.00862 val_cvar95(scaled) 0.00627 best 0.00607@1
+  ffn_prev seed 1 epoch  15 train_loss 0.00628 val_cvar95(scaled) 0.00634 best 0.00607@1
+  ffn_prev seed 1 epoch  20 train_loss 0.00947 val_cvar95(scaled) 0.00624 best 0.00607@1
+  ffn_prev seed 1 epoch  25 train_loss 0.01124 val_cvar95(scaled) 0.00624 best 0.00607@1
+  ffn_prev seed 1 epoch  30 train_loss 0.00558 val_cvar95(scaled) 0.00628 best 0.00607@1
+  ffn_prev seed 1 epoch  35 train_loss 0.00700 val_cvar95(scaled) 0.00630 best 0.00607@1
+  ffn_prev seed 1 epoch  39 train_loss 0.00539 val_cvar95(scaled) 0.00640 best 0.00607@1
+[val] ffn_prev_pretrained_s1 n=  2197 mean   -86.499 [-117.80,-61.22] cvar95    384.51 cost  39.845 trades 18.82
+[test] ffn_prev_pretrained_s1 n=  8772 mean   -56.867 [-77.08,-36.66] cvar95    697.44 cost  50.334 trades 18.43
+  ffn_prev seed 2 epoch   0 train_loss 0.00700 val_cvar95(scaled) 0.00632 best 0.00632@0
+  ffn_prev seed 2 epoch   5 train_loss 0.00795 val_cvar95(scaled) 0.00612 best 0.00612@5
+  ffn_prev seed 2 epoch  10 train_loss 0.00844 val_cvar95(scaled) 0.00645 best 0.00612@5
+  ffn_prev seed 2 epoch  15 train_loss 0.00920 val_cvar95(scaled) 0.00654 best 0.00612@5
+  ffn_prev seed 2 epoch  20 train_loss 0.00795 val_cvar95(scaled) 0.00643 best 0.00612@5
+  ffn_prev seed 2 epoch  25 train_loss 0.01184 val_cvar95(scaled) 0.00639 best 0.00612@5
+  ffn_prev seed 2 epoch  30 train_loss 0.00522 val_cvar95(scaled) 0.00633 best 0.00612@5
+  ffn_prev seed 2 epoch  35 train_loss 0.00854 val_cvar95(scaled) 0.00623 best 0.00612@5
+  ffn_prev seed 2 epoch  39 train_loss 0.00688 val_cvar95(scaled) 0.00616 best 0.00612@5
+[val] ffn_prev_pretrained_s2 n=  2197 mean   -88.594 [-116.78,-62.98] cvar95    386.37 cost  39.996 trades 18.82
+[test] ffn_prev_pretrained_s2 n=  8772 mean   -56.033 [-76.09,-36.41] cvar95    695.15 cost  50.615 trades 18.43
+  ffn_prev seed 3 epoch   0 train_loss 0.00686 val_cvar95(scaled) 0.00637 best 0.00637@0
+  ffn_prev seed 3 epoch   5 train_loss 0.00570 val_cvar95(scaled) 0.00642 best 0.00635@4
+  ffn_prev seed 3 epoch  10 train_loss 0.00679 val_cvar95(scaled) 0.00621 best 0.00617@6
+  ffn_prev seed 3 epoch  15 train_loss 0.01094 val_cvar95(scaled) 0.00620 best 0.00617@6
+  ffn_prev seed 3 epoch  20 train_loss 0.00840 val_cvar95(scaled) 0.00629 best 0.00617@6
+  ffn_prev seed 3 epoch  25 train_loss 0.00831 val_cvar95(scaled) 0.00636 best 0.00617@6
+  ffn_prev seed 3 epoch  30 train_loss 0.00988 val_cvar95(scaled) 0.00636 best 0.00613@29
+  ffn_prev seed 3 epoch  35 train_loss 0.00770 val_cvar95(scaled) 0.00629 best 0.00602@32
+  ffn_prev seed 3 epoch  39 train_loss 0.00629 val_cvar95(scaled) 0.00637 best 0.00602@32
+[val] ffn_prev_pretrained_s3 n=  2197 mean   -83.308 [-109.36,-60.35] cvar95    378.90 cost  40.008 trades 18.82
+[test] ffn_prev_pretrained_s3 n=  8772 mean   -56.743 [-78.53,-36.28] cvar95    694.51 cost  50.833 trades 18.43
+  ffn_prev seed 4 epoch   0 train_loss 0.00822 val_cvar95(scaled) 0.00625 best 0.00625@0
+  ffn_prev seed 4 epoch   5 train_loss 0.00755 val_cvar95(scaled) 0.00631 best 0.00615@4
+  ffn_prev seed 4 epoch  10 train_loss 0.01218 val_cvar95(scaled) 0.00634 best 0.00615@4
+  ffn_prev seed 4 epoch  15 train_loss 0.00842 val_cvar95(scaled) 0.00628 best 0.00615@4
+  ffn_prev seed 4 epoch  20 train_loss 0.00909 val_cvar95(scaled) 0.00634 best 0.00615@4
+  ffn_prev seed 4 epoch  25 train_loss 0.01041 val_cvar95(scaled) 0.00624 best 0.00612@23
+  ffn_prev seed 4 epoch  30 train_loss 0.00785 val_cvar95(scaled) 0.00628 best 0.00612@23
+  ffn_prev seed 4 epoch  35 train_loss 0.00619 val_cvar95(scaled) 0.00635 best 0.00612@23
+  ffn_prev seed 4 epoch  39 train_loss 0.00852 val_cvar95(scaled) 0.00633 best 0.00612@23
+[val] ffn_prev_pretrained_s4 n=  2197 mean   -89.335 [-112.10,-66.12] cvar95    385.14 cost  39.831 trades 18.82
+[test] ffn_prev_pretrained_s4 n=  8772 mean   -55.222 [-76.57,-35.92] cvar95    689.59 cost  50.433 trades 18.43
+  band seed 0 epoch   0 train_loss 0.00740 val_cvar95(scaled) 0.00603 best 0.00603@0
+  band seed 0 epoch   5 train_loss 0.00728 val_cvar95(scaled) 0.00606 best 0.00603@0
+  band seed 0 epoch  10 train_loss 0.00747 val_cvar95(scaled) 0.00621 best 0.00603@0
+  band seed 0 epoch  15 train_loss 0.00582 val_cvar95(scaled) 0.00640 best 0.00603@0
+  band seed 0 epoch  20 train_loss 0.00796 val_cvar95(scaled) 0.00646 best 0.00603@0
+  band seed 0 epoch  25 train_loss 0.00931 val_cvar95(scaled) 0.00647 best 0.00603@0
+  band seed 0 epoch  30 train_loss 0.00818 val_cvar95(scaled) 0.00652 best 0.00603@0
+  band seed 0 epoch  35 train_loss 0.00639 val_cvar95(scaled) 0.00655 best 0.00603@0
+  band seed 0 epoch  39 train_loss 0.00627 val_cvar95(scaled) 0.00655 best 0.00603@0
+[val] band_pretrained_s0     n=  2197 mean   -90.206 [-113.52,-66.80] cvar95    378.86 cost  38.514 trades 11.93
+[test] band_pretrained_s0     n=  8772 mean   -52.499 [-71.69,-33.67] cvar95    682.73 cost  48.378 trades 11.59
+  band seed 1 epoch   0 train_loss 0.00704 val_cvar95(scaled) 0.00603 best 0.00603@0
+  band seed 1 epoch   5 train_loss 0.00736 val_cvar95(scaled) 0.00607 best 0.00603@0
+  band seed 1 epoch  10 train_loss 0.00899 val_cvar95(scaled) 0.00617 best 0.00603@0
+  band seed 1 epoch  15 train_loss 0.00996 val_cvar95(scaled) 0.00639 best 0.00603@0
+  band seed 1 epoch  20 train_loss 0.01062 val_cvar95(scaled) 0.00643 best 0.00603@0
+  band seed 1 epoch  25 train_loss 0.00844 val_cvar95(scaled) 0.00647 best 0.00603@0
+  band seed 1 epoch  30 train_loss 0.01555 val_cvar95(scaled) 0.00654 best 0.00603@0
+  band seed 1 epoch  35 train_loss 0.00872 val_cvar95(scaled) 0.00654 best 0.00603@0
+  band seed 1 epoch  39 train_loss 0.00711 val_cvar95(scaled) 0.00654 best 0.00603@0
+[val] band_pretrained_s1     n=  2197 mean   -90.133 [-113.58,-66.75] cvar95    378.87 cost  38.513 trades 11.90
+[test] band_pretrained_s1     n=  8772 mean   -52.504 [-71.68,-33.61] cvar95    682.89 cost  48.374 trades 11.56
+  band seed 2 epoch   0 train_loss 0.00701 val_cvar95(scaled) 0.00603 best 0.00603@0
+  band seed 2 epoch   5 train_loss 0.00860 val_cvar95(scaled) 0.00607 best 0.00603@0
+  band seed 2 epoch  10 train_loss 0.00630 val_cvar95(scaled) 0.00616 best 0.00603@0
+  band seed 2 epoch  15 train_loss 0.00622 val_cvar95(scaled) 0.00637 best 0.00603@0
+  band seed 2 epoch  20 train_loss 0.00848 val_cvar95(scaled) 0.00644 best 0.00603@0
+  band seed 2 epoch  25 train_loss 0.01267 val_cvar95(scaled) 0.00644 best 0.00603@0
+  band seed 2 epoch  30 train_loss 0.00923 val_cvar95(scaled) 0.00653 best 0.00603@0
+  band seed 2 epoch  35 train_loss 0.00615 val_cvar95(scaled) 0.00650 best 0.00603@0
+  band seed 2 epoch  39 train_loss 0.00687 val_cvar95(scaled) 0.00655 best 0.00603@0
+[val] band_pretrained_s2     n=  2197 mean   -90.300 [-113.77,-66.74] cvar95    379.07 cost  38.544 trades 12.05
+[test] band_pretrained_s2     n=  8772 mean   -52.545 [-71.73,-33.79] cvar95    682.47 cost  48.420 trades 11.68
+  band seed 3 epoch   0 train_loss 0.00639 val_cvar95(scaled) 0.00603 best 0.00603@0
+  band seed 3 epoch   5 train_loss 0.01051 val_cvar95(scaled) 0.00607 best 0.00603@0
+  band seed 3 epoch  10 train_loss 0.00727 val_cvar95(scaled) 0.00613 best 0.00603@0
+  band seed 3 epoch  15 train_loss 0.00711 val_cvar95(scaled) 0.00630 best 0.00603@0
+  band seed 3 epoch  20 train_loss 0.00637 val_cvar95(scaled) 0.00647 best 0.00603@0
+  band seed 3 epoch  25 train_loss 0.00652 val_cvar95(scaled) 0.00644 best 0.00603@0
+  band seed 3 epoch  30 train_loss 0.00586 val_cvar95(scaled) 0.00652 best 0.00603@0
+  band seed 3 epoch  35 train_loss 0.00627 val_cvar95(scaled) 0.00656 best 0.00603@0
+  band seed 3 epoch  39 train_loss 0.00924 val_cvar95(scaled) 0.00655 best 0.00603@0
+[val] band_pretrained_s3     n=  2197 mean   -89.971 [-113.41,-66.75] cvar95    378.80 cost  38.496 trades 11.76
+[test] band_pretrained_s3     n=  8772 mean   -52.475 [-71.65,-33.48] cvar95    683.12 cost  48.348 trades 11.44
+  band seed 4 epoch   0 train_loss 0.00759 val_cvar95(scaled) 0.00603 best 0.00603@0
+  band seed 4 epoch   5 train_loss 0.01099 val_cvar95(scaled) 0.00606 best 0.00603@0
+  band seed 4 epoch  10 train_loss 0.00787 val_cvar95(scaled) 0.00615 best 0.00603@0
+  band seed 4 epoch  15 train_loss 0.01303 val_cvar95(scaled) 0.00618 best 0.00603@0
+  band seed 4 epoch  20 train_loss 0.00753 val_cvar95(scaled) 0.00640 best 0.00603@0
+  band seed 4 epoch  25 train_loss 0.00727 val_cvar95(scaled) 0.00644 best 0.00603@0
+  band seed 4 epoch  30 train_loss 0.01173 val_cvar95(scaled) 0.00648 best 0.00603@0
+  band seed 4 epoch  35 train_loss 0.00569 val_cvar95(scaled) 0.00651 best 0.00603@0
+  band seed 4 epoch  39 train_loss 0.00760 val_cvar95(scaled) 0.00656 best 0.00603@0
+[val] band_pretrained_s4     n=  2197 mean   -90.050 [-113.42,-66.76] cvar95    378.78 cost  38.503 trades 11.83
+[test] band_pretrained_s4     n=  8772 mean   -52.471 [-71.65,-33.53] cvar95    682.91 cost  48.355 trades 11.50
+[test] leland                     minus bs_delta:     5.30 [-6.82, 17.86]  (+0.8%)  own CI [509, 865]
+[test] ww(lam=500)                minus bs_delta:     5.01 [-17.49, 21.91]  (+0.7%)  own CI [508, 865]
+[test] ww(lam=60)                 minus bs_delta:    34.87 [-3.13, 80.53]  (+5.1%)  own CI [533, 894]
+[test] ffn_noprev_pretrained      minus bs_delta:    30.28 [8.32, 55.93]  (+4.4%)  own CI [539, 885]
+[test] ffn_prev_pretrained        minus bs_delta:    13.38 [-0.88, 29.30]  (+2.0%)  own CI [519, 870]
+[test] band_pretrained            minus bs_delta:     1.70 [-7.68, 8.89]  (+0.2%)  own CI [509, 865]
+   split                 family     n  days   mean_pnl  mean_pnl_sd       cvar95  cvar95_sd       cost     trades  seeds
+0   test        band_pretrained  8772    19 -52.498842     0.029544   682.822447   0.242362  48.374800  11.554218      5
+1   test               bs_delta  8772    19 -55.576262          NaN   681.123193        NaN  50.836325  18.409827      1
+2   test  ffn_noprev_pretrained  8772    19 -56.870186     1.073185   711.404596   4.260424  50.684232  18.425536      5
+3   test    ffn_prev_pretrained  8772    19 -56.098552     0.707278   694.505306   2.954728  50.527518  18.425239      5
+4   test                 leland  8772    19 -54.388424          NaN   686.419827        NaN  50.689520  18.415527      1
+5   test               no_hedge  8772    19 -10.511847          NaN  2272.817661        NaN   0.000000   0.000000      1
+6   test            ww(lam=500)  8772    19 -47.546781          NaN   686.129479        NaN  45.201274   6.227086      1
+7   test             ww(lam=60)  8772    19 -45.870173          NaN   715.996787        NaN  43.173069   5.371523      1
+8    val        band_pretrained  2197     4 -90.132064     0.128534   378.875751   0.113830  38.514001  11.894857      5
+9    val               bs_delta  2197     4 -93.529057          NaN   388.776420        NaN  40.310488  18.814292      1
+10   val  ffn_noprev_pretrained  2197     4 -86.808124     4.089806   376.123340   1.943479  39.950533  18.822849      5
+11   val    ffn_prev_pretrained  2197     4 -87.881577     3.155568   385.049460   4.115585  39.905223  18.822303      5
+12   val                 leland  2197     4 -95.832559          NaN   385.940335        NaN  40.220695  18.813382      1
+13   val               no_hedge  2197     4 -91.945538          NaN  2436.179990        NaN   0.000000   0.000000      1
+14   val            ww(lam=500)  2197     4 -87.856471          NaN   352.973353        NaN  36.495224   7.132909      1
+15   val             ww(lam=60)  2197     4 -87.789021          NaN   382.010971        NaN  35.020642   6.245790      1

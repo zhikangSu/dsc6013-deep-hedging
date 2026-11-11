@@ -24,14 +24,14 @@ VIZ['s-data'] = {
         bracket(0, 30, ['训练', `${c('train')} 天 · ${n('train').toLocaleString('en-US')} 个回合`], ['train', `${c('train')} days · ${n('train').toLocaleString('en-US')} episodes`], 'var(--ref)', 0);
         bracket(40, 43, ['验证', `${c('val')} 天`], ['validate', `${c('val')} days`], 'var(--muted)', 0);
         bracket(44, 59, ['测试（Kumar 的窗口）', `${c('test')} 天 · ${n('test').toLocaleString('en-US')} 个回合`], ['test (Kumar’s window)', `${c('test')} days · ${n('test').toLocaleString('en-US')} episodes`], 'var(--ink)', 0);
-        bracket(60, 78, ['谁都没碰过的数据', `${c('ext')} 天 · ${n('ext').toLocaleString('en-US')} 个回合`], ['untouched data', `${c('ext')} days · ${n('ext').toLocaleString('en-US')} episodes`], 'var(--ink)', 0);
+        bracket(60, 78, ['留出（未参与训练和调参）', `${c('ext')} 天 · ${n('ext').toLocaleString('en-US')} 个回合`], ['held out (no training or tuning)', `${c('ext')} days · ${n('ext').toLocaleString('en-US')} episodes`], 'var(--ink)', 0);
     },
     step(k, prev) { this.br.style.opacity = k >= 1 ? 1 : 0; this.br.setAttribute('opacity', k >= 1 ? 1 : 0); this.iv.style.transition = k >= 1 && prev < 1 ? 'stroke-dashoffset 1.6s ease' : 'none'; this.iv.setAttribute('stroke-dashoffset', k >= 1 ? 0 : 1); this.iv.style.strokeDashoffset = k >= 1 ? 0 : 1; },
 };
 
 /* ---------- 08 the reality check: paired differences to the delta hedge ---------- */
 VIZ['s-real'] = {
-    GROUPS: [['rule', '规则', '', 'Rule', ''], ['scratch', '只用真实数据', '从零训练', 'Trained on', 'real data only'], ['finetune', '模拟器预训练', '+ 真实数据微调', 'Pretrained in simulator,', 'then fine-tuned'], ['zeroshot', '模拟器预训练', '直接拿来用', 'Pretrained in simulator,', 'used as is']],
+    GROUPS: [['rule', '规则', '', 'Rule', ''], ['scratch', '只用真实数据', '从零训练', 'Trained on', 'real data only'], ['finetune', '模拟器预训练', '+ 真实数据微调', 'Pretrained in simulator,', 'then fine-tuned'], ['zeroshot', '模拟器预训练', '不微调', 'Pretrained in simulator,', 'no fine-tuning']],
     init(slide) {
         this.anim = new Anim(); const { s, w, h } = makeSvg($('#real-forest', slide)); this.s = s;
         const W = DATA.btc.windows, K = W.kumar; this.W = W;
@@ -40,7 +40,7 @@ VIZ['s-real'] = {
         // header chip for the window
         this.chip = svgEl('g', {}, s);
         this.chipT = TXT(this.chip, 0, 30, '', '', { class: 'lbl' });
-        TXT(s, w, 30, '最坏 5% 的平均损失比 delta 对冲高多少（越靠右越差）', 'CVaR 95% relative to the delta hedge (further right = worse)', { 'text-anchor': 'end' });
+        TXT(s, w, 30, 'CVaR 95% 相对 delta 对冲的差（向右为更差）', 'CVaR 95% relative to the delta hedge (right = worse)', { 'text-anchor': 'end' });
         for (let v = lo; v <= hi; v += 20) { if (v === lo) continue; svgEl('line', { x1: X(v), x2: X(v), y1: top - 6, y2: h - 14, style: `stroke:var(${v === 0 ? '--ink' : '--line'});stroke-width:${v === 0 ? 2.5 : 1}` }, s); if (v !== 0) svgEl('text', { x: X(v), y: top - 14, 'text-anchor': 'middle' }, s, (v > 0 ? '+' : '−') + Math.abs(v) + '%'); }
         this.zero = TXT(s, X(0) + 8, top - 14, '', '', { 'text-anchor': 'end', style: 'fill:var(--ink)' });
         this.groups = {};
@@ -79,7 +79,7 @@ VIZ['s-real'] = {
         });
     },
     setChip(win) {
-        const Wd = this.W[win], zh = win === 'kumar' ? 'Kumar 的测试窗口' : '谁都没碰过的数据', en = win === 'kumar' ? 'Kumar’s test window' : 'Untouched data';
+        const Wd = this.W[win], zh = win === 'kumar' ? 'Kumar 的测试窗口' : '留出窗口', en = win === 'kumar' ? 'Kumar’s test window' : 'Held-out window';
         this.chipT[0].textContent = `${zh} · ${Wd.period} · ${Wd.days} 天 · ${Wd.episodes.toLocaleString('en-US')} 个回合`;
         this.chipT[1].textContent = `${en} · ${Wd.period} · ${Wd.days} days · ${Wd.episodes.toLocaleString('en-US')} episodes`;
         this.chipT.forEach(t => { t.style.fill = win === 'kumar' ? 'var(--ink)' : 'var(--rule)'; });
@@ -102,14 +102,15 @@ VIZ['s-real'] = {
 VIZ['s-why'] = {
     init(slide) {
         this.anim = new Anim(); this.host = $('#why-dots', slide); this.cv = makeCanvas(this.host); this.k = 0; this.t = 0;
+        this.initLC(slide);
         const o = makeSvg(this.host).s;
-        TXT(o, 0, 34, '模拟器：每步 4096 条互不相关的新路径', 'Simulator: 4,096 unrelated fresh paths per step', { class: 'lbl' });
+        TXT(o, 0, 34, '模拟器：每步 4096 条相互独立的新路径', 'Simulator: 4,096 fresh paths per step', { class: 'lbl' });
         this.count = svgEl('text', { x: 0, y: 444, class: 'big', style: 'fill:var(--ref);font-size:34px' }, o, '');
         TXT(o, 250, 442, '条独立路径', 'independent paths');
         const tr = DATA.btc.days.filter(d => d.role === 'train'); this.tr = tr; const n = tr.reduce((a, d) => a + d.n, 0).toLocaleString('en-US');
         TXT(o, 560, 34, `真实数据：${tr.length} 天，${n} 个回合`, `Real data: ${tr.length} days, ${n} episodes`, { class: 'lbl' });
         this.cap = svgEl('g', { opacity: 0, style: 'transition:opacity .8s' }, o);
-        TXT(this.cap, 560, 442, '同一天的期权押同一条比特币走势：一起涨，一起跌', 'options on one day ride one Bitcoin path: they move together', { style: 'fill:var(--rule)' });
+        TXT(this.cap, 560, 442, '同一天的期权共用一条比特币价格路径，盈亏高度相关', 'same-day options share one Bitcoin path', { style: 'fill:var(--rule)' });
         let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
         this.left = []; for (let i = 0; i < 1100; i++) this.left.push({ x: rnd() * 480, y: 66 + rnd() * 320, p: rnd() * 6.28, q: rnd() * 6.28, s: 0.6 + rnd() * 1.2, a: rnd() });
         this.cl = tr.map((d, i) => { const cx = 592 + (i % 9) * 62, cy = 116 + Math.floor(i / 9) * 112, m = Math.round(d.n / 7), pts = []; for (let j = 0; j < m; j++) { const r = 25 * Math.sqrt(rnd()), a = rnd() * 6.28; pts.push([r * Math.cos(a), r * Math.sin(a)]); } return { cx, cy, pts, p: rnd() * 6.28, w: 0.7 + rnd() * 0.8 }; });
@@ -117,17 +118,51 @@ VIZ['s-why'] = {
         const host2 = $('#why-scatter', slide), S = makeSvg(host2), sv = S.s, B = DATA.btc.bias; this.sc = sv;
         if (!B) return;
         const X = scaleLin(0, 0.105, 86, S.w - 16), Y = scaleLin(-20, 78, S.h - 62, 54);
-        TXT(sv, 0, 30, '离 delta 越远，尾部越差', 'The further from delta, the worse the tail', { class: 'lbl' });
+        TXT(sv, 0, 30, '偏离 delta 越多，尾部损失越高', 'Further from delta, higher tail loss', { class: 'lbl' });
         [0, 25, 50, 75].forEach(v => { svgEl('line', { x1: 86, x2: S.w - 16, y1: Y(v), y2: Y(v), style: `stroke:var(${v === 0 ? '--muted' : '--line'})` }, sv); svgEl('text', { x: 76, y: Y(v) + 7, 'text-anchor': 'end' }, sv, (v > 0 ? '+' : '') + v + '%'); });
         [0, 0.05, 0.1].forEach(v => svgEl('text', { x: X(v), y: S.h - 30, 'text-anchor': 'middle' }, sv, v.toFixed(2)));
-        TXT(sv, (86 + S.w - 16) / 2, S.h - 2, '持仓离 delta 的平均距离（份）', 'mean distance of the position from delta (shares)', { 'text-anchor': 'middle' });
+        TXT(sv, (86 + S.w - 16) / 2, S.h - 2, '持仓与 delta 的平均绝对偏差（份）', 'mean |position − delta| (shares)', { 'text-anchor': 'middle' });
         const sx = B.points.reduce((a, q) => a + q.absdev * q.absdev, 0), sxy = B.points.reduce((a, q) => a + q.absdev * q.pct, 0); this.slope = sxy / sx;
         this.fit = svgEl('line', { x1: X(0), y1: Y(0), x2: X(0.1), y2: Y(this.slope * 0.1), style: 'stroke:var(--muted);stroke-width:2;stroke-dasharray:6 7;opacity:0;transition:opacity .8s' }, sv);
         const tint = { zeroshot: 'var(--net)', finetune: 'color-mix(in srgb, var(--net) 55%, var(--rule))', scratch: 'var(--loss)' };
         this.pts = B.points.map(q => ({ g: q.group, el: svgEl('circle', { cx: X(q.absdev), cy: Y(clamp(q.pct, -20, 78)), r: 10, style: `fill:${tint[q.group]};opacity:0;transition:opacity .6s, transform .6s cubic-bezier(.16,1,.3,1);transform-box:fill-box;transform-origin:center;transform:scale(.2)` }, sv) }));
         this.tags = svgEl('g', { style: 'opacity:0;transition:opacity .8s' }, sv);
         const lab = (g, zh, en, dx, dy) => { const qs = B.points.filter(q => q.group === g), mx = qs.reduce((a, q) => a + q.absdev, 0) / qs.length, my = qs.reduce((a, q) => a + q.pct, 0) / qs.length; TXT(this.tags, X(mx) + dx, Y(my) + dy, zh, en, { style: `fill:${tint[g]};font-family:var(--font-body);font-size:23px` }); };
-        lab('zeroshot', '模拟器学的，直接用', 'simulator-trained, as is', -30, 52); lab('finetune', '再用真实数据微调', 'then fine-tuned', 66, 16); lab('scratch', '只用真实数据训练', 'real data only', -250, -30);
+        lab('zeroshot', '预训练，不微调', 'pretrained, no fine-tuning', -30, 52); lab('finetune', '预训练后微调', 'pretrained, fine-tuned', 66, 16); lab('scratch', '直接训练', 'direct training', -150, -30);
+    },
+    /* learning curve: gap to the delta hedge by number of training days (results/W9_learning_curve) */
+    initLC(slide) {
+        const host = $('#why-lc', slide), LC = DATA.btc.lcurve; this.lcClip = null;
+        if (!host || !LC) return;
+        const { s, w, h } = makeSvg(host), P = LC.points, last = P[P.length - 1], x0 = 92, x1 = w - 36, yb = h - 86, yt = 62;
+        const X = scaleLin(P[0].days - 2, last.days + 2, x0, x1), Y = scaleLin(-10, 75, yb, yt), KIN = Object.keys(LC.labels), FREE = KIN.filter(k => k !== 'band');
+        const tint = { zeroshot: 'var(--net)', finetune: 'color-mix(in srgb, var(--net) 55%, var(--rule))', scratch: 'var(--loss)' };
+        TXT(s, 0, 30, `CVaR 95% 相对 delta 对冲的差 · 测试集：${LC.test.period}（${LC.test.days} 天，留出）`, `CVaR 95% relative to delta · test set: ${LC.test.period} (${LC.test.days} days, held out)`, { class: 'lbl' });
+        [0, 25, 50, 75].forEach(v => { svgEl('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), style: `stroke:var(${v === 0 ? '--ink' : '--line'});stroke-width:${v === 0 ? 2 : 1}` }, s); svgEl('text', { x: x0 - 12, y: Y(v) + 7, 'text-anchor': 'end' }, s, v === 0 ? '0' : '+' + v + '%'); });
+        P.forEach(p => { svgEl('line', { x1: X(p.days), x2: X(p.days), y1: yb, y2: yb + 8, style: 'stroke:var(--muted)' }, s); svgEl('text', { x: X(p.days), y: yb + 36, 'text-anchor': 'middle', class: 'big', style: 'font-size:24px' }, s, p.days); });
+        TXT(s, (x0 + x1) / 2, h - 6, '训练天数（2024 年 8 月之前最近的 k 个快照日）', 'training days (the k most recent snapshot days before September 2024)', { 'text-anchor': 'middle' });
+        const defs = svgEl('defs', {}, s), cp = svgEl('clipPath', { id: 'lc-clip' }, defs); this.lcClip = svgEl('rect', { x: 0, y: 0, width: 0, height: h }, cp); this.lcW = w;
+        const G = svgEl('g', { 'clip-path': 'url(#lc-clip)' }, s), vals = (p, g, kinds) => kinds.map(k => p[g][k]).filter(Boolean).map(r => r.pct);
+        /* pretrained, no fine-tuning: does not depend on the number of training days */
+        const zs = Object.values(LC.zeroshot).map(r => r.pct);
+        if (zs.length) svgEl('rect', { x: x0, width: x1 - x0, y: Y(Math.max(...zs)), height: Math.max(4, Y(Math.min(...zs)) - Y(Math.max(...zs))), style: `fill:${tint.zeroshot};opacity:.4` }, G);
+        /* pretrained then fine-tuned: range over the five networks and their mean */
+        const hi = P.map(p => [X(p.days), Y(Math.max(...vals(p, 'finetune', KIN)))]), lo = P.map(p => [X(p.days), Y(Math.min(...vals(p, 'finetune', KIN)))]);
+        svgEl('path', { d: pathD(hi.concat(lo.reverse())) + 'Z', style: `fill:${tint.finetune};opacity:.28` }, G);
+        svgEl('path', { d: pathD(P.map(p => { const v = vals(p, 'finetune', KIN); return [X(p.days), Y(v.reduce((a, b) => a + b, 0) / v.length)]; })), fill: 'none', style: `stroke:${tint.finetune};stroke-width:3` }, G);
+        /* trained directly on real data: one line per network, the band network dashed */
+        KIN.forEach(k => { const pts = P.filter(p => p.scratch[k]).map(p => [X(p.days), Y(p.scratch[k].pct)]);
+            svgEl('path', { d: pathD(pts), fill: 'none', style: `stroke:${tint.scratch};stroke-width:2.6;opacity:.9${k === 'band' ? ';stroke-dasharray:7 6' : ''}` }, G);
+            pts.forEach(q => svgEl('circle', { cx: q[0], cy: q[1], r: 5.5, style: `fill:${tint.scratch}` }, G)); });
+        if (P[1] && P[1].scratch.lstm) svgEl('text', { x: X(P[1].days) + 12, y: Y(P[1].scratch.lstm.pct) - 6, style: `fill:${tint.scratch};font-size:19px` }, G, 'LSTM');
+        /* legend with the values at the largest training set */
+        const R2 = xs => { const f = v => signed(v, 0) + '%', a = f(Math.min(...xs)), b = f(Math.max(...xs)); return a === b ? [a, a] : [`${a} 到 ${b}`, `${a} to ${b}`]; };
+        const lx = X(27); TXT(s, x1, 74, `训练 ${last.days} 天时`, `with ${last.days} training days`, { 'text-anchor': 'end', style: 'font-size:19px' });
+        const lg = (i, col, zh, en, v, dash) => { const y = 108 + i * 37; svgEl('line', { x1: lx, x2: lx + 44, y1: y - 8, y2: y - 8, style: `stroke:${col};stroke-width:4${dash ? ';stroke-dasharray:7 6' : ''}` }, s); TXT(s, lx + 58, y, zh, en, { style: 'fill:var(--ink);font-family:var(--font-body);font-size:23px' }); TXT(s, x1, y, v[0], v[1], { 'text-anchor': 'end', style: `fill:${col};font-size:22px` }); };
+        lg(0, tint.scratch, '直接训练（4 种结构）', 'direct training (4 nets)', R2(vals(last, 'scratch', FREE)));
+        lg(1, tint.scratch, '直接训练：区间网络', 'direct training: band net', R2(vals(last, 'scratch', ['band'])), true);
+        lg(2, tint.finetune, '模拟器预训练后微调', 'pretrained + fine-tuned', R2(vals(last, 'finetune', KIN)));
+        if (zs.length) lg(3, tint.zeroshot, '模拟器预训练，不微调', 'pretrained, no fine-tuning', R2(zs));
     },
     draw(t, grow) {
         const { g, w, h } = this.cv; g.clearRect(0, 0, w, h); this.t = t;
@@ -148,7 +183,8 @@ VIZ['s-why'] = {
         const A = this.anim; A.stop(); this.k = k; this.cap.style.opacity = k >= 1 ? 1 : 0; this.cap.setAttribute('opacity', k >= 1 ? 1 : 0);
         if (this.pts) { const order = { zeroshot: 0, finetune: 1, scratch: 2 }; this.pts.forEach(p => { const on = k >= 2; p.el.style.transitionDelay = (on && prev < 2 ? 250 + order[p.g] * 550 : 0) + 'ms'; p.el.style.opacity = on ? 0.95 : 0; p.el.style.transform = on ? 'scale(1)' : 'scale(.2)'; }); this.fit.style.opacity = k >= 2 ? 0.9 : 0; this.fit.style.transitionDelay = (k >= 2 && prev < 2 ? 1900 : 0) + 'ms'; this.tags.style.opacity = k >= 2 ? 1 : 0; this.tags.style.transitionDelay = (k >= 2 && prev < 2 ? 1500 : 0) + 'ms'; }
         let grow = k >= 1 ? (prev < 1 && k === 1 ? 0 : 1) : 0; const t0 = k === 0 && prev < 0 ? 0 : 3.5;
-        if (PRINT) { this.draw(3.5, k >= 1 ? 1 : 0); return; }
+        if (this.lcClip) { if (k >= 3 && prev < 3) { this.lcClip.setAttribute('width', 0); A.tween(1600, t => this.lcClip.setAttribute('width', this.lcW * t)); } else this.lcClip.setAttribute('width', k >= 3 ? this.lcW : 0); }
+        if (PRINT || k >= 3) { this.draw(3.5, k >= 1 ? 1 : 0); return; }
         A.loop((t, dt) => { if (k >= 1 && grow < 1) grow = Math.min(1, grow + dt / 1.2); this.draw(t + t0, easeInOut(grow)); });
     },
     leave() { this.anim.stop(); },
@@ -184,6 +220,15 @@ const CALC = {
     y21_tilt: () => { const b = DATA.btc.bias; return b ? b.y2021.ffn_noprev.signed.toFixed(2) : '…'; },
     y21_pnl: () => { const b = DATA.btc.bias; return b ? Math.round(b.y2021.ffn_noprev.mean_pnl) : '…'; },
     y21_delta_pnl: () => 28,
+    lc_first: () => { const p = DATA.btc.lcurve.points[0]; return rng(['ffn_noprev', 'ffn_prev', 'ffn_lb4', 'lstm'].map(k => p.scratch[k].pct)); },
+    lc_last: () => { const P = DATA.btc.lcurve.points, p = P[P.length - 1]; return rng(['ffn_noprev', 'ffn_prev', 'ffn_lb4', 'lstm'].map(k => p.scratch[k].pct)); },
+    lc_ft: () => rng(DATA.btc.lcurve.points.filter(p => p.days >= 12).flatMap(p => Object.values(p.finetune).map(r => r.pct))),
+    lc_zs: () => rng(Object.values(DATA.btc.lcurve.zeroshot).map(r => r.pct)),
+    lc_d0: () => DATA.btc.lcurve.points[0].days,
+    lc_d1: () => { const P = DATA.btc.lcurve.points; return P[P.length - 1].days; },
+    lc_delta: () => Math.round(DATA.btc.lcurve.points[0].delta_cvar),
+    mis_range: () => rng(DATA.heston_in_bates.edge['deep_prev_true|best_rule'].pct, 0, false),
+    mis_back: () => rng(DATA.bates_in_heston.edge['deep_prev_true|best_rule'].pct, 1),
     real_scratch: () => rng(DATA.btc.windows.kumar.groups.scratch.filter(r => r.key !== 'band').map(r => r.pct)),
 };
 function applyBindings(root = document) {
@@ -201,21 +246,21 @@ function buildTables() {
     const c = ab.b256_cvar99_30k_constlr, dcy = ab.b256_cvar99_30k, ours = ab.b4096_cvar99;
     if (c && dcy) {
         const gap = 3.49 - ours.test.mean, got = c.running.mean - ours.test.mean;
-        const zh = `按论文的设置（batch 256、学习率不衰减）训练，照默认方式用滑动平均评估，我们得到 ${c.running.mean.toFixed(2)}；重新估计统计量后是 ${c.recal.mean.toFixed(2)}，让学习率衰减是 ${dcy.recal.mean.toFixed(2)}。所以 ${gap.toFixed(2)} 的差距里大约 ${got.toFixed(1)} 来自优化上的细节，剩下的我们解释不了。`;
-        const en = `Trained as in the paper (batch 256, constant learning rate) and evaluated the default way with running averages we get ${c.running.mean.toFixed(2)}; ${c.recal.mean.toFixed(2)} after re-estimation and ${dcy.recal.mean.toFixed(2)} with a decaying learning rate. So about ${got.toFixed(1)} of the ${gap.toFixed(2)} gap is optimisation detail; the rest we cannot explain.`;
+        const zh = `按论文的设置（批大小 256、恒定学习率）训练，并按默认方式用滑动平均评估，得到 ${c.running.mean.toFixed(2)}；重新估计统计量后为 ${c.recal.mean.toFixed(2)}，学习率衰减时为 ${dcy.recal.mean.toFixed(2)}。${gap.toFixed(2)} 的差距中约 ${got.toFixed(1)} 来自训练设置，其余部分的原因尚未确定。`;
+        const en = `Trained as in the paper (batch 256, constant learning rate) and evaluated the default way with running averages we get ${c.running.mean.toFixed(2)}; ${c.recal.mean.toFixed(2)} after re-estimation and ${dcy.recal.mean.toFixed(2)} with a decaying learning rate. About ${got.toFixed(1)} of the ${gap.toFixed(2)} gap comes from the training settings; the cause of the rest is not yet identified.`;
         [['note-r3-zh', zh], ['note-batch-zh', zh], ['note-r3-en', en], ['note-batch-en', en]].forEach(([id, t]) => { const el = document.getElementById(id); if (el) el.textContent = t; });
     }
     /* batch-size table */
     const tb = $('#batch-table tbody'); if (tb) {
         tb.innerHTML = '';
-        const rows = [['b4096_cvar99', 'batch 4096，8000 步（我们的做法）', 'batch 4096, 8,000 steps (our recipe)'], ['b256_cvar99_8k', 'batch 256，8000 步', 'batch 256, 8,000 steps'], ['b256_cvar99_30k', 'batch 256，30000 步，学习率衰减', 'batch 256, 30,000 steps, decaying learning rate'], ['b256_cvar99_30k_constlr', 'batch 256，30000 步，学习率不衰减（论文的设置）', 'batch 256, 30,000 steps, constant learning rate (the paper’s setting)']];
+        const rows = [['b4096_cvar99', '批大小 4096，8000 步（我们的设置）', 'batch 4096, 8,000 steps (our recipe)'], ['b256_cvar99_8k', '批大小 256，8000 步', 'batch 256, 8,000 steps'], ['b256_cvar99_30k', '批大小 256，30000 步，学习率衰减', 'batch 256, 30,000 steps, decaying learning rate'], ['b256_cvar99_30k_constlr', '批大小 256，30000 步，恒定学习率（论文的设置）', 'batch 256, 30,000 steps, constant learning rate (the paper’s setting)']];
         rows.forEach(([k, zh, en]) => { const a = ab[k]; if (!a) return; const tr = document.createElement('tr'); td(tr, BI(zh, en)); td(tr, `${a.running.mean.toFixed(2)} <span class="small">(${a.running.min.toFixed(2)}–${a.running.max.toFixed(2)})</span>`, 'n'); td(tr, `${a.recal.mean.toFixed(2)} <span class="small">± ${a.recal.sd.toFixed(2)}</span>`, 'n'); tb.appendChild(tr); });
         const tr = document.createElement('tr'); td(tr, BI('论文报告', 'reported in the paper')); td(tr, '3.49', 'n c-ref'); td(tr, '–', 'n c-ref'); tb.appendChild(tr);
-        const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号里是各随机种子的最小和最大值。模型对冲在同一指标下是 ${m.mean.toFixed(2)}：网络可以照搬模型对冲，所以训练到位的网络不应高于它。`, `Brackets: minimum and maximum over seeds. The model hedge scores ${m.mean.toFixed(2)} on the same metric; a network can copy the model hedge, so a converged network should not exceed it.`);
+        const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号内为各随机种子的最小值和最大值。模型对冲在同一指标下为 ${m.mean.toFixed(2)}；网络可以复制模型对冲，因此收敛的网络不应高于该值。`, `Brackets: minimum and maximum over seeds. The model hedge scores ${m.mean.toFixed(2)} on the same metric; a network can copy the model hedge, so a converged network should not exceed it.`);
     }
     /* four-window table */
     const wt = $('#windows-table'); if (wt) {
-        const W = DATA.btc.windows, cols = [['kumar', 'Kumar 窗口', 'Kumar window'], ['ext', '2025–26（未碰过）', '2025–26 (untouched)'], ['rolling', '2024 滚动', '2024 rolling'], ['y2021', '2021', '2021']];
+        const W = DATA.btc.windows, cols = [['kumar', 'Kumar 窗口', 'Kumar window'], ['ext', '2025–26（留出）', '2025–26 (held out)'], ['rolling', '2024 滚动', '2024 rolling'], ['y2021', '2021', '2021']];
         wt.tHead.innerHTML = '<tr><th style="width:27%"></th>' + cols.map(c => `<th>${BI(c[1], c[2])}<br><span style="letter-spacing:0;text-transform:none">${W[c[0]].days} ${BI('天', 'days')} · delta ${Math.round(W[c[0]].delta_cvar)} USD</span></th>`).join('') + '</tr>';
         const body = wt.tBodies[0]; body.innerHTML = '';
         VIZ['s-real'].GROUPS.forEach(([g, z1, z2, e1, e2]) => {
@@ -226,11 +271,24 @@ function buildTables() {
                 body.appendChild(tr); });
         });
     }
+    /* learning-curve table */
+    const lt = $('#lcurve-table'), LC = DATA.btc.lcurve; if (lt && LC) {
+        lt.tHead.innerHTML = '<tr><th style="width:27%"></th>' + LC.points.map(p => `<th>${p.days} ${BI('天', 'days')}<br><span style="letter-spacing:0;text-transform:none">${p.episodes.toLocaleString('en-US')} ${BI('个回合', 'episodes')}</span></th>`).join('') + '</tr>';
+        const body = lt.tBodies[0]; body.innerHTML = '';
+        const cell = r => r ? `<span style="color:var(${r.lo > 0 ? '--loss' : r.hi < 0 ? '--ok' : '--ink'})">${signed(r.pct)}</span> <span class="small" style="font-size:18px">[${signed(r.lo, 0)}, ${signed(r.hi, 0)}]</span>` : '<span class="c-muted">–</span>';
+        const head = (zh, en) => { const tr = document.createElement('tr'); const c = td(tr, BI(zh, en), 'c-net'); c.colSpan = LC.points.length + 1; c.style.cssText = 'font-family:var(--font-mono);font-size:19px;padding:8px 16px 2px;letter-spacing:.06em;border-bottom:none'; body.appendChild(tr); };
+        [['scratch', '只用真实数据，从零训练', 'Trained on real data only'], ['finetune', '模拟器预训练 + 真实数据微调', 'Pretrained in simulator, then fine-tuned']].forEach(([g, zh, en]) => {
+            head(zh, en);
+            Object.keys(LC.labels).forEach(k => { const tr = document.createElement('tr'); td(tr, BI(LC.labels[k].zh, LC.labels[k].en)); LC.points.forEach(p => td(tr, cell(p[g][k]), 'n')); body.appendChild(tr); });
+        });
+        head('模拟器预训练，不微调（与训练天数无关）', 'Pretrained in simulator, no fine-tuning (independent of training days)');
+        const tr = document.createElement('tr'); td(tr, BI('5 种结构', 'five networks')); const c = td(tr, Object.keys(LC.labels).map(k => LC.zeroshot[k] ? `${BI(LC.labels[k].zh, LC.labels[k].en)} ${cell(LC.zeroshot[k])}` : '').filter(Boolean).join('　'), 'n'); c.colSpan = LC.points.length; c.style.cssText = 'white-space:normal;font-size:19px;line-height:1.7'; body.appendChild(tr);
+    }
     /* benchmark table */
     const bt = $('#bench-table'); if (bt) {
-        bt.tHead.innerHTML = '<tr>' + [['成本', 'cost'], ['BS delta', 'BS delta'], ['BS 类最好', 'best BS-based'], ['最小方差 delta', 'min-variance delta'], ['公式类最好', 'best formula'], ['区间网络', 'band network'], ['网络（无持仓输入）', 'network (no position input)'], ['网络（有持仓输入）', 'network (position input)'], ['网络对最好的规则', 'network vs best rule']].map(c => `<th>${BI(c[0], c[1])}</th>`).join('') + '</tr>';
+        bt.tHead.innerHTML = '<tr>' + [['成本', 'cost'], ['BS delta', 'BS delta'], ['BS 类最优规则', 'best BS-based rule'], ['最小方差 delta', 'min-variance delta'], ['最小方差类最优规则', 'best MV-based rule'], ['区间网络', 'band network'], ['网络（无持仓输入）', 'network (no position input)'], ['网络（有持仓输入）', 'network (position input)'], ['网络相对最优规则', 'network vs best rule']].map(c => `<th>${BI(c[0], c[1])}</th>`).join('') + '</tr>';
         const body = bt.tBodies[0]; body.innerHTML = '';
-        [['heston', '不会跳的市场（Heston）', 'Market without jumps (Heston)'], ['bates', '会跳的市场（Bates）', 'Market with jumps (Bates)']].forEach(([wk, zh, en]) => {
+        [['heston', 'Heston 模型（无跳跃）', 'Heston model (no jumps)'], ['bates', 'Bates 模型（有跳跃）', 'Bates model (jumps)']].forEach(([wk, zh, en]) => {
             const D = DATA[wk]; if (!D) return; const head = document.createElement('tr'); const c = td(head, BI(zh, en), 'c-rule'); c.colSpan = 9; c.style.cssText = 'font-family:var(--font-mono);font-size:19px;padding:10px 16px 2px;border-bottom:none'; body.appendChild(head);
             D.costs.forEach((cst, i) => { const tr = document.createElement('tr'), R = D.rows, e = D.edge['deep_prev_true|best_rule'];
                 td(tr, (cst * 100).toFixed(2).replace(/\.?0+$/, '') + '%', 'n'); [R.bs_delta.cvar95[i], D.best_bs[i], R.mv_delta.cvar95[i], D.best_mv[i], R.ntb.cvar95[i], R.deep_prev_false.cvar95[i], R.deep_prev_true.cvar95[i]].forEach((v, j) => td(tr, v.toFixed(2), 'n' + (j === 6 ? ' c-net' : j === 3 ? ' c-rule' : '')));
