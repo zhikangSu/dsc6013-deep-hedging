@@ -83,6 +83,8 @@ def main():
     if sample is not None:
         torch.save(sample, os.path.join(args.out, "sample.pt"))
     torch.save(model.state_dict(), os.path.join(args.out, "model.pt"))
+    if getattr(model, "pre_recal_state", None) is not None:
+        torch.save(model.pre_recal_state, os.path.join(args.out, "model_prerecal.pt"))
     for name, m in metrics.items():
         log(f"{name:14s} price {m['price']:.4f} mean_pnl {m['mean_pnl']:.4f} std {m['std_pnl']:.4f} "
             f"cvar99 {m['cvar_0.99']:.4f} cost {m['mean_cost']:.4f} trades {m['mean_n_trades']:.2f}")

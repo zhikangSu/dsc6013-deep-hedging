@@ -41,7 +41,7 @@ def main():
                 cmd = q.get_nowait()
             except Exception:
                 return
-            env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2")
             full = f"{cmd} --device cuda:0"
             if full.startswith("python "):
                 full = sys.executable + full[len("python"):]

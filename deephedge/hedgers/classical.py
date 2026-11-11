@@ -11,7 +11,7 @@ import torch
 
 from deephedge.sim.heston import HestonParams
 from deephedge.pricing.bs import bs_delta, bs_gamma
-from deephedge.pricing.heston_cf import heston_call
+from deephedge.pricing.heston_cf import heston_call, bates_call
 from deephedge.instruments.variance_swap import dL_dv_discrete
 
 
@@ -101,6 +101,62 @@ def whalley_wilmott_hedge(paths: dict, dt: float, K: float, cost_eps: float, ris
     if d == 2:
         out = torch.cat([out, torch.zeros_like(out)], dim=-1)
     return out.to(paths["S"].dtype)
+
+
+@torch.no_grad()
+def min_variance_delta(paths: dict, p: HestonParams, dt: float, K: float, jumps: tuple | None = None,
+                       n_nodes: int = 1024, chunk_paths: int = 20000):
+    """Local minimum-variance hedge ratio with the stock alone, [N, n_steps].
+
+    Heston:  delta_MV = u_S + rho sigma u_v / S.  The model delta u_S is the stock leg of a two-instrument
+    hedge; with the stock alone the variance risk is partly hedged through the correlation, which for
+    rho < 0 lowers the position.
+    Bates (jumps = (lam, mu_J, sig_J)):
+        delta_MV = [ v (u_S + rho sigma u_v / S) + lam E_J[(e^J - 1)(u(S e^J) - u(S))] / S ]
+                   / [ v + lam E_J[(e^J - 1)^2] ],
+    the ratio of the instantaneous covariance of option and stock to the variance of the stock.
+    """
+    S, V = paths["S"][:, :-1].double(), paths["V"][:, :-1].double()
+    N, n = S.shape
+    k = torch.arange(n, device=S.device, dtype=torch.float64).unsqueeze(0)
+    out = torch.empty(N, n, device=S.device, dtype=torch.float64)
+    for a in range(0, N, chunk_paths):
+        s, v = S[a:a + chunk_paths], V[a:a + chunk_paths]
+        tau = ((n - k) * dt).expand(s.shape[0], -1)
+        if jumps is None:
+            _, d_s, d_v = heston_call(s, v, tau, K, p, n_nodes=n_nodes)
+            out[a:a + chunk_paths] = d_s + p.rho * p.sigma * d_v / s
+        else:
+            lam, mu_j, sig_j = jumps
+            _, d_s, d_v, jc = bates_call(s, v, tau, K, p, lam, mu_j, sig_j, n_nodes=n_nodes)
+            ej2 = math.exp(2.0 * mu_j + 2.0 * sig_j ** 2) - 2.0 * math.exp(mu_j + 0.5 * sig_j ** 2) + 1.0
+            num = v * (d_s + p.rho * p.sigma * d_v / s) + lam * jc / s
+            out[a:a + chunk_paths] = num / (v + lam * ej2)
+    return out.to(paths["S"].dtype)
+
+
+@torch.no_grad()
+def band_around(target: torch.Tensor, half_width: torch.Tensor):
+    """Hold the position while it is inside [target - H, target + H], otherwise move to the nearest edge.
+    target, half_width [N, n] -> positions [N, n]."""
+    pos = torch.zeros(target.shape[0], device=target.device, dtype=target.dtype)
+    out = torch.empty_like(target)
+    for j in range(target.shape[1]):
+        lo, hi = target[:, j] - half_width[:, j], target[:, j] + half_width[:, j]
+        pos = torch.where(pos < lo, lo, torch.where(pos > hi, hi, pos))
+        out[:, j] = pos
+    return out
+
+
+@torch.no_grad()
+def ww_half_width(paths: dict, dt: float, K: float, cost_eps: float):
+    """Whalley-Wilmott half-width for unit risk aversion, (3/2 eps S Gamma^2)^{1/3}, [N, n]; divide by
+    risk_aversion^{1/3} to get the band used by `whalley_wilmott_hedge`."""
+    S, V = paths["S"][:, :-1].double(), paths["V"][:, :-1].double()
+    N, n = S.shape
+    k = torch.arange(n, device=S.device, dtype=torch.float64).unsqueeze(0).expand(N, -1)
+    gamma = bs_gamma(S, K, V.clamp_min(1e-8).sqrt(), (n - k) * dt)
+    return ((1.5 * cost_eps * S * gamma ** 2).clamp_min(0.0) ** (1.0 / 3.0)).to(paths["S"].dtype)
 
 
 @torch.no_grad()

@@ -12,7 +12,14 @@ the validation set).  Learned: feed-forward without the previous position (Kumar
 previous position (Buehler et al.), and the band network (Imaki et al.).  Losses are the OCE
 form of CVaR_0.95 on P&L normalised by the initial underlying price so that 2020 and 2024
 episodes carry comparable weight; metrics are reported in USD.  Confidence intervals use a
-cluster bootstrap over snapshot days.
+cluster bootstrap over snapshot days; differences between strategies are bootstrapped on the same
+resampled days (paired), see btc_paired*.csv.
+
+Sensitivity switches: --cost 0.00025 --no_exit_cost --ww_k 0.0005 reproduces Kumar's cost convention
+(|trade| S k/2 per trade, no liquidation charge, band width from k); --spread_mode drop discards
+wide-spread quotes instead of truncating the episode; --models also accepts ffn_lb4 (4-step
+look-back, Kumar's feed-forward input) and lstm (32 units).  --epochs 0 with --init_dir evaluates
+the simulation-pretrained weights without any fine-tuning; --eval_only re-evaluates saved models.
 """
 from __future__ import annotations
 
@@ -28,7 +35,7 @@ import pandas as pd
 import torch
 
 from deephedge.data.episodes_torch import load_episode_frames, frames_to_tensors, FEATURES, standardize_features
-from deephedge.hedgers.shared import FeedForwardHedger, BandHedger, episode_pnl
+from deephedge.hedgers.shared import make_hedger, episode_pnl
 from deephedge.risk.measures import cvar_oce, empirical_cvar
 from deephedge.eval.tables import df_to_markdown
 
@@ -51,7 +58,7 @@ def bs_pieces(feat):
     return m, tau, iv, is_call, d1
 
 
-def rule_positions(name, feat, S, cost, param=None, mask=None):
+def rule_positions(name, feat, S, cost, param=None, mask=None, ww_k=None):
     m, tau, iv, is_call, d1 = bs_pieces(feat)
     if mask is None:
         mask = torch.ones_like(S, dtype=torch.bool)
@@ -69,7 +76,7 @@ def rule_positions(name, feat, S, cost, param=None, mask=None):
         gamma = npdf(d1) / (S.clamp_min(1.0) * iv * torch.sqrt(tau))
         # Kumar (2026) eq. (4): H = (3 k S^2 Gamma^2 / (2 lambda))^{1/3}; S*Gamma is dimensionless,
         # so lambda is a pure number (the textbook form S Gamma^2 would make lambda 1/currency).
-        H = (1.5 * cost * S.clamp_min(1.0) ** 2 * gamma ** 2 / param).clamp_min(0.0) ** (1.0 / 3.0)
+        H = (1.5 * (cost if ww_k is None else ww_k) * S.clamp_min(1.0) ** 2 * gamma ** 2 / param).clamp_min(0.0) ** (1.0 / 3.0)
         H = torch.where(torch.isfinite(H) & mask, H, torch.zeros_like(H))
         target = torch.where(mask, feat[..., 3], torch.zeros_like(S))
         pos = torch.zeros(S.shape[0], device=S.device, dtype=S.dtype)
@@ -103,21 +110,34 @@ def metrics_usd(pnl, cost, n_trades, day_idx, n_boot=300, seed=0):
     return out
 
 
+def paired_cluster_ci(a_list, b_list, day_idx, n_boot=1000, seed=0):
+    """CVaR95 of strategy a minus strategy b (each averaged over its seeds), with a 95% interval from a
+    cluster bootstrap over snapshot days in which both strategies see the same resampled days."""
+    a = [torch.as_tensor(x).double() for x in a_list]; b = [torch.as_tensor(x).double() for x in b_list]
+    days = day_idx.cpu()
+    members = [torch.nonzero(days == u, as_tuple=True)[0] for u in days.unique()]
+    cv = lambda xs, idx: float(np.mean([empirical_cvar(x[idx], 0.95).item() for x in xs]))
+    full = torch.arange(a[0].numel())
+    g = torch.Generator().manual_seed(seed)
+    da, db = [], []
+    for _ in range(n_boot):
+        pick = torch.randint(0, len(members), (len(members),), generator=g)
+        idx = torch.cat([members[i] for i in pick.tolist()])
+        da.append(cv(a, idx)); db.append(cv(b, idx))
+    da, db = np.array(da), np.array(db)
+    q = lambda x: [float(np.quantile(x, 0.025)), float(np.quantile(x, 0.975))]
+    pa, pb = cv(a, full), cv(b, full)
+    return {"cvar95_a": pa, "cvar95_a_ci": q(da), "cvar95_b": pb, "diff": pa - pb, "diff_ci": q(da - db),
+            "rel_diff_pct": 100.0 * (pa - pb) / pb, "frac_boot_a_better": float(np.mean(da < db))}
+
 def standardize(feat, mean, std):
     return (feat - mean) / std
 
 
-def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3, hidden=32, init=None, log=print):
+def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3, hidden=32, init=None, log=print, liquidate=True):
     torch.manual_seed(seed)
     n_feat = tr["feat"].shape[-1]
-    if kind == "ffn_noprev":
-        model = FeedForwardHedger(n_feat, hidden, use_prev=False)
-    elif kind == "ffn_prev":
-        model = FeedForwardHedger(n_feat, hidden, use_prev=True)
-    elif kind == "band":
-        model = BandHedger(n_feat, hidden)
-    else:
-        raise ValueError(kind)
+    model = make_hedger(kind, n_feat, hidden)
     model = model.to(device)
     if init:
         model.load_state_dict(torch.load(init, map_location=device))
@@ -132,14 +152,14 @@ def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3,
             idx = perm[i:i + batch]
             f, S, V, mk, dr = tr["xfeat"][idx], tr["S"][idx], tr["V"][idx], tr["mask"][idx], tr["feat"][idx][..., 3]
             d = model(f, mk, dr)
-            pnl, _, _, _ = episode_pnl(d, S, V, mk, cost)
+            pnl, _, _, _ = episode_pnl(d, S, V, mk, cost, liquidate=liquidate)
             loss = cvar_oce(pnl / S[:, 0], 0.95, w)
             opt.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0); opt.step()
         model.eval()
         with torch.no_grad():
             d = model(va["xfeat"], va["mask"], va["feat"][..., 3])
-            pnl, _, _, _ = episode_pnl(d, va["S"], va["V"], va["mask"], cost)
+            pnl, _, _, _ = episode_pnl(d, va["S"], va["V"], va["mask"], cost, liquidate=liquidate)
             vr = empirical_cvar(pnl / va["S"][:, 0], 0.95).item()
         if vr < best:
             best, best_state, best_epoch = vr, copy.deepcopy(model.state_dict()), ep
@@ -151,9 +171,9 @@ def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3,
 
 
 @torch.no_grad()
-def eval_model(model, data, cost):
+def eval_model(model, data, cost, liquidate=True):
     d = model(data["xfeat"], data["mask"], data["feat"][..., 3])
-    return episode_pnl(d, data["S"], data["V"], data["mask"], cost)
+    return episode_pnl(d, data["S"], data["V"], data["mask"], cost, liquidate=liquidate)
 
 
 def main():
@@ -178,10 +198,17 @@ def main():
     ap.add_argument("--value", default="mid", choices=["mid", "mark"], help="option value used for P&L")
     ap.add_argument("--max_rel_spread", type=float, default=0.5, help="Kumar's cap on the relative bid-ask spread; <=0 disables")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--no_exit_cost", action="store_true", help="do not charge the final liquidation (Kumar's convention)")
+    ap.add_argument("--ww_k", type=float, default=None, help="cost parameter in the Whalley-Wilmott half-width (default: --cost)")
+    ap.add_argument("--spread_mode", default="truncate", choices=["truncate", "drop"])
+    ap.add_argument("--eval_only", action="store_true", help="load <kind><tag>_seed<s>.pt from --out instead of training")
+    ap.add_argument("--suffix", default=None, help="appended to output file names (default: _recheck with --eval_only)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     dev = args.device
-    logf = open(os.path.join(args.out, f"train{args.tag}.log"), "a")
+    liq = not args.no_exit_cost
+    sfx = args.suffix if args.suffix is not None else ("_recheck" if args.eval_only else "")
+    logf = open(os.path.join(args.out, f"train{args.tag}{sfx}.log"), "a")
 
     def log(m):
         print(m, flush=True); logf.write(m + "\n"); logf.flush()
@@ -194,7 +221,7 @@ def main():
         if df.empty:
             log(f"{name}: no episodes"); continue
         data[name] = frames_to_tensors(df, device=dev, value_col="option_value_usd" if args.value == "mid" else "option_value_mark_usd",
-                                       max_rel_spread=args.max_rel_spread if args.max_rel_spread > 0 else None)
+                                       max_rel_spread=args.max_rel_spread if args.max_rel_spread > 0 else None, spread_mode=args.spread_mode)
         log(f"{name}: {data[name]['feat'].shape[0]} episodes over {len(data[name]['days'])} days, mean steps {data[name]['mask'].sum(1).float().mean():.1f}")
     if "train" not in data or "test" not in data:
         raise SystemExit("need train and test episodes")
@@ -214,12 +241,13 @@ def main():
         return m
 
     # ---- rule-based, with WW tuned on validation ----
+    per_episode = {}
     ww_grid = [0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 60.0, 100.0, 200.0, 500.0, 2000.0]
     tune = {}
     if "val" in data:
         for lam in ww_grid:
-            pos = rule_positions("ww", data["val"]["feat"], data["val"]["S"], cost, lam, data["val"]["mask"])
-            pnl, _, _, _ = episode_pnl(pos, data["val"]["S"], data["val"]["V"], data["val"]["mask"], cost)
+            pos = rule_positions("ww", data["val"]["feat"], data["val"]["S"], cost, lam, data["val"]["mask"], args.ww_k)
+            pnl, _, _, _ = episode_pnl(pos, data["val"]["S"], data["val"]["V"], data["val"]["mask"], cost, liquidate=liq)
             tune[lam] = empirical_cvar(pnl / data["val"]["S"][:, 0], 0.95).item()
         best_lam = min(tune, key=tune.get)
     else:
@@ -227,35 +255,65 @@ def main():
     log(f"WW risk aversion tuned on validation: {best_lam} (scores {tune})")
     for split in [s for s in ("val", "test", "ext") if s in data]:
         for name, param in (("no_hedge", None), ("bs_delta", None), ("leland", None), ("ww", best_lam), ("ww", 60.0)):
-            pos = rule_positions(name, data[split]["feat"], data[split]["S"], cost, param, data[split]["mask"])
-            pnl, c, nt, _ = episode_pnl(pos, data[split]["S"], data[split]["V"], data[split]["mask"], cost)
-            add_row(split, name if param is None else f"ww(lam={param:g})", pnl, c, nt)
+            pos = rule_positions(name, data[split]["feat"], data[split]["S"], cost, param, data[split]["mask"], args.ww_k)
+            pnl, c, nt, _ = episode_pnl(pos, data[split]["S"], data[split]["V"], data[split]["mask"], cost, liquidate=liq)
+            label = name if param is None else f"ww(lam={param:g})"
+            add_row(split, label, pnl, c, nt)
+            per_episode[(split, label)] = pnl.cpu().numpy()
 
     # ---- learned ----
-    per_episode = {}
-    for kind in args.models.split(","):
-        for seed in range(args.seeds):
+    n_seeds = 1 if (args.epochs == 0 and not args.eval_only) else args.seeds
+    for kind in [k for k in args.models.split(",") if k]:
+        for seed in range(n_seeds):
             init = os.path.join(args.init_dir, f"{kind}_pretrained.pt") if args.init_dir else None
             if init and not os.path.exists(init):
                 log(f"no pretrained weights for {kind}, training from scratch"); init = None
             t0 = time.time()
-            model, best, best_ep = train_model(kind, data["train"], data.get("val", data["train"]), cost, dev, seed, epochs=args.epochs, lr=args.lr, init=init, log=log)
-            torch.save(model.state_dict(), os.path.join(args.out, f"{kind}{args.tag}_seed{seed}.pt"))
+            ckpt = os.path.join(args.out, f"{kind}{args.tag}_seed{seed}.pt")
+            if args.eval_only:
+                if not os.path.exists(ckpt):
+                    log(f"missing {ckpt}, skipped"); continue
+                model = make_hedger(kind, data["train"]["feat"].shape[-1]).to(dev)
+                model.load_state_dict(torch.load(ckpt, map_location=dev)); model.eval()
+                best_ep = float("nan")
+            else:
+                model, best, best_ep = train_model(kind, data["train"], data.get("val", data["train"]), cost, dev, seed, epochs=args.epochs,
+                                                   lr=args.lr, init=init, log=log, liquidate=liq)
+                torch.save(model.state_dict(), ckpt)
             for split in [s for s in ("val", "test", "ext") if s in data]:
-                pnl, c, nt, _ = eval_model(model, data[split], cost)
+                pnl, c, nt, _ = eval_model(model, data[split], cost, liquidate=liq)
                 add_row(split, f"{kind}{args.tag}_s{seed}", pnl, c, nt, {"best_val_epoch": best_ep, "train_time_s": time.time() - t0})
                 per_episode[(split, f"{kind}{args.tag}_s{seed}")] = pnl.cpu().numpy()
+    # ---- paired comparisons on the same resampled days ----
+    import re
+    fam_of = lambda n: re.sub(r"_s\d+$", "", n)
+    paired = []
+    for split in [s for s in ("val", "test", "ext") if s in data]:
+        fams = {}
+        for (sp, name), pnl in per_episode.items():
+            if sp == split:
+                fams.setdefault(fam_of(name), []).append(pnl)
+        for ref in ("bs_delta", "ww(lam=60)"):
+            for fam, lst in fams.items():
+                if fam == ref or fam == "no_hedge":
+                    continue
+                r = paired_cluster_ci(lst, fams[ref], data[split]["day_idx"])
+                paired.append({"split": split, "a": fam, "b": ref, "n_seeds_a": len(lst), **r})
+                if split == "test" and ref == "bs_delta":
+                    log(f"[test] {fam:26s} minus bs_delta: {r['diff']:8.2f} [{r['diff_ci'][0]:.2f}, {r['diff_ci'][1]:.2f}]  ({r['rel_diff_pct']:+.1f}%)"
+                        f"  own CI [{r['cvar95_a_ci'][0]:.0f}, {r['cvar95_a_ci'][1]:.0f}]")
+    pd.DataFrame(paired).to_csv(os.path.join(args.out, f"btc_paired{args.tag}{sfx}.csv"), index=False)
     df = pd.DataFrame(rows)
     df["family"] = df["strategy"].str.replace(r"_s\d+$", "", regex=True)
-    df.to_csv(os.path.join(args.out, f"btc_results{args.tag}.csv"), index=False)
+    df.to_csv(os.path.join(args.out, f"btc_results{args.tag}{sfx}.csv"), index=False)
     agg = df.groupby(["split", "family"]).agg(n=("n_episodes", "first"), days=("n_days", "first"), mean_pnl=("mean_pnl", "mean"),
                                               mean_pnl_sd=("mean_pnl", "std"), cvar95=("cvar95", "mean"), cvar95_sd=("cvar95", "std"),
                                               cost=("mean_cost", "mean"), trades=("mean_trades", "mean"), seeds=("strategy", "count")).reset_index()
-    agg.to_csv(os.path.join(args.out, f"btc_summary{args.tag}.csv"), index=False)
-    with open(os.path.join(args.out, f"btc_summary{args.tag}.md"), "w") as f:
+    agg.to_csv(os.path.join(args.out, f"btc_summary{args.tag}{sfx}.csv"), index=False)
+    with open(os.path.join(args.out, f"btc_summary{args.tag}{sfx}.md"), "w") as f:
         f.write(df_to_markdown(agg, ".3f"))
     log(agg.to_string())
-    with open(os.path.join(args.out, f"ww_tuning{args.tag}.json"), "w") as f:
+    with open(os.path.join(args.out, f"ww_tuning{args.tag}{sfx}.json"), "w") as f:
         json.dump({"best": best_lam, "scores": tune}, f, indent=1)
 
 

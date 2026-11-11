@@ -1,0 +1,421 @@
+<!-- =====================================================================
+     SLIDES.  Text is authored twice (lang="zh" / lang="en"); press L to switch.
+     data-steps = number of presenter clicks on the slide; data-at="k" reveals at click k.
+     data-bind / data-calc pull numbers from the experiment results (slides/deck/data.json).
+     <aside class="notes"> holds the script; <p data-s="k"> is what to say at click k.
+     ===================================================================== -->
+
+<!-- 00 TITLE -->
+<section class="slide s-title" id="s-title" data-steps="0">
+    <div class="viz" id="title-fan" style="left:0;top:0;width:1920px;height:1080px"></div>
+    <div class="veil"></div>
+    <div class="pad">
+        <div class="kicker"><span lang="zh">DSC 6013 期末项目 · 第 8 组</span><span lang="en">DSC 6013 final project · Group 8</span></div>
+        <h1><span lang="zh">深度对冲：<em>复现</em>，<br>和一次现实检验</span><span lang="en">Deep Hedging: a <em>replication</em><br>and a reality check</span></h1>
+        <p class="sub"><span lang="zh">复现 Buehler、Gonon、Teichmann、Wood（2019），再把它放到真实的比特币期权上，对照 Kumar（2026）的反面结果</span><span lang="en">Replicating Buehler, Gonon, Teichmann &amp; Wood (2019), then testing it on real Bitcoin options against the negative result of Kumar (2026)</span></p>
+        <p class="who" id="who-line"><span lang="zh">第 8 组 · 2026 年 11 月 24 日</span><span lang="en">Group 8 · 24 November 2026</span></p>
+    </div>
+    <aside class="notes">
+        <div lang="zh"><p data-s="0">大家好，我们是第 8 组。我们复现的论文叫 Deep Hedging。它说：对冲这件事可以不靠公式，让神经网络自己学。我们做了两件事：先在论文的模拟市场里把它复现出来，再把它拿到真实的比特币期权上，看它还灵不灵。背景里这些线，就是我们模拟器生成的股价路径。</p></div>
+        <div lang="en"><p data-s="0">Hello, we are Group 8. Our paper is Deep Hedging. Its claim: hedging does not need a formula; a neural network can learn it. We did two things. First we replicated the paper in its simulated market. Then we took it to real Bitcoin options to see whether it still works. The lines behind me are price paths from our simulator.</p></div>
+    </aside>
+</section>
+
+<!-- 01 THE PROBLEM -->
+<section class="slide" id="s-problem" data-steps="4" data-print-steps="2,4">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">01 · 问题</span><span lang="en">01 · The problem</span></div>
+        <h2><span lang="zh">卖出一份期权，就像卖出一份保险：<em>平时没事，偶尔大赔</em></span><span lang="en">Selling an option is selling insurance: <em>usually nothing, sometimes a large loss</em></span></h2>
+    </div>
+    <div class="viz" id="prob-path" style="left:104px;top:300px;width:1060px;height:640px"></div>
+    <div style="position:absolute;left:1210px;top:300px;width:606px">
+        <div class="panel" style="padding:26px 30px" data-at="1">
+            <div class="small mono c-ref"><span lang="zh">卖方甲 · 不对冲</span><span lang="en">Seller A · no hedge</span></div>
+            <div class="stat" style="margin-top:8px"><span class="num c-ref" id="prob-a">0.00</span><span class="cap" id="prob-a-cap"><span lang="zh">到期要赔出去的钱</span><span lang="en">paid out at expiry</span></span></div>
+        </div>
+        <div class="panel" style="padding:26px 30px;margin-top:22px" data-at="2">
+            <div class="small mono c-rule"><span lang="zh">卖方乙 · 每天按 delta 买卖股票</span><span lang="en">Seller B · trades the stock daily (delta)</span></div>
+            <div style="display:flex;gap:40px;margin-top:8px;align-items:flex-end">
+                <div class="stat"><span class="num c-rule" id="prob-b">0.00</span><span class="cap" id="prob-b-cap"><span lang="zh">赔付减去股票赚的</span><span lang="en">payout minus stock gains</span></span></div>
+                <div class="small mono" id="prob-g-wrap" style="padding-bottom:8px;transition:opacity .5s"><span lang="zh">股票盈亏</span><span lang="en">stock P&amp;L</span> <b id="prob-g">0.00</b></div>
+            </div>
+        </div>
+        <p class="lead" style="font-size:29px;margin-top:26px" data-at="3" data-until="4"><span lang="zh">对冲把“有时赔 0、有时赔 7”变成“每次都花 1.7 左右”。这个 1.7，就是期权的公道价。</span><span lang="en">Hedging turns “sometimes 0, sometimes 7” into “about 1.7 every time”. That 1.7 is the option’s fair price.</span></p>
+        <p class="lead" style="font-size:29px;margin-top:-88px" data-at="4"><span lang="zh">全程只盯一个数：<b>最坏 5% 情况的平均损失</b>（CVaR 95%）。越小越好。</span><span lang="en">One number throughout: the <b>average loss in the worst 5% of cases</b> (CVaR 95%). Lower is better.</span></p>
+    </div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">先说问题。银行卖出一份看涨期权，收一笔钱；到期如果股价高过约定价 100，它要把差额赔给买方。</p>
+            <p data-s="1">看这条路径：股价最后涨到 107，卖方甲什么都不做，到期赔 7 块。</p>
+            <p data-s="2">卖方乙每天按一个比例买卖股票，这个比例叫 delta。股价涨的时候他手里的股票也在赚，赚了 5.3，净支出只有 1.8。</p>
+            <p data-s="3">换一条下跌的路径：甲一分不赔，乙反而在股票上亏了 1.7。所以对冲不是为了多赚，是把“有时 0、有时 7”变成“每次 1.7 左右”，这个数就是期权的公道价。</p>
+            <p data-s="4">把 50 万条路径都走一遍，得到两个分布。我们整场只看一个数：最坏 5% 情况的平均损失，叫 CVaR。不对冲是 8.4，delta 对冲是 5.3。后面所有的比较都是比这个数，越小越好。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">The problem first. A bank sells a call option and collects a premium. If the stock ends above the strike of 100, it pays the difference.</p>
+            <p data-s="1">On this path the stock ends at 107. Seller A does nothing and pays 7.</p>
+            <p data-s="2">Seller B trades the stock every day in a proportion called delta. As the stock rises his shares gain 5.3, so his net outlay is 1.8.</p>
+            <p data-s="3">On a falling path A pays nothing and B loses 1.7 on the shares. So hedging is not about earning more. It turns “sometimes 0, sometimes 7” into “about 1.7 every time”, and that number is the fair price.</p>
+            <p data-s="4">Over 500,000 paths we get two distributions. We watch one number all talk long: the average loss in the worst 5% of cases, CVaR. Unhedged it is 8.4, delta-hedged 5.3. Every later comparison is this number; lower is better.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 02 THE IDEA -->
+<section class="slide" id="s-idea" data-steps="3">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">02 · 论文的想法</span><span lang="en">02 · The paper’s idea</span></div>
+        <h2><span lang="zh">Deep Hedging：不推公式，让<span class="net">神经网络</span>在模拟器里自己练出“每天持多少”</span><span lang="en">Deep hedging: no formula — a <span class="net">neural network</span> learns “how much to hold each day” inside a simulator</span></h2>
+    </div>
+    <div class="viz" id="idea-flow" style="left:104px;top:310px;width:1712px;height:540px"></div>
+    <div style="position:absolute;left:104px;right:104px;top:880px;display:flex;gap:26px">
+        <span class="chip" data-at="1"><span lang="zh">输入：价格、波动、昨天的持仓</span><span lang="en">in: price, variance, yesterday’s position</span></span>
+        <span class="chip" data-at="1"><span lang="zh">输出：今天持多少</span><span lang="en">out: today’s position</span></span>
+        <span class="chip" data-at="2"><span lang="zh">打分：最坏情况的平均损失</span><span lang="en">score: average loss in the worst cases</span></span>
+        <span class="chip near" data-at="3"><span lang="zh">每步 4096 条新路径 × 8000 步 ≈ 3300 万条</span><span lang="en">4,096 fresh paths × 8,000 steps ≈ 33 million</span></span>
+    </div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">传统做法是先假设市场服从某个模型，推出 delta 的公式。论文反过来：不推公式。</p>
+            <p data-s="1">模拟器生成股价路径，每一天有一个小网络，看当天的价格、波动和昨天的持仓，输出今天持多少。30 天就是 30 个小网络串起来。</p>
+            <p data-s="2">走到到期日，算出每条路径的盈亏，只给最坏的那部分打分。</p>
+            <p data-s="3">然后用梯度往回调网络的参数，让这条尾巴变短。每一步都是 4096 条全新的路径，练 8000 步，一共三千多万条。它不需要知道市场的公式，只需要能模拟。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">The classical route assumes a model and derives the delta formula. The paper reverses this: no formula.</p>
+            <p data-s="1">A simulator generates price paths. For each day a small network looks at the price, the variance and yesterday’s position, and outputs today’s position. Thirty days, thirty small networks in a chain.</p>
+            <p data-s="2">At expiry we compute the profit and loss of every path and score only the worst part.</p>
+            <p data-s="3">The gradient then adjusts the networks to shorten that tail. Every step uses 4,096 fresh paths, for 8,000 steps: over thirty million paths. It never needs the model’s formula, only the ability to simulate.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 03 WATCH IT LEARN -->
+<section class="slide" id="s-learn" data-steps="2">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">03 · 复现（一）</span><span lang="en">03 · Replication (1)</span></div>
+        <h2><span lang="zh">看它学会：网络的对冲一步步<em>收敛到教科书的模型对冲</em></span><span lang="en">Watch it learn: the network’s hedge <em>converges to the textbook model hedge</em></span></h2>
+    </div>
+    <div class="viz" id="learn-hist" style="left:104px;top:290px;width:850px;height:560px"></div>
+    <div class="viz" id="learn-delta" style="left:1000px;top:290px;width:816px;height:560px"></div>
+    <div style="position:absolute;left:104px;right:104px;top:866px;display:flex;align-items:flex-end;gap:56px">
+        <div class="stat"><span class="num mono" id="learn-step" style="font-size:60px">0</span><span class="cap"><span lang="zh">训练步数</span><span lang="en">training step</span></span></div>
+        <div class="stat"><span class="num c-net" id="learn-price" style="font-size:60px">–</span><span class="cap"><span lang="zh">网络给出的价格</span><span lang="en">network’s price</span></span></div>
+        <div class="stat"><span class="num c-rule" style="font-size:60px" id="learn-model">–</span><span class="cap"><span lang="zh">模型对冲（标准答案）</span><span lang="en">model hedge (the answer key)</span></span></div>
+        <div class="stat"><span class="num c-ref" style="font-size:60px">1.94</span><span class="cap"><span lang="zh">论文报告的价格</span><span lang="en">price in the paper</span></span></div>
+        <div style="flex:1"></div>
+        <div data-at="2" style="display:flex;flex-direction:column;gap:10px;align-items:flex-end">
+            <span class="chip ok"><span lang="zh">5 个随机种子：1.954 ± 0.006</span><span lang="en">5 seeds: 1.954 ± 0.006</span></span>
+            <span class="chip ok"><span lang="zh">持仓与公式平均只差 0.013</span><span lang="en">position differs from the formula by 0.013 on average</span></span>
+        </div>
+    </div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">复现的第一个实验。在论文的 Heston 市场里，有一个标准答案：用模型公式算出来的对冲，就是橙色这条线。左边是对冲误差的分布，右边是第 15 天的持仓随股价怎么变。青色是还没训练的网络，完全是乱的。</p>
+            <p data-s="1">开始训练。几百步之后分布开始收窄，到 8000 步，网络的分布和持仓曲线都贴到了模型对冲上。价格从 4.6 降到 1.95。</p>
+            <p data-s="2">论文报告 1.94，模型对冲 1.95，我们 5 个种子是 1.954。网络没有见过任何公式，自己学出了公式的答案。这一条完全复现。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">The first replication experiment. In the paper’s Heston market there is an answer key: the hedge computed from the model formula, the amber line. Left: the distribution of the hedging error. Right: the position on day 15 as a function of the stock price. Teal is the untrained network; it is noise.</p>
+            <p data-s="1">Training starts. After a few hundred steps the distribution narrows; by 8,000 steps both the distribution and the position curve sit on the model hedge. The price falls from 4.6 to 1.95.</p>
+            <p data-s="2">The paper reports 1.94, the model hedge is 1.95, our five seeds give 1.954. The network never saw a formula and found the formula’s answer. This result replicates fully.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 04 SCOREBOARD -->
+<section class="slide" id="s-score" data-steps="5">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">04 · 复现（二）</span><span lang="en">04 · Replication (2)</span></div>
+        <h2><span lang="zh">五个实验：<em>两个对上数字，三个方向一致、数值不同</em></span><span lang="en">Five experiments: <em>two match the numbers, three match in direction</em></span></h2>
+        <table class="score" style="margin-top:44px">
+            <thead><tr><th style="width:39%"><span lang="zh">实验</span><span lang="en">Experiment</span></th><th style="width:15%"><span lang="zh">论文</span><span lang="en">Paper</span></th><th style="width:17%"><span lang="zh">我们</span><span lang="en">Ours</span></th><th><span lang="zh">判断</span><span lang="en">Verdict</span></th></tr></thead>
+            <tbody>
+                <tr data-at="1"><td><span lang="zh">无成本时的价格</span><span lang="en">Price without costs</span><span class="sub"><span lang="zh">最坏一半的平均损失</span><span lang="en">average loss in the worse half</span></span></td><td class="n c-ref">1.94</td><td class="n">1.954 <span class="c-muted" style="font-size:22px">± 0.006</span></td><td><span class="chip ok"><span lang="zh">复现</span><span lang="en">replicated</span></span></td></tr>
+                <tr data-at="1"><td><span lang="zh">网络持仓对模型公式</span><span lang="en">Network position vs model formula</span><span class="sub"><span lang="zh">第 15 天</span><span lang="en">day 15</span></span></td><td class="n c-ref">≈ ±0.05</td><td class="n">0.013</td><td><span class="chip ok"><span lang="zh">复现</span><span lang="en">replicated</span></span></td></tr>
+                <tr data-at="2"><td><span lang="zh">更怕风险时的价格</span><span lang="en">Price under higher risk aversion</span><span class="sub"><span lang="zh">最坏 1% 的平均损失</span><span lang="en">average loss in the worst 1%</span></span></td><td class="n c-ref">3.49</td><td class="n">2.64</td><td><span class="chip near"><span lang="zh">方向一致</span><span lang="en">same direction</span></span> <span class="small" id="score-r3"></span></td></tr>
+                <tr data-at="3"><td><span lang="zh">1% 成本：网络看不看“昨天的持仓”</span><span lang="en">1% cost: with / without yesterday’s position</span></td><td class="n c-ref">5.51 / 6.74</td><td class="n">4.20 / 4.23</td><td><span class="chip near"><span lang="zh">方向一致</span><span lang="en">same direction</span></span> <span class="small"><span lang="zh">差距 0.7%，论文 22%</span><span lang="en">gap 0.7% vs 22% in the paper</span></span></td></tr>
+                <tr data-at="4"><td><span lang="zh">成本翻倍，价格涨多少</span><span lang="en">How price grows with the cost level</span><span class="sub"><span lang="zh">幂律斜率，理论值 2/3</span><span lang="en">power-law slope, theory 2/3</span></span></td><td class="n c-ref">0.67 / 0.71</td><td class="n">0.80 / 0.81</td><td><span class="chip near"><span lang="zh">方向一致</span><span lang="en">same direction</span></span> <span class="small"><span lang="zh">涨得比线性慢，但比理论陡</span><span lang="en">sub-linear, steeper than theory</span></span></td></tr>
+            </tbody>
+        </table>
+        <p class="lead" style="font-size:29px;margin-top:34px" data-at="5"><span lang="zh">论文没写、但不做就复现不出来的两个细节：方差互换要放大 1000 倍报价；批归一化的统计量要在训练后重新估计。<span class="c-muted">（备用页）</span></span><span lang="en">Two details the paper omits and replication needs: quote the variance swap ×1000, and re-estimate the batch-norm statistics after training. <span class="c-muted">(backup slide)</span></span></p>
+    </div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">论文一共有五个主要实验，我们都做了。</p>
+            <p data-s="1">前两个完全对上：价格 1.94 对 1.954，持仓和公式平均只差 0.013。</p>
+            <p data-s="2">第三个，让网络更怕风险，只看最坏的 1%。论文的价格是 3.49，我们是 2.64，比论文低。方向一样：越怕风险，价格越高。<span id="note-r3-zh"></span></p>
+            <p data-s="3">第四个，加 1% 的交易成本。论文说网络能看到昨天的持仓会好 22%，我们只看到 0.7%。</p>
+            <p data-s="4">第五个，成本越高价格涨多少。理论和论文是三分之二次方，我们是 0.8，比线性慢，但比理论陡。</p>
+            <p data-s="5">顺带说一句，有两个实现细节论文没有写，不做的话根本复现不出来，放在备用页里，问答时可以展开。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">The paper has five main experiments. We ran all of them.</p>
+            <p data-s="1">The first two match: price 1.94 against 1.954, and the position differs from the formula by 0.013 on average.</p>
+            <p data-s="2">Third, a more risk-averse network that looks only at the worst 1%. The paper’s price is 3.49, ours 2.64, lower. The direction agrees: more risk aversion, higher price. <span id="note-r3-en"></span></p>
+            <p data-s="3">Fourth, a 1% trading cost. The paper says seeing yesterday’s position helps by 22%; we see 0.7%.</p>
+            <p data-s="4">Fifth, how the price grows with the cost level. Theory and the paper say a two-thirds power; we get 0.8: slower than linear, steeper than theory.</p>
+            <p data-s="5">Two implementation details are missing from the paper and replication fails without them. They are on a backup slide for the Q&amp;A.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 05 FAIR FIGHT: DECOMPOSITION -->
+<section class="slide" id="s-fair" data-steps="3">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">05 · 公平的比较</span><span lang="en">05 · A fair fight</span></div>
+        <h2><span lang="zh">只用股票对冲时，网络比教科书规则好 <span data-calc="h_edge_bs"></span>。<em>这是“学”来的吗？</em></span><span lang="en">With the stock alone the network beats the textbook rule by <span data-calc="h_edge_bs"></span>. <em>Is that learning?</em></span></h2>
+    </div>
+    <div class="viz" id="fair-line" style="left:104px;top:330px;width:1712px;height:300px"></div>
+    <div class="viz" id="fair-why" style="left:104px;top:660px;width:820px;height:300px" data-at="1" data-fx="fade"></div>
+    <div class="viz" id="fair-pos" style="left:980px;top:660px;width:836px;height:300px" data-at="3" data-fx="fade"></div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">接下来是我们自己加的部分。把对冲工具限制成只有股票，这更接近现实。教科书规则 BS delta 的尾部损失是 <span data-bind="heston.rows.bs_delta.cvar95.0" data-d="2"></span>，网络是 <span data-bind="heston.rows.deep_prev_true.cvar95.0" data-d="2"></span>，好了 14%。看起来网络学到了很厉害的东西。</p>
+            <p data-s="1">但是这个市场有个特点：股价跌的时候，波动往往变大，期权反而更值钱。所以只用股票对冲时，应该少持一些股票。教科书里有现成的修正，叫最小方差 delta，一个公式，不用训练：开始时的持股比例从 0.51 降到 0.30。</p>
+            <p data-s="2">把这个公式放进来：它的尾部损失是 <span data-bind="heston.rows.mv_delta.cvar95.0" data-d="2"></span>。也就是说，14% 里面有 <span data-calc="h_formula_pct"></span> 是这条公式的功劳，网络真正多出来的只有 <span data-calc="h_learn_pct"></span>。</p>
+            <p data-s="3">看同一条路径上的持仓：网络的青线和公式的橙线走势一样，只是整体再低一点，它在公式的方向上又多走了一步。所以更准确的说法是：网络自己重新发现了这条公式，再多挤出 4%。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">Now our own part. We restrict the hedge to the stock alone, which is closer to practice. The textbook Black–Scholes delta has a tail loss of <span data-bind="heston.rows.bs_delta.cvar95.0" data-d="2"></span>, the network <span data-bind="heston.rows.deep_prev_true.cvar95.0" data-d="2"></span>: 14% better. It looks as if the network learned something powerful.</p>
+            <p data-s="1">But this market has a feature: when the price falls, volatility tends to rise and the option gains value. With the stock alone you should therefore hold fewer shares. The textbook has a ready correction, the minimum-variance delta: one formula, no training. The initial hedge ratio drops from 0.51 to 0.30.</p>
+            <p data-s="2">Add this formula to the comparison: its tail loss is <span data-bind="heston.rows.mv_delta.cvar95.0" data-d="2"></span>. So <span data-calc="h_formula_pct"></span> of the 14% belongs to the formula, and the network adds only <span data-calc="h_learn_pct"></span>.</p>
+            <p data-s="3">On one path, the network’s position in teal has the same shape as the formula in amber, a little lower throughout: it goes one step further in the formula’s direction. The accurate statement is: the network rediscovered this formula and squeezed out 4% more.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 06 COSTS AND JUMPS -->
+<section class="slide" id="s-fair2" data-steps="2">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">06 · 公平的比较（续）</span><span lang="en">06 · A fair fight, continued</span></div>
+        <h2><span lang="zh">加上交易成本、换成会跳的市场，结论一样：<em>大头是公式</em>，<span class="net">学习多挤出几个百分点</span></span><span lang="en">With trading costs and in a market with jumps, the same: <em>the formula does most of it</em>, <span class="net">learning adds a few percent</span></span></h2>
+    </div>
+    <div class="viz" id="fair2-cost" style="left:104px;top:330px;width:940px;height:620px"></div>
+    <div class="viz" id="fair2-jump" style="left:1100px;top:330px;width:716px;height:620px" data-at="1" data-fx="fade"></div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">左边是加上交易成本的情况，从 0 到 1%。虚线是围绕 BS delta 调得最好的规则，实线是围绕最小方差 delta 调得最好的规则，青线是网络。网络始终在最下面，但和实线之间只差 <span data-calc="h_edge_range"></span>。这个差距统计上是真的，只是小。</p>
+            <p data-s="1">右边换成一个会突然跳的市场。BS delta 几乎压不住尾巴，网络比它好 <span data-calc="b_edge_bs"></span>，这是我们原来报告里最大的一个数字。但把跳跃也算进去的最小方差公式，一下子就做到了 <span data-bind="bates.rows.mv_delta.cvar95.0" data-d="2"></span>，网络只比它好 <span data-calc="b_learn_pct"></span>。</p>
+            <p data-s="2">所以在模拟里，网络的大部分优势，都能用一条写得出来的公式拿到。网络的价值在于不用推公式也能找到它，并且再好一点点。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">Left: with trading costs from 0 to 1%. Dashed: the best rule tuned around the Black–Scholes delta. Solid: the best rule tuned around the minimum-variance delta. Teal: the network. The network is always lowest, but only <span data-calc="h_edge_range"></span> below the solid line. The gap is statistically real, and small.</p>
+            <p data-s="1">Right: a market with sudden jumps. The Black–Scholes delta barely contains the tail; the network is <span data-calc="b_edge_bs"></span> better, the largest number in our earlier report. But the minimum-variance formula that accounts for jumps reaches <span data-bind="bates.rows.mv_delta.cvar95.0" data-d="2"></span> at once, and the network is only <span data-calc="b_learn_pct"></span> better than that.</p>
+            <p data-s="2">So in simulation most of the network’s edge is available from a formula one can write down. The network’s value is that it finds it without a derivation, and does slightly better.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 07 REAL DATA -->
+<section class="slide" id="s-data" data-steps="2">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">07 · 现实检验</span><span lang="en">07 · Reality check</span></div>
+        <h2><span lang="zh">换到真实市场：Deribit 的<em>比特币期权</em>，<span data-calc="n_days"></span> 个交易日、<span data-calc="n_eps"></span> 个对冲回合</span><span lang="en">To the real market: <em>Bitcoin options</em> on Deribit — <span data-calc="n_days"></span> days, <span data-calc="n_eps"></span> hedging episodes</span></h2>
+    </div>
+    <div class="viz" id="data-timeline" style="left:104px;top:310px;width:1712px;height:470px"></div>
+    <div style="position:absolute;left:104px;right:104px;top:812px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px" data-at="2">
+        <div class="panel" style="padding:20px 26px"><div class="small mono c-rule"><span lang="zh">规则</span><span lang="en">Rules</span></div><div style="font-size:27px;margin-top:4px"><span lang="zh">delta 对冲、不交易区间</span><span lang="en">delta hedge, no-trade band</span></div></div>
+        <div class="panel" style="padding:20px 26px"><div class="small mono c-net"><span lang="zh">用真实数据训练的网络</span><span lang="en">Networks trained on real data</span></div><div style="font-size:27px;margin-top:4px"><span lang="zh">5 种结构，含 Kumar 用的 LSTM</span><span lang="en">5 architectures, incl. Kumar’s LSTM</span></div></div>
+        <div class="panel" style="padding:20px 26px"><div class="small mono c-net"><span lang="zh">先在模拟器里训练的网络</span><span lang="en">Networks pretrained in a simulator</span></div><div style="font-size:27px;margin-top:4px"><span lang="zh">再微调，或者直接拿来用</span><span lang="en">then fine-tuned, or used as is</span></div></div>
+    </div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">现在到真实市场。数据是 Deribit 交易所的比特币期权，每个月第一天的全部报价，从 2020 年到 2026 年，一共 75 天。每个期权按小时对冲，最多 24 步，叫一个回合，一共两万四千多个。每笔交易收万分之五的成本。</p>
+            <p data-s="1">我们按 Kumar 那篇论文的切法：2022 年年中之前的 27 天训练，中间 4 天验证，后面 16 天测试。另外 2025 到 2026 年这 19 天，是所有模型和调参都没碰过的，留作最后的检验。灰线是市场的隐含波动率，训练期在 0.8 左右，测试期降到 0.5 左右，行情变了。</p>
+            <p data-s="2">参赛的有三类：规则；直接用真实数据训练的网络，五种结构，包括 Kumar 用的 LSTM；还有先在模拟器里训练的网络。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">Now the real market: Bitcoin options on Deribit, all quotes on the first day of each month from 2020 to 2026, 75 days. Each option is hedged hourly for up to 24 steps; that is one episode, over 24,000 in total. Every trade costs 5 basis points.</p>
+            <p data-s="1">We split as Kumar does: 27 days up to mid-2022 for training, 4 days for validation, 16 days for testing. The 19 days of 2025–2026 were never touched by any model or tuning step and serve as a final check. The grey line is implied volatility: about 0.8 in training, about 0.5 in testing. The regime changed.</p>
+            <p data-s="2">Three kinds of contestants: rules; networks trained directly on real data, five architectures including Kumar’s LSTM; and networks trained first in a simulator.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 08 THE REALITY CHECK -->
+<section class="slide" id="s-real" data-steps="5" data-print-steps="4,5">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">08 · 主要结果</span><span lang="en">08 · Main result</span></div>
+        <h2 style="font-size:54px"><span lang="zh"><span class="loss">在真实数据上训练得越多，输得越多</span>；<span class="net">模拟器里学的直接拿来用，和 delta 打平</span></span><span lang="en"><span class="loss">The more training on real data, the worse</span>; <span class="net">the simulator-trained policy used as is ties with delta</span></span></h2>
+    </div>
+    <div class="viz" id="real-forest" style="left:104px;top:268px;width:1712px;height:740px"></div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">这张图是全场最重要的一张。竖线是 delta 对冲，尾部损失 396 美元。每一行是一个策略，点在竖线右边就是比 delta 差，横线是按天重抽样得到的 95% 区间。</p>
+            <p data-s="1">先看规则：Kumar 用的不交易区间比 delta 好 2%，但区间横跨零，分不出高下。</p>
+            <p data-s="2">直接用真实数据训练的网络：全部在右边。前馈网络差 32%，LSTM 差 71%，区间都不包含零。Kumar 的反面结果，我们用他的结构重现了。唯一接近的是区间网络。</p>
+            <p data-s="3">先在模拟器里训练、再用真实数据微调：差距缩到 8% 到 10%，但还是显著更差。</p>
+            <p data-s="4">最后一组：模拟器里训练完，一步真实数据都不用，直接拿来对冲。全部回到竖线附近，和 delta 分不出高下。也就是说，微调不是帮忙，是帮倒忙。</p>
+            <p data-s="5">换到那 19 天谁都没见过的数据：格局一样。真实数据训练的网络显著更差，模拟器训练的打平。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">This is the most important chart of the talk. The vertical line is the delta hedge, tail loss 396 dollars. Each row is a strategy; a dot to the right is worse than delta; the bar is a 95% interval from resampling days.</p>
+            <p data-s="1">Rules first: Kumar’s no-trade band is 2% better than delta, but the interval straddles zero. No distinction.</p>
+            <p data-s="2">Networks trained directly on real data: all to the right. Feed-forward 32% worse, the LSTM 71% worse, intervals excluding zero. We reproduce Kumar’s negative result with his architectures. Only the band network comes close.</p>
+            <p data-s="3">Pretrained in a simulator, then fine-tuned on real data: the gap shrinks to 8–10%, still significantly worse.</p>
+            <p data-s="4">Last group: trained in the simulator and used without a single step of real data. All back at the line, indistinguishable from delta. Fine-tuning does not help; it hurts.</p>
+            <p data-s="5">On the 19 days nobody had seen: the same picture. Real-data training is significantly worse; simulator training ties.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 09 WHY -->
+<section class="slide" id="s-why" data-steps="3">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">09 · 为什么</span><span lang="en">09 · Why</span></div>
+        <h2><span lang="zh">藏着的变量：<em>4650 个回合，背后只有 27 天的行情</em></span><span lang="en">The hidden variable: <em>4,650 episodes ride on only 27 days of market history</em></span></h2>
+    </div>
+    <div class="viz" id="why-dots" style="left:104px;top:300px;width:1712px;height:470px"></div>
+    <div style="position:absolute;left:104px;right:104px;top:800px;display:grid;grid-template-columns:1fr 1fr;gap:26px">
+        <div class="panel" style="padding:22px 28px" data-at="2"><div class="small mono c-loss"><span lang="zh">证据一：网络学到的是押方向</span><span lang="en">Evidence 1: the network learns a directional bet</span></div><div style="font-size:27px;margin-top:6px"><span lang="zh">2021 年窗口里，从零训练的网络平均每回合赚 99 美元，delta 对冲是 28 美元。对冲不该赚这么多。</span><span lang="en">In the 2021 window the network trained from scratch earns 99 dollars per episode on average; delta earns 28. A hedge should not earn that much.</span></div></div>
+        <div class="panel" style="padding:22px 28px" data-at="3"><div class="small mono c-loss"><span lang="zh">证据二：模拟器错了也一样</span><span lang="en">Evidence 2: a wrong simulator does the same</span></div><div style="font-size:27px;margin-top:6px"><span lang="zh">在不会跳的世界里训练的网络，拿到会跳的世界，比那里的公式差 <span data-calc="mis_pct"></span>。</span><span lang="en">A network trained in the world without jumps, moved to the world with jumps, is <span data-calc="mis_pct"></span> worse than the formula there.</span></div></div>
+    </div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">为什么真实数据反而教坏了网络？左边是模拟器：每一步 4096 条互相独立的新路径，一共三千多万条。右边是真实数据：27 天。</p>
+            <p data-s="1">每一天有一百多个期权，看起来有 4650 个回合。但同一天的所有期权，押的是同一条比特币走势，它们一起涨一起跌。所以真正独立的信息接近 27 份，不是 4650 份。几千个参数的网络从这里学，学到的只能是那 27 天的行情。</p>
+            <p data-s="2">证据：2021 年那个窗口里，从零训练的网络平均每回合赚 99 美元，delta 只有 28。对冲不应该赚这么多，它是在押方向，行情一变就亏。</p>
+            <p data-s="3">另一个证据在模拟里：在不会跳的世界里训练的网络，拿到会跳的世界，比那里的公式差 <span data-calc="mis_pct"></span>。训练的世界和考试的世界不一样，或者训练的样本太少，结果是一样的。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">Why does real data make the network worse? Left, the simulator: 4,096 independent fresh paths per step, over thirty million in total. Right, the real data: 27 days.</p>
+            <p data-s="1">Each day has over a hundred options, 4,650 episodes in all. But every option on a given day rides the same Bitcoin path; they rise and fall together. The independent information is closer to 27 samples than to 4,650. A network with thousands of parameters fitted to this can only learn those 27 days.</p>
+            <p data-s="2">Evidence: in the 2021 window the network trained from scratch earns 99 dollars per episode; delta earns 28. A hedge should not earn that. It is betting on direction, and loses when the regime changes.</p>
+            <p data-s="3">More evidence from simulation: a network trained in the world without jumps, moved to the world with jumps, is <span data-calc="mis_pct"></span> worse than the formula there. A training world that differs from the test world, or too few training samples: the outcome is the same.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- 10 TAKEAWAYS -->
+<section class="slide" id="s-take" data-steps="3">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">10 · 结论</span><span lang="en">10 · Conclusions</span></div>
+        <h2><span lang="zh">三句话</span><span lang="en">Three statements</span></h2>
+        <div class="takeaways">
+            <div class="takeaway panel" data-at="1" data-fx="left"><div class="idx">1</div><div><h3><span lang="zh">论文的核心结论复现了</span><span lang="en">The paper’s core result replicates</span></h3><p><span lang="zh">无成本时网络等于模型对冲：价格 1.95，论文 1.94。更怕风险、加成本的三个实验方向一致，数值不同。</span><span lang="en">Without costs the network equals the model hedge: price 1.95 against 1.94. The three experiments with higher risk aversion and costs agree in direction, not in value.</span></p></div></div>
+            <div class="takeaway panel" data-at="2" data-fx="left"><div class="idx">2</div><div><h3><span lang="zh">模拟里的“大幅领先”，大头是公式的功劳</span><span lang="en">In simulation, most of the “large edge” is a formula</span></h3><p><span lang="zh">对上最小方差 delta 这个公平的对手，网络只多出 <span data-calc="h_edge_range"></span>；会跳的市场里是 <span data-calc="b_learn_pct"></span>。</span><span lang="en">Against the minimum-variance delta, a fair opponent, the network adds <span data-calc="h_edge_range"></span>; in the market with jumps, <span data-calc="b_learn_pct"></span>.</span></p></div></div>
+            <div class="takeaway panel" data-at="3" data-fx="left"><div class="idx">3</div><div><h3><span lang="zh">真实市场上：数据用来验证，不用来训练</span><span lang="en">On real data: validate with it, do not train on it</span></h3><p><span lang="zh">27 天的真实数据教不会对冲，只会教偏（差 32% 到 71%）。模拟器里学到的直接用，和 delta 打平；不交易区间的结构最稳。</span><span lang="en">Twenty-seven days of real data cannot teach hedging; they bias it (32% to 71% worse). The simulator-trained policy used as is ties with delta; the no-trade-band structure is the most robust.</span></p></div></div>
+        </div>
+    </div>
+    <div class="foot"><span><span lang="zh">代码、数据与全部结果：项目仓库 · 备用页按 O 查看</span><span lang="en">Code, data and all results: project repository · press O for backup slides</span></span><span><span lang="zh">谢谢，欢迎提问</span><span lang="en">Thank you — questions welcome</span></span></div>
+    <aside class="notes">
+        <div lang="zh">
+            <p data-s="0">最后三句话。</p>
+            <p data-s="1">第一，论文的核心结论我们复现了：没有成本时，网络自己学出了模型对冲。</p>
+            <p data-s="2">第二，模拟里网络看起来大幅领先，但大头是一条现成公式的功劳，网络真正多出来的是三到五个百分点。</p>
+            <p data-s="3">第三，到了真实市场，27 天的数据教不会网络对冲，只会把它教偏。能带到真实市场的，是模拟器里学到的东西。所以我们的建议是：真实数据用来验证，不要用来训练。谢谢大家。</p>
+        </div>
+        <div lang="en">
+            <p data-s="0">Three statements to close.</p>
+            <p data-s="1">One: the paper’s core result replicates. Without costs the network learns the model hedge by itself.</p>
+            <p data-s="2">Two: in simulation the network looks far ahead, but most of that is a formula already in the textbook. The network adds three to five percent.</p>
+            <p data-s="3">Three: on real data, 27 days cannot teach a network to hedge; they bias it. What carries over to the real market is what was learned in the simulator. Our recommendation: use real data to validate, not to train. Thank you.</p>
+        </div>
+    </aside>
+</section>
+
+<!-- ============================ BACKUP SLIDES (Q&A) ============================ -->
+
+<!-- B1 KUMAR SETUP -->
+<section class="slide backup" id="s-b-kumar" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 与 Kumar（2026）的设定差别</span><span lang="en">Backup · Differences from Kumar (2026)</span></div>
+        <h2 style="font-size:50px"><span lang="zh">我们重现的是他的<em>定性结论</em>，不是他的数字；换成他的成本口径，结论不变</span><span lang="en">We reproduce his <em>qualitative finding</em>, not his numbers; under his cost convention the finding stands</span></h2>
+        <table class="score dense" style="margin-top:30px">
+            <thead><tr><th style="width:22%"></th><th style="width:36%">Kumar (2026)</th><th><span lang="zh">我们的主结果</span><span lang="en">Our main result</span></th></tr></thead>
+            <tbody>
+                <tr><td><span lang="zh">交易成本</span><span lang="en">Trading cost</span></td><td><span lang="zh">每笔 2.5 个基点，不收平仓成本</span><span lang="en">2.5 bps per trade, no liquidation charge</span></td><td><span lang="zh">每笔 5 个基点，建仓和平仓都收</span><span lang="en">5 bps per trade, entry and liquidation charged</span></td></tr>
+                <tr><td><span lang="zh">delta 对冲的平均成本</span><span lang="en">Mean cost of the delta hedge</span></td><td class="n">9.70 USD</td><td class="n"><span data-bind="btc.kumar_rules.bs_delta.cost" data-d="1"></span> USD <span class="small">（<span lang="zh">按他的口径重算</span><span lang="en">under his convention</span> <span data-bind="btc.windows.kumar_cost_test.delta_mean_cost" data-d="2"></span>）</span></td></tr>
+                <tr><td><span lang="zh">宽价差报价</span><span lang="en">Wide-spread quotes</span></td><td><span lang="zh">丢掉价差超过 50% 的报价</span><span lang="en">quotes with spread &gt; 50% dropped</span></td><td><span lang="zh">从第一个宽价差起截断回合（两种做法都跑了）</span><span lang="en">episode truncated at the first one (both variants run)</span></td></tr>
+                <tr><td><span lang="zh">测试回合</span><span lang="en">Test episodes</span></td><td class="n">11,546</td><td class="n">8,064 <span class="small">（<span lang="zh">丢弃做法</span><span lang="en">drop variant</span> <span data-bind="btc.windows.kumar_cost_drop_test.episodes" data-d="0"></span>）</span></td></tr>
+                <tr><td><span lang="zh">网络</span><span lang="en">Networks</span></td><td><span lang="zh">两个 LSTM、一个看最近 4 步的前馈网络</span><span lang="en">two LSTMs, one feed-forward with 4-step look-back</span></td><td><span lang="zh">5 种：前馈（有/无持仓输入）、4 步回看、LSTM、区间网络</span><span lang="en">five: feed-forward (with/without position), look-back, LSTM, band</span></td></tr>
+                <tr><td><span lang="zh">尾部指标</span><span lang="en">Tail metric</span></td><td><span lang="zh">表中为负值（−885），符号约定与其公式不一致</span><span lang="en">negative in his table (−885); sign convention inconsistent with his formula</span></td><td><span lang="zh">损失为正（396 美元）</span><span lang="en">losses positive (396 USD)</span></td></tr>
+            </tbody>
+        </table>
+        <p class="lead" style="font-size:27px;margin-top:22px"><span lang="zh">按他的成本口径重跑（相对 delta）：真实数据从零训练 <span data-calc="kc_scratch"></span>；预训练后微调 <span data-calc="kc_ft"></span>；预训练直接用 <span data-calc="kc_zs"></span>。</span><span lang="en">Re-run under his cost convention (relative to delta): trained from scratch on real data <span data-calc="kc_scratch"></span>; pretrained then fine-tuned <span data-calc="kc_ft"></span>; pretrained, used as is <span data-calc="kc_zs"></span>.</span></p>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">如果被问到“你们的数字和 Kumar 对不上”：口径不同。他每笔收 2.5 个基点且不收平仓成本，我们收 5 个基点且建仓平仓都收；他丢掉宽价差报价，我们截断回合。按他的成本口径重算，delta 对冲的平均成本是 9.2 美元，和他报告的 9.7 接近，说明我们对他成本定义的理解是对的。在他的口径下重跑全部网络，结论不变。他表里的尾部指标是负数，和他自己的公式符号相反，这一点我们无法替他解释。</p></div><div lang="en"><p data-s="0">If asked why our numbers differ from Kumar’s: the conventions differ. He charges 2.5 bps per trade and no liquidation cost; we charge 5 bps including entry and liquidation. He drops wide-spread quotes; we truncate episodes. Under his cost convention our delta hedge costs 9.2 dollars on average, close to his 9.7, so we read his cost definition correctly. Re-running every network under his convention leaves the conclusions unchanged. The tail metric in his table is negative, opposite to his own formula; we cannot explain that for him.</p></div></aside>
+</section>
+
+<!-- B2 IMPLEMENTATION DETAILS -->
+<section class="slide backup" id="s-b-impl" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 论文没写的两个实现细节</span><span lang="en">Backup · Two implementation details the paper omits</span></div>
+        <h2 style="font-size:52px"><span lang="zh">不做这两件事，价格停在 2.0 到 2.5，<em>复现不出 1.94</em></span><span lang="en">Without these two steps the price stalls at 2.0–2.5 and <em>1.94 is out of reach</em></span></h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:44px">
+            <div class="panel" style="padding:32px 36px"><div class="small mono c-rule"><span lang="zh">① 方差互换按千倍报价</span><span lang="en">① Quote the variance swap ×1000</span></div>
+                <p style="margin-top:12px"><span lang="zh">方差互换的价格大约是 0.003，对冲需要的持仓大约是 360。网络的输出从 0 爬到 360 要几千步：6000 步时价格还在 2.54。把价格乘 1000、持仓除以 1000，盈亏完全不变，2000 步内价格就降到 2.2 以下。</span><span lang="en">The swap is priced near 0.003, so the hedge needs a position near 360. A network output takes thousands of steps to climb from 0 to 360: after 6,000 steps the price was still 2.54. Multiplying the price by 1000 and dividing the position by 1000 leaves the P&amp;L unchanged, and the price falls below 2.2 within 2,000 steps.</span></p></div>
+            <div class="panel" style="padding:32px 36px"><div class="small mono c-rule"><span lang="zh">② 训练后重新估计批归一化的统计量</span><span lang="en">② Re-estimate batch-norm statistics after training</span></div>
+                <p style="margin-top:12px"><span lang="zh">训练时每一层用当前这批数据的均值和方差，评估时用训练过程中的滑动平均。权重一直在变，滑动平均跟不上。同样的 5 个网络，用滑动平均评估的价格是 <span data-calc="bn_running"></span>；用 200 批新数据重新估计后是 <span data-calc="bn_recal"></span>。</span><span lang="en">In training each layer normalises with the current batch; in evaluation it uses running averages collected during training. The weights keep moving and the averages lag. The same five networks price at <span data-calc="bn_running"></span> with running averages and at <span data-calc="bn_recal"></span> after re-estimating on 200 fresh batches.</span></p></div>
+        </div>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">两个实现细节。第一，方差互换的价格数量级是千分之三，对冲它需要三百多的持仓，网络输出很难爬到那么大，所以我们把报价放大一千倍，盈亏不变，只是让网络的输出回到 1 上下。第二，批归一化在训练和评估时用的统计量不一样，训练结束后要用新数据重新估计一遍，否则同一个网络的价格可以从 2.0 到 165 不等。</p></div><div lang="en"><p data-s="0">Two implementation details. First, the variance swap is priced around three thousandths, so hedging with it needs positions in the hundreds, which a network output reaches slowly; we quote it a thousand times larger, which leaves the P&amp;L unchanged and keeps outputs near one. Second, batch normalisation uses different statistics in training and evaluation; they must be re-estimated on fresh data after training, otherwise the same network can price anywhere from 2.0 to 165.</p></div></aside>
+</section>
+
+<!-- B3 BATCH SIZE -->
+<section class="slide backup" id="s-b-batch" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 为什么我们的 3.49 变成了 2.64</span><span lang="en">Backup · Why 3.49 became 2.64</span></div>
+        <h2 style="font-size:52px"><span lang="zh">分布的主体和论文一致，<em>差别只在最坏的 1%</em></span><span lang="en">The body of the distribution matches the paper; <em>the difference is in the worst 1%</em></span></h2>
+        <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:40px;margin-top:36px">
+            <div>
+                <table class="score dense">
+                    <thead><tr><th><span lang="zh">按公道价 q 收费时（论文图 7 的表）</span><span lang="en">Charged the fair price q (paper, Fig. 7 table)</span></th><th><span lang="zh">论文</span><span lang="en">Paper</span></th><th><span lang="zh">我们</span><span lang="en">Ours</span></th></tr></thead>
+                    <tbody>
+                        <tr><td><span lang="zh">怕风险的策略：平均亏损部分</span><span lang="en">Risk-averse strategy: mean loss part</span></td><td class="n c-ref">0.264</td><td class="n">0.255</td></tr>
+                        <tr><td><span lang="zh">　最坏一半的平均损失</span><span lang="en">　average loss, worse half</span></td><td class="n c-ref">0.527</td><td class="n">0.476</td></tr>
+                        <tr><td><span lang="zh">　最坏 1% 的平均损失</span><span lang="en">　average loss, worst 1%</span></td><td class="n c-ref">1.80</td><td class="n c-rule">0.95</td></tr>
+                        <tr><td><span lang="zh">普通策略：平均亏损部分</span><span lang="en">Standard strategy: mean loss part</span></td><td class="n c-ref">0.151</td><td class="n">0.131</td></tr>
+                        <tr><td><span lang="zh">　最坏一半的平均损失</span><span lang="en">　average loss, worse half</span></td><td class="n c-ref">0.253</td><td class="n">0.263</td></tr>
+                        <tr><td><span lang="zh">　最坏 1% 的平均损失</span><span lang="en">　average loss, worst 1%</span></td><td class="n c-ref">2.36</td><td class="n c-rule">1.74</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <table class="score dense" id="batch-table">
+                    <thead><tr><th><span lang="zh">最坏 1% 的价格，训练方式</span><span lang="en">Worst-1% price, by training recipe</span></th><th><span lang="zh">滑动平均</span><span lang="en">running avg</span></th><th><span lang="zh">重新估计</span><span lang="en">re-estimated</span></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <p class="small" style="margin-top:16px" id="batch-note"></p>
+            </div>
+        </div>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">论文图 7 下面有一张表，我们逐项对过。平均亏损部分和最坏一半的平均损失，两边接近，说明分布的主体是一样的。差别集中在最坏的 1%：论文明显更厚。论文用的 batch 是 256，每个 batch 里最坏的 1% 只有两三条路径；我们用 4096。右边是我们按论文的 batch 256 重新训练的结果。<span id="note-batch-zh"></span></p></div><div lang="en"><p data-s="0">Below Figure 7 the paper has a table, and we compared each entry. The mean loss part and the average loss of the worse half are close on both sides, so the body of the distribution agrees. The difference sits in the worst 1%, which is much fatter in the paper. The paper trains with batch size 256, where the worst 1% of a batch is two or three paths; we use 4,096. On the right are our re-runs with the paper’s batch size. <span id="note-batch-en"></span></p></div></aside>
+</section>
+
+<!-- B4 ALL WINDOWS -->
+<section class="slide backup" id="s-b-windows" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 四个真实窗口</span><span lang="en">Backup · Four real-data windows</span></div>
+        <h2 style="font-size:42px;max-width:none"><span lang="zh">四个窗口：最坏 5% 的平均损失比 delta 对冲高多少（%，括号内为按天重抽样的 95% 区间）</span><span lang="en">Four windows: CVaR 95% relative to delta (%, 95% day-bootstrap interval in brackets)</span></h2>
+        <table class="score compact" id="windows-table" style="margin-top:16px"><thead></thead><tbody></tbody></table>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">四个窗口的完整结果。Kumar 窗口、2024 年滚动窗口和 2025 到 2026 年的延伸窗口格局一致。2021 年窗口只有 3 个测试日，区间非常宽，那里学习策略看起来更好，但不能外推。</p></div><div lang="en"><p data-s="0">Full results for four windows. Kumar’s window, the 2024 rolling window and the 2025–2026 extension agree. The 2021 window has only three test days and very wide intervals; learned strategies look better there, which cannot be extrapolated.</p></div></aside>
+</section>
+
+<!-- B5 BENCHMARK TABLE -->
+<section class="slide backup" id="s-b-bench" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 模拟基准全表</span><span lang="en">Backup · Simulated benchmark, full table</span></div>
+        <h2 style="font-size:50px"><span lang="zh">最坏 5% 平均损失，只用股票对冲，<span data-calc="n_test"></span> 条共同测试路径</span><span lang="en">CVaR 95%, stock-only hedging, <span data-calc="n_test"></span> common test paths</span></h2>
+        <table class="score compact" id="bench-table" style="margin-top:20px"><thead></thead><tbody></tbody></table>
+        <p class="small" style="margin-top:14px"><span lang="zh">规则的参数都在另外 20 万条验证路径上调；最后一列是网络（有持仓输入）相对最好规则的差，括号里是同一批路径上配对 bootstrap 的 95% 区间。</span><span lang="en">Rule parameters are tuned on 200,000 separate validation paths; the last column is the network (with position input) relative to the best rule, with a 95% paired-bootstrap interval on the same paths.</span></p>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">模拟基准的完整数字，上面是不会跳的 Heston 世界，下面是会跳的 Bates 世界。</p></div><div lang="en"><p data-s="0">The full simulated benchmark: the Heston world without jumps above, the Bates world with jumps below.</p></div></aside>
+</section>
+
+<!-- B6 LIMITATIONS -->
+<section class="slide backup" id="s-b-limits" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 局限与其他实验</span><span lang="en">Backup · Limitations and further experiments</span></div>
+        <h2 style="font-size:52px"><span lang="zh">这些结论的边界</span><span lang="en">Where these conclusions stop</span></h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:40px;font-size:27px">
+            <div class="panel" style="padding:30px 34px"><div class="small mono c-loss"><span lang="zh">局限</span><span lang="en">Limitations</span></div>
+                <p style="margin-top:10px"><span lang="zh">· 真实数据只有每月第一天的免费快照，75 天。<br>· 只有比特币一个标的，成本固定为 5 个基点，用中间价成交。<br>· 回合的定义和 Kumar 不完全相同（8064 对 11546 个）。<br>· 模拟里的“最好规则”是在我们选的规则族里最好。<br>· 预训练用的模拟器参数范围是手工设定的。</span><span lang="en">· Real data are free first-of-month snapshots only, 75 days.<br>· One underlying, a fixed 5 bps cost, trades at mid prices.<br>· Our episodes are not defined exactly as Kumar’s (8,064 vs 11,546).<br>· “Best rule” in simulation means best within the families we chose.<br>· The parameter ranges of the pretraining simulator were set by hand.</span></p></div>
+            <div class="panel" style="padding:30px 34px"><div class="small mono c-rule"><span lang="zh">报告附录里的其他实验</span><span lang="en">Further experiments in the report appendix</span></div>
+                <p style="margin-top:10px"><span lang="zh">· 看涨价差（论文图 8、9）：无成本时等于模型对冲；1% 成本时网络几乎放弃对冲。<br>· 5 个资产同时对冲（论文 5.4 节）：训练步数加到 3 倍后与模型对冲差 10%。<br>· S&amp;P 500 真实路径（论文 5.5 节，简化版）：尾部损失比 GARCH 版 BS 对冲低约 7%，无区间估计。<br>· Sepp（2013）离散对冲的解析结果：对上表 2。</span><span lang="en">· Call spread (paper Figs. 8–9): equals the model hedge without costs; with a 1% cost the network nearly stops hedging.<br>· Five assets hedged jointly (paper Sec. 5.4): within 10% of the model hedge after three times the training steps.<br>· Real S&amp;P 500 paths (paper Sec. 5.5, simplified): tail loss about 7% below the GARCH-based BS hedge, no interval estimate.<br>· Sepp (2013) analytic results for discrete hedging: Table 2 matched.</span></p></div>
+        </div>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">局限：真实数据是每月第一天的免费快照，一共 75 天，只有比特币；成本固定、按中间价成交；回合的构造和 Kumar 不完全相同。模拟里“网络只多 3% 到 5%”是相对我们选的规则族里最好的规则，不排除还有更好的规则。</p></div><div lang="en"><p data-s="0">Limitations: the real data are free first-of-month snapshots, 75 days, Bitcoin only; costs are fixed and trades execute at mid; our episodes are not constructed exactly as Kumar’s. “The network adds 3–5%” in simulation is relative to the best rule within the families we chose; better rules may exist.</p></div></aside>
+</section>

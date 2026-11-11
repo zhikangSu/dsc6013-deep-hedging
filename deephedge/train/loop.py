@@ -13,7 +13,7 @@ from deephedge.instruments.variance_swap import variance_swap_path
 from deephedge.instruments.payoffs import call_payoff, put_payoff, call_spread_payoff
 from deephedge.hedgers.deep import DeepHedger, pnl_from_deltas
 from deephedge.hedgers.ntb import NTBHedger
-from deephedge.hedgers.classical import heston_model_hedge, bs_delta_hedge
+from deephedge.hedgers.classical import heston_model_hedge, bs_delta_hedge, min_variance_delta
 from deephedge.pricing.bs import bs_delta
 from deephedge.risk.measures import cvar_oce, entropic, quadratic
 from deephedge.eval.metrics import summarize_pnl, risk_value
@@ -36,6 +36,11 @@ class World:
         # O(300).  Quoting it in scaled units leaves P&L and proportional costs unchanged
         # (position/scale x price*scale) but keeps the network outputs O(1).
         self.varswap_scale = float(cfg.get("varswap_scale", 1.0))
+        # discrete=True prices the swap with the left-point sum the simulator uses, so it is an exact martingale
+        # on the grid; False uses the paper's continuous-time formula (30)-(31) as printed (ablation).
+        self.varswap_discrete = bool(cfg.get("varswap_discrete", True))
+        # reference delta of the band network: "bs" (instantaneous-vol Black-Scholes) or "mv" (minimum variance)
+        self.ntb_ref = cfg.get("ntb_ref", "bs")
         # Paper Section 5.4: n_assets independent Heston markets hedged jointly (instruments are
         # ordered stock_1..stock_A, then varswap_1..varswap_A; the liability is the sum of ATM calls).
         self.n_assets = int(cfg.get("n_assets", 1))
@@ -79,7 +84,7 @@ class World:
             feats = torch.cat([torch.log(S[:, :-1]), V[:, :-1]], dim=-1)   # [N, n, 2A]
             prices = [S[..., h] for h in range(self.n_assets)]
             if "varswap" in self.instruments:
-                prices += [variance_swap_path(s, self.p, self.dt, discrete=True) * self.varswap_scale for s in sets]
+                prices += [variance_swap_path(s, self.p, self.dt, discrete=self.varswap_discrete) * self.varswap_scale for s in sets]
             prices = torch.stack(prices, dim=-1)
             Z = sum(self.payoff(S[:, -1, h]) for h in range(self.n_assets))
             return paths, feats, prices, Z
@@ -94,14 +99,18 @@ class World:
             feats = torch.log(paths["S"][:, :-1]).unsqueeze(-1)
         prices = [paths["S"]]
         if "varswap" in self.instruments:
-            prices.append(variance_swap_path(paths, self.p, self.dt, discrete=True) * self.varswap_scale)
+            prices.append(variance_swap_path(paths, self.p, self.dt, discrete=self.varswap_discrete) * self.varswap_scale)
         prices = torch.stack(prices, dim=-1)
         Z = self.payoff(paths["S"][:, -1])
         return paths, feats, prices, Z
 
     @torch.no_grad()
     def ref_delta(self, paths: dict) -> torch.Tensor:
-        """Black-Scholes delta with the instantaneous vol, [N, n_steps]; the NTB reference."""
+        """Reference delta of the band network, [N, n_steps]: Black-Scholes with the instantaneous vol, or
+        the minimum-variance delta when world.ntb_ref == "mv"."""
+        if self.ntb_ref == "mv":
+            jumps = (self.pb.lam, self.pb.mu_j, self.pb.sig_j) if self.model == "bates" else None
+            return min_variance_delta(paths, self.p, self.dt, self.K, jumps=jumps, n_nodes=int(self.cfg.get("ntb_ref_nodes", 256)))
         S, V = paths["S"][:, :-1], paths["V"][:, :-1]
         N, n = S.shape
         k = torch.arange(n, device=S.device, dtype=torch.float64).unsqueeze(0).expand(N, -1)
@@ -254,6 +263,8 @@ def train(cfg: dict, device, seed: int, log=print):
             log(f"it {it:6d} loss {loss.item():.4f} val_risk {val_risk:.4f} mean_pnl {rec['val_mean_pnl']:.4f} "
                 f"cost {rec['val_mean_cost']:.4f} lr {rec['lr']:.5f} t {rec['time']:.0f}s")
     if int(tr.get("bn_recalib_batches", 200)) > 0:
+        # keep the as-trained running statistics so that both evaluation modes can be compared later
+        model.pre_recal_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
         recalibrate_bn(model, world, device, n_batches=int(tr.get("bn_recalib_batches", 200)), batch=batch, seed=seed)
         with torch.no_grad():
             vd = policy_deltas(model, world, vpaths, vf, vp)

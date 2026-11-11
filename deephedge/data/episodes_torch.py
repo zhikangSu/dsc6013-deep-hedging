@@ -41,26 +41,34 @@ def load_episode_frames(episode_dir: str, start: str | None = None, end: str | N
     return pd.concat(frames, ignore_index=True)
 
 
-def apply_spread_cap(df: pd.DataFrame, max_rel_spread: float, min_steps: int = 4) -> pd.DataFrame:
-    """Kumar (2026): truncate an episode at the first step whose relative bid-ask spread exceeds the
-    cap and drop episodes left with fewer than `min_steps` steps."""
+def apply_spread_cap(df: pd.DataFrame, max_rel_spread: float, min_steps: int = 4, mode: str = "truncate") -> pd.DataFrame:
+    """Kumar (2026) caps the relative bid-ask spread at 50%.  mode="truncate" (ours) ends an episode at the
+    first step above the cap; mode="drop" (closer to the paper's wording: quotes above the cap are discarded)
+    removes only the offending steps and keeps hedging across the gap.  Episodes left with fewer than
+    `min_steps` steps are dropped in both modes."""
     if "rel_spread" not in df.columns or max_rel_spread is None:
         return df
     df = df.sort_values(["episode_id", "step"]).copy()
     bad = (df["rel_spread"] > max_rel_spread) | df["rel_spread"].isna()
-    df["_bad_cum"] = bad.groupby(df["episode_id"]).cumsum()
-    df = df[df["_bad_cum"] == 0].drop(columns="_bad_cum")
+    if mode == "truncate":
+        df["_bad_cum"] = bad.groupby(df["episode_id"]).cumsum()
+        df = df[df["_bad_cum"] == 0].drop(columns="_bad_cum")
+    elif mode == "drop":
+        df = df[~bad]
+    else:
+        raise ValueError(mode)
     n = df.groupby("episode_id")["step"].transform("count")
     return df[n >= min_steps]
 
 
 def frames_to_tensors(df: pd.DataFrame, max_steps: int = 24, device="cpu", dtype=torch.float32,
-                      value_col: str = "option_value_usd", max_rel_spread: float | None = None):
+                      value_col: str = "option_value_usd", max_rel_spread: float | None = None,
+                      spread_mode: str = "truncate"):
     """Returns dict with padded tensors: feat [N, T, F], S [N, T], V [N, T], mask [N, T], day_idx [N], ids."""
     if df.empty:
         raise ValueError("no episodes")
     if max_rel_spread is not None:
-        df = apply_spread_cap(df, max_rel_spread)
+        df = apply_spread_cap(df, max_rel_spread, mode=spread_mode)
     if df.empty:
         raise ValueError("no episodes after the spread cap")
     df = df.sort_values(["episode_id", "step"])

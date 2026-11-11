@@ -1,0 +1,44 @@
+train: 2355 episodes over 6 days, mean steps 18.1
+val: 1250 episodes over 2 days, mean steps 18.7
+test: 4008 episodes over 7 days, mean steps 18.3
+ext: no episodes
+WW risk aversion tuned on validation: 2000.0 (scores {0.25: 0.008423657156527042, 0.5: 0.007665056269615889, 1.0: 0.006914909463375807, 2.0: 0.0063399034552276134, 5.0: 0.0058246576227247715, 10.0: 0.00556728383526206, 20.0: 0.00539955822750926, 60.0: 0.0052630966529250145, 100.0: 0.005222455132752657, 200.0: 0.00517956493422389, 500.0: 0.005144807975739241, 2000.0: 0.005116610322147608})
+[val] no_hedge               n=  1250 mean   186.118 [-91.56,462.03] cvar95   1155.34 cost   0.000 trades  0.00
+[val] bs_delta               n=  1250 mean    54.723 [20.97,88.26] cvar95    327.52 cost  37.868 trades 18.71
+[val] leland                 n=  1250 mean    55.078 [20.93,89.01] cvar95    325.71 cost  37.804 trades 18.71
+[val] ww(lam=2000)           n=  1250 mean    54.475 [27.15,81.63] cvar95    329.84 cost  34.737 trades  8.24
+[val] ww(lam=60)             n=  1250 mean    68.167 [42.01,94.15] cvar95    340.36 cost  32.401 trades  5.43
+[test] no_hedge               n=  4008 mean   -55.787 [-123.88,7.45] cvar95   2637.23 cost   0.000 trades  0.00
+[test] bs_delta               n=  4008 mean   -85.188 [-119.63,-45.39] cvar95    442.34 cost  37.523 trades 18.27
+[test] leland                 n=  4008 mean   -86.920 [-120.72,-46.44] cvar95    444.17 cost  37.432 trades 18.27
+[test] ww(lam=2000)           n=  4008 mean   -83.100 [-115.62,-43.71] cvar95    440.15 cost  34.762 trades  8.23
+[test] ww(lam=60)             n=  4008 mean   -69.531 [-98.31,-33.22] cvar95    430.00 cost  32.423 trades  5.72
+[val] ffn_noprev_zeroshot_s0 n=  1250 mean    48.597 [28.59,68.48] cvar95    331.21 cost  38.223 trades 18.71
+[test] ffn_noprev_zeroshot_s0 n=  4008 mean   -93.108 [-127.90,-51.79] cvar95    454.95 cost  37.770 trades 18.29
+[val] ffn_prev_zeroshot_s0   n=  1250 mean    48.933 [28.12,69.61] cvar95    330.87 cost  38.072 trades 18.71
+[test] ffn_prev_zeroshot_s0   n=  4008 mean   -92.865 [-127.00,-51.49] cvar95    452.25 cost  37.641 trades 18.29
+[val] band_zeroshot_s0       n=  1250 mean    55.811 [22.64,88.77] cvar95    325.88 cost  36.008 trades 12.21
+[test] band_zeroshot_s0       n=  4008 mean   -82.889 [-117.17,-43.51] cvar95    437.36 cost  35.815 trades 11.01
+[test] leland                     minus bs_delta:     1.83 [-8.44, 8.48]  (+0.4%)  own CI [325, 511]
+[test] ww(lam=2000)               minus bs_delta:    -2.18 [-28.05, 21.79]  (-0.5%)  own CI [312, 510]
+[test] ww(lam=60)                 minus bs_delta:   -12.33 [-47.41, 35.30]  (-2.8%)  own CI [320, 497]
+[test] ffn_noprev_zeroshot        minus bs_delta:    12.62 [-3.09, 23.54]  (+2.9%)  own CI [332, 526]
+[test] ffn_prev_zeroshot          minus bs_delta:     9.91 [-1.10, 18.45]  (+2.2%)  own CI [332, 522]
+[test] band_zeroshot              minus bs_delta:    -4.98 [-15.90, 7.04]  (-1.1%)  own CI [313, 502]
+   split               family     n  days    mean_pnl  mean_pnl_sd       cvar95  cvar95_sd       cost     trades  seeds
+0   test        band_zeroshot  4008     7  -82.889341          NaN   437.358970        NaN  35.815396  11.012226      1
+1   test             bs_delta  4008     7  -85.187558          NaN   442.335922        NaN  37.523256  18.267216      1
+2   test  ffn_noprev_zeroshot  4008     7  -93.107680          NaN   454.953023        NaN  37.770036  18.293164      1
+3   test    ffn_prev_zeroshot  4008     7  -92.864670          NaN   452.250439        NaN  37.641474  18.291916      1
+4   test               leland  4008     7  -86.919866          NaN   444.166638        NaN  37.432440  18.270459      1
+5   test             no_hedge  4008     7  -55.787051          NaN  2637.231259        NaN   0.000000   0.000000      1
+6   test         ww(lam=2000)  4008     7  -83.099669          NaN   440.151090        NaN  34.761801   8.231287      1
+7   test           ww(lam=60)  4008     7  -69.530593          NaN   430.003603        NaN  32.422938   5.717066      1
+8    val        band_zeroshot  1250     2   55.811496          NaN   325.878183        NaN  36.008421  12.212000      1
+9    val             bs_delta  1250     2   54.722837          NaN   327.523790        NaN  37.867784  18.712000      1
+10   val  ffn_noprev_zeroshot  1250     2   48.596872          NaN   331.207028        NaN  38.223202  18.712800      1
+11   val    ffn_prev_zeroshot  1250     2   48.933351          NaN   330.872528        NaN  38.071886  18.714400      1
+12   val               leland  1250     2   55.078493          NaN   325.714187        NaN  37.803865  18.712800      1
+13   val             no_hedge  1250     2  186.117964          NaN  1155.338579        NaN   0.000000   0.000000      1
+14   val         ww(lam=2000)  1250     2   54.474842          NaN   329.839922        NaN  34.737047   8.241600      1
+15   val           ww(lam=60)  1250     2   68.166752          NaN   340.364317        NaN  32.400987   5.430400      1

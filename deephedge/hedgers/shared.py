@@ -77,6 +77,53 @@ class BandHedger(nn.Module):
         return torch.stack(out, dim=1)
 
 
+class LookbackHedger(nn.Module):
+    """Feed-forward policy on the features of the last `lookback` steps (Kumar 2026 uses 4); the first
+    steps are padded with the first observation.  No previous-position input."""
+
+    def __init__(self, n_features: int, hidden: int = 32, lookback: int = 4, out_scale: float = 1.5):
+        super().__init__()
+        self.use_prev, self.lookback, self.out_scale = False, lookback, out_scale
+        self.net = MLP(n_features * lookback, hidden, 1)
+
+    def forward(self, features: torch.Tensor, mask: torch.Tensor, delta_ref: torch.Tensor | None = None):
+        N, T, F = features.shape
+        x = torch.cat([features[:, :1].expand(N, self.lookback - 1, F), features], dim=1)
+        windows = torch.cat([x[:, i:i + T] for i in range(self.lookback)], dim=-1)      # oldest step first
+        pos = self.out_scale * torch.tanh(self.net(windows)).squeeze(-1)
+        return torch.where(mask, pos, torch.zeros_like(pos))
+
+
+class LSTMHedger(nn.Module):
+    """One-layer LSTM over the episode (Kumar 2026 uses 32 units); the recurrent state can carry
+    information about past features and, implicitly, past positions."""
+
+    def __init__(self, n_features: int, hidden: int = 32, out_scale: float = 1.5):
+        super().__init__()
+        self.use_prev, self.out_scale = False, out_scale
+        self.lstm = nn.LSTM(n_features, hidden, batch_first=True)
+        self.head = nn.Linear(hidden, 1)
+
+    def forward(self, features: torch.Tensor, mask: torch.Tensor, delta_ref: torch.Tensor | None = None):
+        h, _ = self.lstm(features)
+        pos = self.out_scale * torch.tanh(self.head(h)).squeeze(-1)
+        return torch.where(mask, pos, torch.zeros_like(pos))
+
+
+def make_hedger(kind: str, n_features: int, hidden: int = 32) -> nn.Module:
+    if kind == "ffn_noprev":
+        return FeedForwardHedger(n_features, hidden, use_prev=False)
+    if kind == "ffn_prev":
+        return FeedForwardHedger(n_features, hidden, use_prev=True)
+    if kind == "band":
+        return BandHedger(n_features, hidden)
+    if kind == "ffn_lb4":
+        return LookbackHedger(n_features, hidden, lookback=4)
+    if kind == "lstm":
+        return LSTMHedger(n_features, hidden)
+    raise ValueError(kind)
+
+
 def episode_pnl(deltas: torch.Tensor, S: torch.Tensor, V: torch.Tensor, mask: torch.Tensor, cost_eps: float,
                 liquidate: bool = True):
     """P&L in USD of a short option hedged with the underlying over a padded episode.

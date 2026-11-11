@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh" data-lang="zh" data-theme="ink">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Hedging · Group 8</title>
+    <!-- Fonts load from Google Fonts when online; every stack falls back to fonts already on macOS and Windows,
+         so the deck is complete offline. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Serif+SC:wght@600&display=swap">
+    <style>
+/*__CSS__*/
+@keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+html.printing * { animation-duration: 0s !important; animation-delay: 0s !important; }
+    </style>
+</head>
+<body>
+    <div class="deck-viewport">
+        <main class="deck-stage" id="deckStage">
+<!--__SLIDES__-->
+        </main>
+    </div>
+
+    <!-- deck chrome, outside the 1920×1080 stage -->
+    <div class="progress"></div>
+    <div class="counter"></div>
+    <div class="timer">00:00</div>
+    <div class="hint">→ / Space · H</div>
+    <div class="notes-drawer" data-noadvance><h4>讲稿 · speaker notes (N)</h4><div class="body"></div></div>
+    <div class="overview" data-noadvance><h5>Slides</h5><div class="grid"></div><h5>Backup · Q&amp;A</h5><div class="grid2"></div></div>
+    <div class="help" data-noadvance>
+        <div><kbd>→ Space</kbd>下一步 next step</div><div><kbd>←</kbd>上一步 previous step</div><div><kbd>↑ ↓</kbd>上/下一页 previous / next slide</div>
+        <div><kbd>O</kbd>总览与备用页 overview &amp; backup</div><div><kbd>N</kbd>讲稿 notes</div><div><kbd>L</kbd>中文 / English</div>
+        <div><kbd>D</kbd>深色 / 浅色 skin</div><div><kbd>T</kbd>计时 timer（Shift+T 归零 reset）</div><div><kbd>R</kbd>重播动画 replay</div><div><kbd>F</kbd>全屏 fullscreen</div>
+    </div>
+
+    <script>
+/* All numbers and series shown on the slides, collected from the experiment results by scripts/deck/collect_data.py */
+const DATA = /*__DATA__*/;
+    </script>
+    <script>
+/*__JS__*/
+const deck = new Deck();
+window.deck = deck;
+    </script>
+</body>
+</html>

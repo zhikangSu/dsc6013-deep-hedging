@@ -34,13 +34,18 @@ def main():
         runs = [r for r in runs if os.path.exists(os.path.join(r, "sample.pt"))]
         if not runs:
             continue
-        prices = []
+        prices, model_prices, no_hedge = [], [], []
         for r in runs:
             with open(os.path.join(r, "metrics.json")) as f:
                 m = json.load(f)
             prices.append(m["metrics"]["deep"]["price"])
-            model_price = m["metrics"].get("heston_model", {}).get("price", float("nan"))
-        lines.append(f"## {cfg}: deep price {np.mean(prices):.4f} ± {np.std(prices):.4f} (seeds {len(prices)}), model hedge {model_price:.4f}\n")
+            if "heston_model" in m["metrics"]:
+                model_prices.append(m["metrics"]["heston_model"]["price"])   # one test set per seed
+        sd = lambda x: np.std(x, ddof=1) if len(x) > 1 else float("nan")
+        model_txt = (f"model hedge {np.mean(model_prices):.4f} (range {min(model_prices):.4f}-{max(model_prices):.4f} over the seeds' test sets)"
+                     if model_prices else "model hedge not evaluated")
+        lines.append(f"## {cfg}: deep price {np.mean(prices):.4f} ± {sd(prices):.4f} (sample s.d., {len(prices)} seeds; range "
+                     f"{min(prices):.4f}-{max(prices):.4f}), {model_txt}\n")
         fig, axes = plt.subplots(1, len(days), figsize=(5.5 * len(days), 4))
         for ax, k in zip(np.atleast_1d(axes), days):
             S, dd, dm = [], [], []

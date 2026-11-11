@@ -20,7 +20,7 @@ import time
 import torch
 
 from deephedge.data.episodes_torch import standardize_features
-from deephedge.hedgers.shared import FeedForwardHedger, BandHedger, episode_pnl
+from deephedge.hedgers.shared import make_hedger, episode_pnl
 from deephedge.risk.measures import cvar_oce, empirical_cvar
 from deephedge.sim.heston import HestonParams, cir_exact_step
 
@@ -106,18 +106,14 @@ def main():
     ap.add_argument("--batch", type=int, default=2048)
     ap.add_argument("--models", default="ffn_noprev,ffn_prev,band")
     ap.add_argument("--no_randomize", action="store_true")
+    ap.add_argument("--no_exit_cost", action="store_true", help="do not charge the final liquidation (Kumar's convention)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     dev = args.device
     val = simulate_episodes(20000, dev, randomize=not args.no_randomize, seed=4242)
     for kind in args.models.split(","):
         torch.manual_seed(0)
-        if kind == "ffn_noprev":
-            model = FeedForwardHedger(5, 32, use_prev=False)
-        elif kind == "ffn_prev":
-            model = FeedForwardHedger(5, 32, use_prev=True)
-        else:
-            model = BandHedger(5, 32)
+        model = make_hedger(kind, 5, 32)
         model = model.to(dev)
         w = torch.nn.Parameter(torch.zeros((), device=dev))
         opt = torch.optim.Adam(list(model.parameters()) + [w], lr=1e-3)
@@ -126,7 +122,7 @@ def main():
             ep = simulate_episodes(args.batch, dev, randomize=not args.no_randomize)
             model.train()
             d = model(ep["xfeat"], ep["mask"], ep["feat"][..., 3])
-            pnl, _, _, _ = episode_pnl(d, ep["S"], ep["V"], ep["mask"], args.cost)
+            pnl, _, _, _ = episode_pnl(d, ep["S"], ep["V"], ep["mask"], args.cost, liquidate=not args.no_exit_cost)
             loss = cvar_oce(pnl / ep["S"][:, 0], 0.95, w)
             opt.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0); opt.step()
@@ -134,7 +130,7 @@ def main():
                 model.eval()
                 with torch.no_grad():
                     d = model(val["xfeat"], val["mask"], val["feat"][..., 3])
-                    pnl, c, nt, _ = episode_pnl(d, val["S"], val["V"], val["mask"], args.cost)
+                    pnl, c, nt, _ = episode_pnl(d, val["S"], val["V"], val["mask"], args.cost, liquidate=not args.no_exit_cost)
                     vr = empirical_cvar(pnl / val["S"][:, 0], 0.95).item()
                 print(f"{kind} it {it} loss {loss.item():.5f} val_cvar95(scaled) {vr:.5f} mean_cost {c.mean():.2f} trades {nt.float().mean():.2f} t {time.time()-t0:.0f}s", flush=True)
         torch.save(model.state_dict(), os.path.join(args.out, f"{kind}_pretrained.pt"))

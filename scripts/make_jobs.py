@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--ntb-only", action="store_true", help="only the NTB training jobs for the I2 benchmark")
     ap.add_argument("--bates-only", action="store_true", help="only the Bates-world diagnosis + NTB jobs (I3)")
     ap.add_argument("--spread-only", action="store_true", help="only the call-spread jobs (R6)")
+    ap.add_argument("--w8-only", action="store_true", help="only the November ablations: batch size at CVaR 0.99, printed variance-swap formula, band network around the minimum-variance delta")
     args = ap.parse_args()
     jobs = []
     seeds = range(args.seeds)
@@ -75,6 +76,28 @@ def main():
             jobs.append(f"{PY} --config {H} --seed {s} --set world.payoff=call_spread --set world.K2=101.0 "
                         f"--set loss.alpha=0.99 --set cost_eps=0.01 --set test.baselines=[heston_model] "
                         f"--out results/W3_R6_callspread/cost1pct_cvar99/seed{s}")
+    if args.w8_only:
+        jobs = []
+        for s in range(args.diag_seeds):
+            # batch-size ablation (the paper trains with batch 256): CVaR 0.99 with the same and with a longer budget,
+            # with the paper's constant learning rate, and the CVaR 0.5 configuration for reference
+            jobs.append(f"{PY} --config {H} --seed {s} --set loss.alpha=0.99 --set train.batch_size=256 --set train.n_iter=8000 "
+                        f"--set train.n_val=200000 --out results/W8_batch256/cvar99_steps8000/seed{s}")
+            jobs.append(f"{PY} --config {H} --seed {s} --set loss.alpha=0.99 --set train.batch_size=256 --set train.n_iter=30000 "
+                        f"--set train.n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000/seed{s}")
+            jobs.append(f"{PY} --config {H} --seed {s} --set loss.alpha=0.99 --set train.batch_size=256 --set train.n_iter=30000 "
+                        f"--set train.const_frac=1.0 --set train.n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar99_steps30000_constlr/seed{s}")
+            jobs.append(f"{PY} --config {H} --seed {s} --set train.batch_size=256 --set train.n_iter=30000 "
+                        f"--set train.n_val=200000 --set train.eval_every=2500 --out results/W8_batch256/cvar50_steps30000/seed{s}")
+            # the paper's continuous-time variance-swap formula on the left-point grid (not an exact martingale)
+            jobs.append(f"{PY} --config {H} --seed {s} --set world.varswap_discrete=false --set train.n_iter=8000 "
+                        f"--out results/W8_varswap_continuous/cvar50/seed{s}")
+            jobs.append(f"{PY} --config {H} --seed {s} --set world.varswap_discrete=false --set loss.alpha=0.99 --set train.n_iter=8000 "
+                        f"--out results/W8_varswap_continuous/cvar99/seed{s}")
+            # band network centred on the minimum-variance delta instead of the BS delta
+            for c in ("0", "0.0005", "0.001", "0.002", "0.005", "0.01"):
+                jobs.append(f"{PY} --config {H} --seed {s} --set world.instruments=[stock] --set loss.alpha=0.95 --set cost_eps={c} "
+                            f"--set model.type=ntb --set world.ntb_ref=mv --set test.baselines=[] --out results/W8_ntb_mv/cost_{c}/seed{s}")
     with open(args.out, "w") as f:
         f.write("\n".join(jobs) + "\n")
     print(f"wrote {len(jobs)} jobs to {args.out}")

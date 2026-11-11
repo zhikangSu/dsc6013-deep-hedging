@@ -1,0 +1,57 @@
+"""Assemble the single-file HTML presentation.
+
+    python scripts/deck/collect_data.py     # results -> slides/deck/data.json
+    python scripts/deck/build_deck.py       # sources + data -> slides/deck.html, slides/讲稿.md
+
+Sources live in slides/deck/: template.html, deck.css, engine.js, viz_a.js, viz_b.js, slides.html, data.json.
+The output has no local dependencies: open slides/deck.html in any browser.
+"""
+import html
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = os.path.join(ROOT, "slides", "deck")
+read = lambda name: open(os.path.join(SRC, name), encoding="utf-8").read()
+
+
+def export_notes(slides_html: str, data_note: str) -> str:
+    """The speaker notes as a script, Chinese then English, one section per slide."""
+    out = ["# 讲稿（由 slides/deck/slides.html 的备注生成，勿手改）", "", data_note, ""]
+    strip = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+    for lang, title in (("zh", "## 中文"), ("en", "## English")):
+        out += [title, ""]
+        for m in re.finditer(r'<section class="slide([^"]*)" id="([^"]+)"[^>]*>(.*?)</section>', slides_html, flags=re.S):
+            cls, sid, body = m.groups()
+            h = re.search(r"<h[12][^>]*>(.*?)</h[12]>", body, flags=re.S)
+            head = ""
+            if h:
+                t = re.search(rf'<span lang="{lang}">(.*?)</span>(?=<span lang=|$)', h.group(1), flags=re.S)
+                head = strip(t.group(1) if t else h.group(1))
+            notes = re.search(rf'<aside class="notes">.*?<div lang="{lang}">(.*?)</div>', body, flags=re.S)
+            out.append(f"### {'备用页 · ' if 'backup' in cls and lang == 'zh' else 'Backup · ' if 'backup' in cls else ''}{head}")
+            out.append("")
+            if notes:
+                for p in re.finditer(r'<p data-s="(\d+)">(.*?)</p>', notes.group(1), flags=re.S):
+                    out.append(f"{'（点击 ' + p.group(1) + '）' if lang == 'zh' else '(click ' + p.group(1) + ') '}{strip(p.group(2))}")
+                    out.append("")
+    return "\n".join(out)
+
+
+def main():
+    page = read("template.html")
+    slides = read("slides.html")
+    js = "\n".join(read(f) for f in ("engine.js", "viz_a.js", "viz_b.js"))
+    page = page.replace("/*__CSS__*/", read("deck.css")).replace("<!--__SLIDES__-->", slides)
+    page = page.replace("/*__DATA__*/", read("data.json")).replace("/*__JS__*/", js)
+    out = os.path.join(ROOT, "slides", "deck.html")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(page)
+    print("wrote", out, f"{os.path.getsize(out) / 1e3:.0f} kB")
+    note = "数字以幻灯片上显示的为准（讲稿里的 … 处由结果文件自动填入）。按 N 可以在演示里直接看到当前这一步该讲的话。"
+    with open(os.path.join(ROOT, "slides", "讲稿.md"), "w", encoding="utf-8") as f:
+        f.write(export_notes(slides, note))
+
+
+if __name__ == "__main__":
+    main()

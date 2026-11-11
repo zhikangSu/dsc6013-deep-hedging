@@ -1,0 +1,56 @@
+train: 2463 episodes over 14 days, mean steps 19.5
+val: 463 episodes over 3 days, mean steps 20.9
+test: 544 episodes over 3 days, mean steps 20.5
+ext: no episodes
+WW risk aversion tuned on validation: 2000.0 (scores {0.25: 0.014330622740089893, 0.5: 0.012280969880521297, 1.0: 0.01053087692707777, 2.0: 0.00900292955338955, 5.0: 0.007489585317671299, 10.0: 0.006763997487723827, 20.0: 0.006239013280719519, 60.0: 0.005683791823685169, 100.0: 0.005515945143997669, 200.0: 0.005365146789699793, 500.0: 0.005252420902252197, 2000.0: 0.0051313783042132854})
+[val] no_hedge               n=   463 mean    16.551 [-205.33,202.54] cvar95   1453.58 cost   0.000 trades  0.00
+[val] bs_delta               n=   463 mean     1.305 [-69.66,46.79] cvar95    234.72 cost  17.576 trades 20.90
+[val] leland                 n=   463 mean     1.517 [-65.90,44.58] cvar95    232.58 cost  17.664 trades 20.90
+[val] ww(lam=2000)           n=   463 mean     2.584 [-67.32,57.51] cvar95    235.64 cost  15.670 trades  9.90
+[val] ww(lam=60)             n=   463 mean    -4.989 [-73.72,58.78] cvar95    261.67 cost  14.577 trades  6.76
+[test] no_hedge               n=   544 mean    -2.118 [-397.52,203.53] cvar95   2809.96 cost   0.000 trades  0.00
+[test] bs_delta               n=   544 mean    28.432 [-36.53,69.81] cvar95    377.21 cost  26.450 trades 20.50
+[test] leland                 n=   544 mean    31.138 [-29.70,70.84] cvar95    376.05 cost  26.517 trades 20.50
+[test] ww(lam=2000)           n=   544 mean    23.515 [-58.76,74.64] cvar95    406.13 cost  23.488 trades 10.58
+[test] ww(lam=60)             n=   544 mean    35.210 [-101.24,121.87] cvar95    491.62 cost  21.151 trades  6.51
+[val] ffn_noprev_s0          n=   463 mean    -4.263 [-48.36,35.90] cvar95    346.84 cost  17.213 trades 20.90
+[test] ffn_noprev_s0          n=   544 mean    91.034 [41.72,186.03] cvar95    364.61 cost  25.733 trades 20.50
+[val] ffn_noprev_s1          n=   463 mean    -8.539 [-52.10,28.98] cvar95    297.88 cost  16.986 trades 20.90
+[test] ffn_noprev_s1          n=   544 mean    96.430 [39.40,212.06] cvar95    291.32 cost  26.077 trades 20.50
+[val] ffn_noprev_s2          n=   463 mean   -12.008 [-72.39,52.69] cvar95    367.54 cost  17.887 trades 20.90
+[test] ffn_noprev_s2          n=   544 mean   110.293 [36.60,262.19] cvar95    325.35 cost  27.203 trades 20.50
+[val] ffn_prev_s0            n=   463 mean     1.251 [-29.46,28.37] cvar95    313.67 cost  18.193 trades 20.90
+[test] ffn_prev_s0            n=   544 mean    83.144 [45.95,137.27] cvar95    473.80 cost  26.870 trades 20.50
+[val] ffn_prev_s1            n=   463 mean    -2.058 [-51.07,34.06] cvar95    349.17 cost  17.782 trades 20.90
+[test] ffn_prev_s1            n=   544 mean    85.386 [38.99,164.45] cvar95    383.66 cost  26.372 trades 20.50
+[val] ffn_prev_s2            n=   463 mean    -7.938 [-49.03,23.06] cvar95    361.80 cost  17.705 trades 20.91
+[test] ffn_prev_s2            n=   544 mean    94.769 [38.89,188.95] cvar95    365.16 cost  26.651 trades 20.50
+[val] band_s0                n=   463 mean   -14.489 [-31.51,26.69] cvar95    292.80 cost  13.107 trades  5.48
+[test] band_s0                n=   544 mean    57.723 [-23.45,115.08] cvar95    440.01 cost  19.347 trades  4.92
+[val] band_s1                n=   463 mean   -11.090 [-29.20,32.81] cvar95    258.63 cost  14.019 trades  6.16
+[test] band_s1                n=   544 mean    58.686 [-9.85,109.05] cvar95    399.96 cost  20.306 trades  5.53
+[val] band_s2                n=   463 mean   -11.767 [-32.76,28.18] cvar95    261.27 cost  13.741 trades  6.16
+[test] band_s2                n=   544 mean    60.638 [2.50,106.37] cvar95    398.72 cost  20.166 trades  5.37
+[test] leland                     minus bs_delta:    -1.16 [-3.13, 1.32]  (-0.3%)  own CI [109, 513]
+[test] ww(lam=2000)               minus bs_delta:    28.92 [-1.92, 29.05]  (+7.7%)  own CI [109, 541]
+[test] ww(lam=60)                 minus bs_delta:   114.41 [-25.51, 152.20]  (+30.3%)  own CI [94, 665]
+[test] ffn_noprev                 minus bs_delta:   -50.12 [-89.52, 60.16]  (-13.3%)  own CI [139, 472]
+[test] ffn_prev                   minus bs_delta:    30.33 [9.08, 51.83]  (+8.0%)  own CI [144, 543]
+[test] band                       minus bs_delta:    35.69 [-26.74, 39.68]  (+9.5%)  own CI [84, 541]
+   split        family    n  days   mean_pnl  mean_pnl_sd       cvar95  cvar95_sd       cost     trades  seeds
+0   test          band  544     3  59.015884     1.485275   412.895379  23.487509  19.939622   5.270833      3
+1   test      bs_delta  544     3  28.432093          NaN   377.209422        NaN  26.449734  20.503676      1
+2   test    ffn_noprev  544     3  99.252413     9.934738   327.093227  36.676392  26.337956  20.499387      3
+3   test      ffn_prev  544     3  87.766731     6.167153   407.538019  58.123132  26.630770  20.503676      3
+4   test        leland  544     3  31.137946          NaN   376.053697        NaN  26.516745  20.503676      1
+5   test      no_hedge  544     3  -2.118080          NaN  2809.959608        NaN   0.000000   0.000000      1
+6   test  ww(lam=2000)  544     3  23.514613          NaN   406.127300        NaN  23.488376  10.584559      1
+7   test    ww(lam=60)  544     3  35.210499          NaN   491.617045        NaN  21.150732   6.512868      1
+8    val          band  463     3 -12.448695     1.798960   270.900595  19.012326  13.622193   5.933765      3
+9    val      bs_delta  463     3   1.304609          NaN   234.720117        NaN  17.576217  20.896328      1
+10   val    ffn_noprev  463     3  -8.270143     3.879241   337.418261  35.774048  17.362046  20.899928      3
+11   val      ffn_prev  463     3  -2.915261     4.654154   341.546397  24.953321  17.893280  20.905688      3
+12   val        leland  463     3   1.517263          NaN   232.575950        NaN  17.663989  20.904968      1
+13   val      no_hedge  463     3  16.551258          NaN  1453.581845        NaN   0.000000   0.000000      1
+14   val  ww(lam=2000)  463     3   2.583794          NaN   235.642100        NaN  15.669778   9.896328      1
+15   val    ww(lam=60)  463     3  -4.989391          NaN   261.668361        NaN  14.576874   6.755940      1
