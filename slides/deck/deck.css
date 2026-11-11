@@ -328,3 +328,29 @@ table.compact th { font-size: 17px; padding: 0 16px 8px; letter-spacing: .08em; 
 table.compact td { padding: 3px 16px; line-height: 1.38; }
 table.compact td.n { font-size: 21px; }
 .stat .cap { white-space: nowrap; }
+
+/* ===========================================
+   EVIDENCE CARDS (five replication experiments) AND FINDING CARDS
+   =========================================== */
+.cards5 { position: absolute; left: 104px; right: 104px; top: 292px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+.ecard { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 8px; height: 640px; }
+.ecard .eno { font-size: 20px; color: var(--faint); letter-spacing: .14em; }
+.ecard h3 { font-family: var(--font-body); font-size: 27px; font-weight: 600; line-height: 1.3; min-height: 72px; }
+.evz { position: relative; height: 340px; }
+.evz svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
+.evz svg text { font-size: 19px; }
+.ecard .enum { font-size: 34px; margin-top: auto; white-space: nowrap; }
+.ecard .chip { align-self: flex-start; }
+.cards3 { position: absolute; left: 104px; right: 104px; top: 292px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.fcard { padding: 26px 30px 28px; height: 640px; display: flex; flex-direction: column; gap: 12px; }
+.fcard h3 { font-family: var(--font-display); font-size: 33px; line-height: 1.3; font-weight: 600; min-height: 86px; }
+.fcard p { font-size: 25px; color: var(--muted); line-height: 1.55; margin-top: auto; }
+.fbig { font-size: 74px; line-height: 1.1; letter-spacing: -.02em; margin: 14px 0 4px; white-space: nowrap; }
+
+/* conclusion slide: keep the closing line clear of the footer in both languages */
+#s-take .takeaway { padding: 22px 34px; }
+#s-take .takeaway p { font-size: 26px; }
+#s-take .takeaway h3 { font-size: 40px; }
+html[data-lang="en"] #s-take .lead { font-size: 28px !important; }
+html[data-lang="en"] #s-find1 .lead { font-size: 26px !important; }
+html[data-lang="en"] .fcard p { font-size: 23px; }

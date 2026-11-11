@@ -315,3 +315,63 @@ VIZ['s-fair2'] = {
         TXT(sj, 30, 590, `网络相对 BS delta 合计 ${signed(pct(nt, bs))}%`, `network vs BS delta in total ${signed(pct(nt, bs))}%`);
     },
 };
+
+/* ---------- 04 five experiments: one small chart per card ---------- */
+VIZ['s-score'] = {
+    init(slide) {
+        const Rp = DATA.repl, box = id => { const host = $('#' + id, slide); host.innerHTML = ''; const w = host.clientWidth || 282, h = host.clientHeight || 300; return { s: svgEl('svg', { viewBox: `0 0 ${w} ${h}` }, host), w, h }; };
+        /* 1: price on a short number line */
+        { const { s, w, h } = box('card-1'), X = scaleLin(1.925, 1.965, 16, w - 16), y = 190;
+          svgEl('line', { x1: 8, x2: w - 8, y1: y, y2: y, style: 'stroke:var(--muted)' }, s);
+          [1.93, 1.94, 1.95, 1.96].forEach(v => { svgEl('line', { x1: X(v), x2: X(v), y1: y, y2: y + 8, style: 'stroke:var(--muted)' }, s); svgEl('text', { x: X(v), y: y + 32, 'text-anchor': 'middle' }, s, v.toFixed(2)); });
+          const pin = (v, colour, zh, en, top) => { svgEl('line', { x1: X(v), x2: X(v), y1: top + 10, y2: y, style: `stroke:var(${colour});stroke-width:3` }, s); svgEl('circle', { cx: X(v), cy: y, r: 7, style: `fill:var(${colour})` }, s); TXT(s, X(v), top, zh, en, { 'text-anchor': 'middle', style: `fill:var(${colour})` }); };
+          pin(1.94, '--ref', '论文', 'paper', 40); pin(DATA.ablation.b4096_cvar50.model.mean, '--rule', '模型对冲', 'model hedge', 118); pin(DATA.ablation.b4096_cvar50.test.mean, '--net', '我们', 'ours', 78); }
+        /* 2: position against spot on day 15 */
+        { const { s, w, h } = box('card-2'), M = DATA.movie; if (M) { const sc = M.s_centres, X = scaleLin(sc[0], sc[sc.length - 1], 10, w - 10), Y = scaleLin(0, 1, h - 40, 30), fin = M.frames[M.frames.length - 1].delta_stock;
+          svgEl('path', { d: pathD(M.model.delta_stock.map((v, i) => (v === null ? null : [X(sc[i]), Y(v)])).filter(Boolean)), fill: 'none', style: 'stroke:var(--rule);stroke-width:3' }, s);
+          fin.forEach((v, i) => { if (v !== null && M.model.delta_stock[i] !== null) svgEl('circle', { cx: X(sc[i]), cy: Y(v), r: 3.6, style: 'fill:var(--net)' }, s); });
+          TXT(s, 10, h - 8, '股价低', 'low price'); TXT(s, w - 10, h - 8, '股价高', 'high price', { 'text-anchor': 'end' }); TXT(s, 10, 22, '持仓', 'position'); } }
+        /* 3: hedging error of the two strategies */
+        { const { s, w, h } = box('card-3'), A = Rp.risk_aversion, X = scaleLin(-2, 2, 6, w - 6), base = h - 62, mx = Math.max(...A.es50.hist);
+          const outline = (hh, colour, fill) => { const pts = []; hh.forEach((v, i) => { const x = A.x0 + i * A.dx; if (x < -2 || x >= 2) return; pts.push([X(x), base - v / mx * (base - 14)], [X(x + A.dx), base - v / mx * (base - 14)]); }); svgEl('path', { d: pathD(pts) + ` L${pts[pts.length - 1][0]} ${base} L${pts[0][0]} ${base} Z`, style: `fill:${fill};stroke:var(${colour});stroke-width:2.4` }, s); };
+          outline(A.es50.hist, '--net', 'color-mix(in srgb, var(--net) 18%, transparent)'); outline(A.es99.hist, '--ink', 'none');
+          svgEl('line', { x1: 6, x2: w - 6, y1: base, y2: base, style: 'stroke:var(--muted)' }, s);
+          TXT(s, 6, base + 26, '← 亏', '← loss'); TXT(s, w - 6, base + 26, '赚 →', 'gain →', { 'text-anchor': 'end' });
+          TXT(s, 6, h - 6, `最坏 1%：${A.es50.es99.toFixed(2)} → ${A.es99.es99.toFixed(2)}`, `worst 1%: ${A.es50.es99.toFixed(2)} → ${A.es99.es99.toFixed(2)}`, { style: 'fill:var(--ink)' });
+          TXT(s, w - 6, 22, '普通', 'standard', { 'text-anchor': 'end', style: 'fill:var(--net)' }); TXT(s, w - 6, 46, '怕风险', 'risk-averse', { 'text-anchor': 'end', style: 'fill:var(--ink)' }); }
+        /* 4: with / without the previous position, paper and ours */
+        { const { s, w, h } = box('card-4'), base = h - 66, Y = v => base - v / 7 * (base - 30), bw = 46, P = Rp.position_input;
+          [[24, 5.51, '--ref'], [24 + bw + 6, 6.74, '--ref'], [w / 2 + 14, P.true, '--net'], [w / 2 + 14 + bw + 6, P.false, '--net']].forEach(([x, v, c], i) => { svgEl('rect', { x, y: Y(v), width: bw, height: base - Y(v), rx: 4, style: `fill:var(${c});opacity:${i % 2 ? 0.55 : 1}` }, s); svgEl('text', { x: x + bw / 2, y: Y(v) - 8, 'text-anchor': 'middle', style: `fill:var(${c})` }, s, v.toFixed(2)); });
+          svgEl('line', { x1: 8, x2: w - 8, y1: base, y2: base, style: 'stroke:var(--muted)' }, s);
+          TXT(s, 24 + bw + 3, base + 26, '论文', 'paper', { 'text-anchor': 'middle' }); TXT(s, w / 2 + 14 + bw + 3, base + 26, '我们', 'ours', { 'text-anchor': 'middle' });
+          TXT(s, w / 2, h - 2, '深色：看得到昨天的持仓', 'dark: with the input', { 'text-anchor': 'middle', style: 'font-size:17px' }); }
+        /* 5: price increment against cost, log-log */
+        { const { s, w, h } = box('card-5'), C = Rp.cost_power.heston, lx = C.cost.map(Math.log), ly = C.inc.map(Math.log);
+          const X = scaleLin(lx[0] - 0.2, lx[lx.length - 1] + 0.2, 14, w - 14), Y = scaleLin(ly[0] - 0.5, ly[0] + (lx[lx.length - 1] - lx[0]) + 0.25, h - 44, 40);
+          const ref = (slope, colour, zh, en, dy) => { const x0 = lx[0], x1 = lx[lx.length - 1], y0 = ly[0]; svgEl('line', { x1: X(x0), y1: Y(y0), x2: X(x1), y2: Y(y0 + slope * (x1 - x0)), style: `stroke:var(${colour});stroke-width:2;stroke-dasharray:6 6` }, s); TXT(s, X(x1) - 4, Y(y0 + slope * (x1 - x0)) + dy, zh, en, { 'text-anchor': 'end', style: `fill:var(${colour})` }); };
+          ref(1, '--muted', '同比例', 'proportional', -12); ref(2 / 3, '--rule', '理论 2/3', 'theory 2/3', 30);
+          TXT(s, X(lx[lx.length - 1]) - 60, Y(ly[ly.length - 1]) + 6, '我们', 'ours', { 'text-anchor': 'end', style: 'fill:var(--net)' });
+          svgEl('path', { d: pathD(lx.map((x, i) => [X(x), Y(ly[i])])), fill: 'none', style: 'stroke:var(--net);stroke-width:3' }, s);
+          lx.forEach((x, i) => svgEl('circle', { cx: X(x), cy: Y(ly[i]), r: 5.5, style: 'fill:var(--net)' }, s));
+          TXT(s, 14, h - 8, '成本 →（每格翻一倍）', 'cost, doubling →'); TXT(s, 14, 20, '价格的涨幅 ↑', 'price increase ↑'); }
+    },
+};
+
+/* ---------- 05 finding 1: what the paper leaves out ---------- */
+VIZ['s-find1'] = {
+    init(slide) {
+        const Rp = DATA.repl, host = $('#f1-bn', slide); host.innerHTML = '';
+        const w = host.clientWidth || 480, h = host.clientHeight || 150, s = svgEl('svg', { viewBox: `0 0 ${w} ${h}` }, host);
+        const X = scaleLin(1.9, 2.8, 170, w - 96), yA = 40, yB = 96;
+        [2.0, 2.4, 2.8].forEach(v => { svgEl('line', { x1: X(v), x2: X(v), y1: 16, y2: 118, style: 'stroke:var(--line)' }, s); svgEl('text', { x: X(v), y: h - 4, 'text-anchor': 'middle' }, s, v.toFixed(1)); });
+        TXT(s, 0, yA + 7, '直接评估', 'as trained', { style: 'fill:var(--ref)' }); TXT(s, 0, yB + 7, '重新估计后', 're-estimated', { style: 'fill:var(--net)' });
+        Rp.bn_seeds.forEach((b, i) => {
+            const off = b.running > 2.8, xa = off ? w - 76 : X(b.running), ya = yA + (i % 2 ? 7 : -7) * (b.running < 2.1 ? 1 : 0);
+            svgEl('line', { x1: xa, y1: ya, x2: X(b.recal), y2: yB, style: 'stroke:var(--line);stroke-width:1.5' }, s);
+            svgEl('circle', { cx: xa, cy: ya, r: 8, style: 'fill:var(--ref)' }, s);
+            if (off) svgEl('text', { x: w - 62, y: ya + 7, style: 'fill:var(--ref)' }, s, '→ ' + Math.round(b.running));
+            svgEl('circle', { cx: X(b.recal) + (i - 2) * 7, cy: yB, r: 8, style: 'fill:var(--net);opacity:.9' }, s);
+        });
+        if (Rp.contswap) $('#f1-cheat', slide).textContent = signed(Rp.contswap.price.reduce((a, b) => a + b, 0) / Rp.contswap.price.length, 2);
+    },
+};

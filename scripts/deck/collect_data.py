@@ -227,9 +227,49 @@ def ablations():
     return out
 
 
+def replication():
+    """Series for the five replication cards and for the 'what the paper leaves out' slide."""
+    out = {}
+    edges = np.linspace(-3.0, 3.0, 61)
+    stats = {}
+    for key, folder in (("es50", "W2_R1_cvar50"), ("es99", "W3_R3_cvar99")):
+        hs, c50, c99 = [], [], []
+        for f in sorted(glob.glob(R(folder, "seed*", "pnl.pt"))):
+            pnl = torch.load(f)["deep"].double(); x = pnl + 1.6918                # hedging error when the risk-neutral price q is charged
+            srt = (-x).sort(descending=True).values
+            c50.append(srt[: x.numel() // 2].mean().item()); c99.append(srt[: x.numel() // 100].mean().item())
+            hs.append(np.histogram(x.clamp(-2.999, 2.999).numpy(), bins=edges)[0] / x.numel())
+        if hs:
+            stats[key] = {"hist": [round(float(v), 5) for v in np.mean(hs, axis=0)], "es50": r2(np.mean(c50)), "es99": r2(np.mean(c99))}
+    out["risk_aversion"] = {"x0": -3.0, "dx": 0.1, **stats}
+    r5 = {}
+    for w in ("bs", "heston"):
+        rows = {}
+        for f in glob.glob(R(f"W3_R5_entropic_{w}", "cost_*", "seed*", "metrics.json")):
+            c = float(f.split("cost_")[1].split(os.sep)[0]); rows.setdefault(c, []).append(json.load(open(f))["metrics"]["deep"]["price"])
+        cs = sorted(c for c in rows if c > 0); p0 = float(np.mean(rows[0.0]))
+        inc = [float(np.mean(rows[c])) - p0 for c in cs]
+        r5[w] = {"cost": cs, "inc": [r2(v, 4) for v in inc], "slope": r2(np.polyfit(np.log(cs), np.log(inc), 1)[0], 3)}
+    out["cost_power"] = r5
+    r4 = {}
+    for prev in ("true", "false"):
+        v = [json.load(open(f))["metrics"]["deep"]["price"] for f in glob.glob(R("W3_R4_cost1pct", f"prev_{prev}", "seed*", "metrics.json"))]
+        r4[prev] = r2(np.mean(v))
+    out["position_input"] = r4
+    bn = []
+    for f in sorted(glob.glob(R("W2_R1_cvar50", "seed*", "metrics.json"))):
+        h = json.load(open(f))["history"]
+        bn.append({"running": r2([x for x in h if not x.get("bn_recalibrated")][-1]["val_risk"]), "recal": r2([x for x in h if x.get("bn_recalibrated")][-1]["val_risk"])})
+    out["bn_seeds"] = bn
+    cs = [json.load(open(f))["metrics"]["deep"] for f in sorted(glob.glob(R("W8_varswap_continuous", "cvar50", "seed*", "metrics.json")))]
+    out["contswap"] = {"price": [r2(m["price"], 2) for m in cs], "mean_pnl": [r2(m["mean_pnl"], 2) for m in cs]} if cs else None
+    return out
+
+
 def main():
     data = {"heston": bench("W8_benchmark_heston"), "bates": bench("W8_benchmark_bates"), "paths": demo_paths(), "btc": btc(), "ablation": ablations()}
     data["heston"]["t0"]["deep"] = data["paths"]["t0_deep"]
+    data["repl"] = replication()
     for name, d in (("bates_in_heston", "W8_mismatch_bates_policies_in_heston"), ("heston_in_bates", "W8_mismatch_heston_policies_in_bates")):
         data[name] = bench(d)
         if data[name]:
