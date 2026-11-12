@@ -1,0 +1,16 @@
+it   2500 const lr 0.00500  recal 5.167  run0.1 11.904  run0.01 36.195  cost 1.627  t 64s
+it   5000 const lr 0.00500  recal 4.792  run0.1 11.067  run0.01 19.895  cost 1.570  t 144s
+it   7500 const lr 0.00500  recal 4.792  run0.1 8.788  run0.01 15.383  cost 1.519  t 231s
+it  10000 const lr 0.00500  recal 4.772  run0.1 7.003  run0.01 10.005  cost 1.590  t 305s
+it  12500 const lr 0.00500  recal 4.632  run0.1 6.641  run0.01 8.758  cost 1.469  t 391s
+it  15000 const lr 0.00500  recal 4.654  run0.1 7.001  run0.01 10.162  cost 1.483  t 501s
+it  17500 const lr 0.00500  recal 4.686  run0.1 7.173  run0.01 8.960  cost 1.470  t 615s
+it  20000 const lr 0.00500  recal 4.642  run0.1 6.941  run0.01 10.181  cost 1.445  t 733s
+it  22500 const lr 0.00500  recal 4.611  run0.1 7.787  run0.01 11.031  cost 1.451  t 856s
+it  25000 const lr 0.00500  recal 4.611  run0.1 5.755  run0.01 10.785  cost 1.407  t 980s
+it  27500 const lr 0.00500  recal 4.568  run0.1 6.523  run0.01 10.340  cost 1.425  t 1108s
+it  30000 const lr 0.00500  recal 4.569  run0.1 6.438  run0.01 9.388  cost 1.397  t 1231s
+it  32500 decay lr 0.00247  recal 4.417  run0.1 5.214  run0.01 6.964  cost 1.329  t 1349s
+it  35000 decay lr 0.00122  recal 4.325  run0.1 4.518  run0.01 5.769  cost 1.258  t 1461s
+it  37500 decay lr 0.00061  recal 4.306  run0.1 4.379  run0.01 4.850  cost 1.247  t 1576s
+it  40000 decay lr 0.00030  recal 4.277  run0.1 4.288  run0.01 4.508  cost 1.237  t 1687s

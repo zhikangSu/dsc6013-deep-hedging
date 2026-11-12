@@ -64,12 +64,14 @@ python scripts/build_slides.py --spec slides/content.yaml --out slides/deck.pptx
 
 ## November 2026 revision (W8)
 
-After a project audit (`docs/audit_2026-11-10.md`) the benchmarks were extended and every document was revised; `docs/changes_2026-11-11.md` lists what changed and why.
+After a project audit (`docs/audit_2026-11-10.md`) the benchmarks were extended and every document was revised; `docs/changes_2026-11-11.md` lists what changed and why. `docs/changes_2026-11-12.md` explains why our values differ from the paper's in experiments 3 to 5 (reference price of the cost exponent; convergence of the ES 0.99 networks).
 
 - `scripts/benchmark_sim.py` now includes the closed-form minimum-variance delta (Heston and jump-aware Bates), bands and scalings around it, and paired bootstrap intervals on 500,000 common test paths (`results/W8_benchmark_*`, `results/W8_mismatch_*`).
 - `scripts/btc_recheck.sh` re-evaluates the saved real-data models with paired day-cluster intervals and on the 2025-26 days nobody had touched; `scripts/btc_sensitivity.sh` adds evaluation without fine-tuning, Kumar's architectures and cost convention, and the drop-quote spread rule (`results/W8_btc_sensitivity`).
 - `scripts/make_jobs.py --w8-only` lists the batch-size, swap-formula and band-reference ablations (`results/W8_batch256`, `results/W8_varswap_continuous`, `results/W8_ntb_mv`).
 - `bash scripts/btc_learning_curve.sh .venv/bin/python cpu` trains on the 6, 12, 24, 36 and 52 most recent snapshot days before 2024-09 and tests on 2025-26 (`results/W9_learning_curve`, about 10 minutes on a laptop CPU).
+- `python scripts/diagnostics/exp5_reference_price.py` recomputes the cost exponent of experiment 5 with the paper's reference price (the risk-neutral price) and compares our prices with the points of the paper's Figures 10 and 11 (`results/W10_exp5_reference`).
+- `python scripts/diagnostics/exp4_constant_lr.py --use_prev true --batch 256 --seed 0 --out results/W10_exp4_constlr/b256_prev_true_seed0.json` trains experiment 4 (or 3, or 5, see its options) with the paper's stated setup, a constant learning rate, and prices every checkpoint under three batch-norm evaluation modes; `python scripts/diagnostics/exp4_summary.py` summarises all runs (`results/W10_exp4_constlr/summary.md`). About 5 minutes per run on a laptop CPU.
 - `python scripts/count_words.py` counts the main body of `report/report.md` (prose, and prose plus captions); `python scripts/deck/script_length.py` estimates the speaking time of the deck's notes.
 - The presentation is a single HTML file: `python scripts/deck/collect_data.py && python scripts/deck/build_deck.py` writes `slides/deck.html` (arrow keys to advance, N notes, L language, D skin, O overview and backup slides) and `slides/讲稿.md`; `python scripts/deck/export_pdf.py --lang en` writes the PDF for submission.
 - `python scripts/fill_report.py` regenerates the report tables marked AUTO from the result files; `python scripts/make_figures_w8.py` draws the report figures.

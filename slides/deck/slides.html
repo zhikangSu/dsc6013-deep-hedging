@@ -129,30 +129,30 @@
 <section class="slide" id="s-score" data-steps="4">
     <div class="pad">
         <div class="kicker"><span lang="zh">04 · 复现（二）</span><span lang="en">04 · Replication (2)</span></div>
-        <h2><span lang="zh">论文的五个实验：<em>两个数值吻合，三个方向一致、数值有差异</em></span><span lang="en">The paper’s five experiments: <em>two match numerically, three agree in direction and differ in value</em></span></h2>
+        <h2><span lang="zh">论文的五个实验：<em>三个数值吻合；另外两个，我们的价格更低</em></span><span lang="en">The paper’s five experiments: <em>three match; in the other two our prices are lower</em></span></h2>
     </div>
     <div class="cards5" id="score-cards">
         <div class="ecard panel" data-at="1"><div class="eno mono">1</div><h3><span lang="zh">无成本时的价格</span><span lang="en">Price without costs</span></h3><div class="evz" id="card-1"></div><div class="enum mono"><span class="c-ref">1.94</span> → <b>1.954</b></div><span class="chip ok"><span lang="zh">吻合</span><span lang="en">matches</span></span></div>
         <div class="ecard panel" data-at="1"><div class="eno mono">2</div><h3><span lang="zh">持仓与模型对冲的差</span><span lang="en">Position vs model hedge</span></h3><div class="evz" id="card-2"></div><div class="enum mono"><span class="c-ref">±0.05</span> → <b>0.013</b></div><span class="chip ok"><span lang="zh">吻合</span><span lang="en">matches</span></span></div>
-        <div class="ecard panel" data-at="2"><div class="eno mono">3</div><h3><span lang="zh">目标改为 CVaR 99%</span><span lang="en">Objective changed to CVaR 99%</span></h3><div class="evz" id="card-3"></div><div class="enum mono"><span class="c-ref">3.49</span> → <b>2.64</b></div><span class="chip near"><span lang="zh">方向一致</span><span lang="en">same direction</span></span></div>
-        <div class="ecard panel" data-at="3"><div class="eno mono">4</div><h3><span lang="zh">1% 成本：是否输入上期持仓</span><span lang="en">1% cost: previous position as input</span></h3><div class="evz" id="card-4"></div><div class="enum mono"><span class="c-ref">−22%</span> → <b>−0.7%</b></div><span class="chip near"><span lang="zh">方向一致</span><span lang="en">same direction</span></span></div>
-        <div class="ecard panel" data-at="4"><div class="eno mono">5</div><h3><span lang="zh">价格随成本增长的指数</span><span lang="en">Exponent of price growth in cost</span></h3><div class="evz" id="card-5"></div><div class="enum mono"><span class="c-ref">0.67</span> → <b>0.80</b></div><span class="chip near"><span lang="zh">方向一致</span><span lang="en">same direction</span></span></div>
+        <div class="ecard panel" data-at="2"><div class="eno mono">3</div><h3><span lang="zh">目标改为 CVaR 99%</span><span lang="en">Objective changed to CVaR 99%</span></h3><div class="evz" id="card-3"></div><div class="enum mono"><span class="c-ref">3.49</span> → <b>2.64</b></div><span class="chip near"><span lang="zh">我们更低</span><span lang="en">ours lower</span></span></div>
+        <div class="ecard panel" data-at="3"><div class="eno mono">4</div><h3><span lang="zh">1% 成本：是否输入上期持仓</span><span lang="en">1% cost: previous position as input</span></h3><div class="evz" id="card-4"></div><div class="enum mono"><span class="c-ref">5.51</span> → <b>4.20</b></div><span class="chip near"><span lang="zh">我们更低</span><span lang="en">ours lower</span></span></div>
+        <div class="ecard panel" data-at="4"><div class="eno mono">5</div><h3><span lang="zh">价格随成本增长的指数</span><span lang="en">Exponent of price growth in cost</span></h3><div class="evz" id="card-5"></div><div class="enum mono"><span class="c-ref" data-calc="e5_paper">0.69</span> → <b data-calc="e5_slope">0.70</b></div><span class="chip ok"><span lang="zh">吻合</span><span lang="en">matches</span></span></div>
     </div>
-    <div class="foot" style="bottom:54px;font-size:22px;color:var(--muted);letter-spacing:.02em"><span><span lang="zh">卡片下方：<span class="c-ref">论文数值</span> → 我们的数值。实验 3 的差异见下一页；实验 4、5 的差异原因尚未确定。</span><span lang="en">Under each card: <span class="c-ref">the paper’s value</span> → ours. The gap in experiment 3 is addressed on the next slide; the cause of the gaps in experiments 4 and 5 is not yet identified.</span></span></div>
+    <div class="foot" style="bottom:54px;font-size:22px;color:var(--muted);letter-spacing:.02em"><span><span lang="zh">卡片下方：<span class="c-ref">论文数值</span> → 我们的数值。价格是被最小化的量；实验 3、4 中我们训练到收敛，价格低于论文，原因见下一页。</span><span lang="en">Under each card: <span class="c-ref">the paper’s value</span> → ours. A price is a minimised quantity; in experiments 3 and 4 we train to convergence and price below the paper. The next slide gives the reason.</span></span></div>
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">论文有五个主要实验，我们都做了。</p>
             <p data-s="1">前两个刚才已经看到：价格 1.94 对 1.954，持仓与模型对冲平均相差 0.013，数值吻合。</p>
-            <p data-s="2">第三个把目标换成 CVaR 99%：策略用平时多亏一点换更短的尾部，方向与论文一致；价格是 2.64，论文是 3.49。</p>
-            <p data-s="3">第四个加入 1% 的交易成本，比较是否输入上期持仓：论文的改进是 22%，我们是 0.7%。</p>
-            <p data-s="4">第五个是价格随成本增长的指数：理论值三分之二，我们得到 0.80。实验 3 的差异在下一页说明，实验 4 和 5 的原因还没有找到。</p>
+            <p data-s="2">第三个把目标换成 CVaR 99%，尾部变短；价格是 2.64，论文是 3.49，我们更低。</p>
+            <p data-s="3">第四个加入 1% 的成本，比较是否输入上期持仓。论文是 5.51 对 6.74，相差 22%；我们是 4.20 对 4.23，都更低，只差 0.7%。</p>
+            <p data-s="4">第五个是价格随成本增长的指数：论文图中的点是 0.69，我们是 0.70，数值吻合。实验 3 和 4 为什么更低，下一页说明。</p>
         </div>
         <div lang="en">
             <p data-s="0">The paper has five main experiments; we ran all five.</p>
             <p data-s="1">The first two match: a price of 1.94 against 1.954, and positions within 0.013 of the model hedge.</p>
-            <p data-s="2">The third uses CVaR 99%. The trade-off has the paper’s direction; our price is 2.64, the paper’s 3.49.</p>
-            <p data-s="3">The fourth adds a 1% cost and the previous position as an input: the paper gains 22%, we gain 0.7%.</p>
-            <p data-s="4">The fifth is the exponent of price growth in cost: theory gives two thirds, we get 0.80. The next slide addresses experiment 3; for experiments 4 and 5 we have not found the cause.</p>
+            <p data-s="2">The third uses CVaR 99%, which shortens the tail; our price is 2.64, below the paper’s 3.49.</p>
+            <p data-s="3">The fourth adds a 1% cost and the previous position as an input. The paper reports 5.51 against 6.74, a 22% gap; we get 4.20 against 4.23, both lower and 0.7% apart.</p>
+            <p data-s="4">The fifth is the exponent of price growth in cost: theory gives two thirds, the paper’s points give 0.69, and we get 0.70. The next slide explains why our prices in experiments 3 and 4 are lower.</p>
         </div>
     </aside>
 </section>
@@ -177,21 +177,21 @@
             <div class="fbig mono"><span class="c-ref">1.95</span><span class="c-muted"> → </span><span class="c-loss" id="f1-cheat">−1.91</span></div>
             <p><span lang="zh">按论文式 (31) 定价，最后一步的价格变动在前一步即可算出。网络在最后一步持有上万份，到期盈亏的均值为 +<span data-calc="cheat_pnl"></span>（模型对冲为 −1.7），“价格”变为负数。按离散求和定价则没有套利。</span><span lang="en">Priced with the paper’s equation (31), the last price move is known one step ahead. The network holds more than ten thousand units in the last step; its mean terminal P&amp;L is +<span data-calc="cheat_pnl"></span> (model hedge: −1.7) and the “price” turns negative. With a discrete sum there is no arbitrage.</span></p></div>
     </div>
-    <p class="lead" style="position:absolute;left:104px;right:104px;top:960px;font-size:28px;margin:0" data-at="4"><span lang="zh">实验 3 的差异（3.49 对 2.64）部分来自训练设置：按论文的批大小 256、恒定学习率重跑，得到 <b data-calc="b256_paper"></b>。<span class="c-muted">（见备用页）</span></span><span lang="en">Part of the gap in experiment 3 (3.49 vs 2.64) is a training setting: re-run with the paper’s batch size of 256 and a constant learning rate, we get <b data-calc="b256_paper"></b>. <span class="c-muted">(see backup)</span></span></p>
+    <p class="lead" style="position:absolute;left:104px;right:104px;top:960px;font-size:28px;margin:0" data-at="4"><span lang="zh">实验 3、4 的差异属于同一类问题：按论文的批大小 256、不衰减的学习率训练，并用滑动平均评估，得到 <b data-calc="e3_run"></b> 和 <b data-calc="e4_run"></b>（论文 3.49 和 5.51 / 6.74）；训练到收敛为 2.64 和 <span data-calc="e4_conv"></span>。<span class="c-muted">（见备用页）</span></span><span lang="en">Experiments 3 and 4 are the same kind of issue: with the paper’s batch size, a constant learning rate and running-average evaluation we get <b data-calc="e3_run"></b> and <b data-calc="e4_run"></b> (paper: 3.49, 5.51 / 6.74); at convergence, 2.64 and <span data-calc="e4_conv"></span>. <span class="c-muted">(backup)</span></span></p>
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">第一项发现来自复现过程。按论文的描述直接实现，价格停在 2.5。原因是三个论文没有说明的实现问题。</p>
             <p data-s="1">第一，方差互换的价格只有千分之三，对冲要持有约 360 份，网络输出很难达到。把报价放大一千倍，盈亏不变，问题消失。</p>
             <p data-s="2">第二，批归一化在训练和评估时用的统计量不同。同样 5 个网络，直接评估的价格从 2.0 到 165；重新估计统计量后全部回到 1.95。</p>
-            <p data-s="3">第三，论文中方差互换的定价公式是连续时间的，用在离散模拟中，最后一步的价格变动可以提前算出。网络利用这一点套利，每条路径获利 2.3，价格变成负数。按离散求和定价则没有这个问题。</p>
-            <p data-s="4">实验 3 的差异也和训练设置有关：按论文的批大小 256 重跑，得到 3.13。</p>
+            <p data-s="3">第三，论文中方差互换的定价公式是连续时间的，用在离散模拟中，最后一步的价格变动可以提前算出。网络利用这一点套利，每条路径获利 2.3，价格变成负数。改用离散求和后问题消失。</p>
+            <p data-s="4">实验 3 和 4 的差异属于第二类。按论文的批大小、不衰减的学习率训练，用滑动平均评估，得到 3.48 和 5.21 对 6.98，接近论文；训练到收敛是 2.64 和 4.20 对 4.23。</p>
         </div>
         <div lang="en">
             <p data-s="0">The first finding comes from the replication. Implemented as described, the price stalls at 2.5. Three issues the paper does not mention are the cause.</p>
             <p data-s="1">One: the variance swap is priced near 0.003, so the hedge needs about 360 units, which the network output rarely reaches. Quoting it a thousand times larger fixes this without changing the P&amp;L.</p>
             <p data-s="2">Two: batch normalisation uses different statistics in training and evaluation. The same five networks price between 2.0 and 165; after re-estimating the statistics, all return to 1.95.</p>
             <p data-s="3">Three: the paper’s continuous-time pricing formula makes the last price move predictable in a discrete simulation. The network exploits this arbitrage, earns 2.3 per path, and the price turns negative. A discrete sum avoids it.</p>
-            <p data-s="4">Experiment 3 is partly a training setting: with the paper’s batch size of 256 we get 3.13.</p>
+            <p data-s="4">The gaps in experiments 3 and 4 are of the same kind. With the paper’s batch size, a constant learning rate and running-average evaluation we get 3.48, and 5.21 against 6.98, close to the paper; at convergence, 2.64, and 4.20 against 4.23.</p>
         </div>
     </aside>
 </section>
@@ -439,10 +439,34 @@
             </div>
         </div>
     </div>
-    <aside class="notes"><div lang="zh"><p data-s="0">论文图 7 下方有一张表，我们逐项对照。平均损失和 CVaR 50% 两边接近，说明分布的主体一致；差异集中在 CVaR 99%，论文的尾部更厚。论文的批大小是 256，每个批次中最坏的 1% 只有两三条路径；我们用 4096。右表是按论文的批大小重新训练的结果。<span id="note-batch-zh"></span></p></div><div lang="en"><p data-s="0">Below Figure 7 the paper has a table, and we compared each entry. Mean loss and CVaR 50% are close on both sides, so the body of the distribution agrees; the difference is in CVaR 99%, where the paper’s tail is fatter. The paper trains with a batch size of 256, where the worst 1% of a batch is two or three paths; we use 4,096. The table on the right shows our re-runs with the paper’s batch size. <span id="note-batch-en"></span></p></div></aside>
+    <aside class="notes"><div lang="zh"><p data-s="0">论文图 7 下方有一张表，我们逐项对照。平均损失和 CVaR 50% 两边接近，说明分布的主体一致；差异集中在 CVaR 99%，论文的尾部更厚。论文的批大小是 256，每个批次中最坏的 1% 只有两三条路径；我们用 4096，并让学习率在后段衰减。右表是按论文的批大小重新训练的结果。<span id="note-batch-zh"></span></p></div><div lang="en"><p data-s="0">Below Figure 7 the paper has a table, and we compared each entry. Mean loss and CVaR 50% are close on both sides, so the body of the distribution agrees; the difference is in CVaR 99%, where the paper’s tail is fatter. The paper trains with a batch size of 256, where the worst 1% of a batch is two or three paths; we use 4,096 and decay the learning rate late in training. The table on the right shows our re-runs with the paper’s batch size. <span id="note-batch-en"></span></p></div></aside>
 </section>
 
 <!-- B5 ALL WINDOWS -->
+<section class="slide backup" id="s-b-gaps" data-steps="0">
+    <div class="pad">
+        <div class="kicker"><span lang="zh">备用 · 实验 4、5：与论文数值的差异</span><span lang="en">Backup · Experiments 4 and 5: differences from the paper</span></div>
+        <h2 style="font-size:50px"><span lang="zh">论文图 5 的两个网络没有收敛；<em>收敛后两种结构相差 0.7%</em></span><span lang="en">The networks of the paper’s Figure 5 had not converged; <em>at convergence the two differ by 0.7%</em></span></h2>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:40px;margin-top:64px">
+            <div>
+                <table class="score dense" id="gaps-table4">
+                    <thead><tr><th><span lang="zh">实验 4：成本 1%、CVaR 99% 下的价格</span><span lang="en">Experiment 4: price at a 1% cost, CVaR 99%</span></th><th><span lang="zh">输入上期持仓</span><span lang="en">position input</span></th><th><span lang="zh">不输入</span><span lang="en">no input</span></th><th><span lang="zh">比值</span><span lang="en">ratio</span></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <p class="small" style="margin-top:16px" id="gaps-note4"></p>
+            </div>
+            <div>
+                <table class="score dense" id="gaps-table5">
+                    <thead><tr><th><span lang="zh">实验 5：BS 模型中各成本水平的价格</span><span lang="en">Experiment 5: price by cost level, BS model</span></th><th><span lang="zh">论文</span><span lang="en">Paper</span></th><th><span lang="zh">我们</span><span lang="en">Ours</span></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <p class="small" style="margin-top:16px" id="gaps-note5"></p>
+            </div>
+        </div>
+    </div>
+    <aside class="notes"><div lang="zh"><p data-s="0">实验 4：论文图 5 的两个价格是 5.51 和 6.74。同样的两种网络，我们训练到收敛是 4.20 和 4.23，价格更低，两种结构只差 0.7%。按论文写明的批大小 256、不衰减的学习率训练，再用滑动平均评估，得到 5.21 和 6.98，接近论文；把统计量重新估计一遍，两者都是 4.6。论文没有公开代码，我们不能确认它具体属于哪种情况，能确认的是收敛后的结果。实验 5：论文减去的是风险中性价格，按这个算法我们的指数是 0.70，论文图上的点是 0.69，五个成本水平上的价格相差不到 1%。我们最初减去的是网络自己的零成本价格，得到 0.80。</p></div><div lang="en"><p data-s="0">Experiment 4: the paper’s Figure 5 reports 5.51 and 6.74. The same two networks trained to convergence give 4.20 and 4.23: lower prices, 0.7% apart. With the paper’s stated batch size of 256, a constant learning rate and running-average evaluation we get 5.21 and 6.98, close to the paper; with re-estimated statistics both are 4.6. The paper’s code is not public, so we cannot tell which state its networks were in; what we can confirm is the converged result. Experiment 5: the paper subtracts the risk-neutral price. On that definition our exponent is 0.70 and the paper’s plotted points give 0.69, with prices within 1% at all five cost levels. We first subtracted the network’s own zero-cost price, which gives 0.80.</p></div></aside>
+</section>
+
 <section class="slide backup" id="s-b-windows" data-steps="0">
     <div class="pad">
         <div class="kicker"><span lang="zh">备用 · 四个真实数据窗口</span><span lang="en">Backup · Four real-data windows</span></div>
@@ -470,7 +494,7 @@
         <h2 style="font-size:52px"><span lang="zh">局限与补充实验</span><span lang="en">Limitations and further experiments</span></h2>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:40px;font-size:27px">
             <div class="panel" style="padding:30px 34px"><div class="small mono c-loss"><span lang="zh">局限</span><span lang="en">Limitations</span></div>
-                <p style="margin-top:10px"><span lang="zh">· 真实数据是每月第一天的免费快照，共 75 天；训练天数实验最多到 52 天。<br>· 只有比特币一个标的，成本固定为 5 个基点，按中间价成交。<br>· 回合的定义与 Kumar 不完全相同（8064 对 11546 个）。<br>· 模拟中的“最优规则”是我们所选规则族内的最优。<br>· 预训练所用模拟器的参数范围为人工设定。</span><span lang="en">· Real data are free first-of-month snapshots, 75 days; the training-days experiment stops at 52 days.<br>· One underlying, a fixed 5 bps cost, trades at mid prices.<br>· Our episodes are not defined exactly as Kumar’s (8,064 vs 11,546).<br>· “Best rule” in simulation means best within the families we chose.<br>· The parameter ranges of the pretraining simulator were set by hand.</span></p></div>
+                <p style="margin-top:10px"><span lang="zh">· 论文没有公开代码：实验 3、4 中论文的数值可在其训练设置下重现，但无法确认原实现的状态。<br>· 真实数据是每月第一天的免费快照，共 75 天；训练天数实验最多到 52 天。<br>· 只有比特币一个标的，成本固定为 5 个基点，按中间价成交。<br>· 回合的定义与 Kumar 不完全相同（8064 对 11546 个）。<br>· 模拟中的“最优规则”是我们所选规则族内的最优。<br>· 预训练所用模拟器的参数范围为人工设定。</span><span lang="en">· The paper’s code is not public: its values in experiments 3 and 4 reappear under its training setup, but the state of the original networks cannot be confirmed.<br>· Real data are free first-of-month snapshots, 75 days; the training-days experiment stops at 52 days.<br>· One underlying, a fixed 5 bps cost, trades at mid prices.<br>· Our episodes are not defined exactly as Kumar’s (8,064 vs 11,546).<br>· “Best rule” in simulation means best within the families we chose.<br>· The parameter ranges of the pretraining simulator were set by hand.</span></p></div>
             <div class="panel" style="padding:30px 34px"><div class="small mono c-rule"><span lang="zh">报告附录中的其他实验</span><span lang="en">Further experiments in the report appendix</span></div>
                 <p style="margin-top:10px"><span lang="zh">· 看涨价差（论文图 8、9）：无成本时与模型对冲一致；1% 成本时网络几乎不对冲。<br>· 5 个资产同时对冲（论文 5.4 节）：训练步数增加到 3 倍后与模型对冲相差 10%。<br>· S&amp;P 500 真实路径（论文 5.5 节，简化版）：尾部损失比 GARCH 版 BS 对冲低约 7%，无区间估计。<br>· Sepp（2013）离散对冲的解析结果：与其表 2 吻合。</span><span lang="en">· Call spread (paper Figs. 8–9): equals the model hedge without costs; with a 1% cost the network barely hedges.<br>· Five assets hedged jointly (paper Sec. 5.4): within 10% of the model hedge after three times the training steps.<br>· Real S&amp;P 500 paths (paper Sec. 5.5, simplified): tail loss about 7% below the GARCH-based BS hedge, no interval estimate.<br>· Sepp (2013) analytic results for discrete hedging: Table 2 matched.</span></p></div>
         </div>

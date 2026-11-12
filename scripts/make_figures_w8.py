@@ -118,6 +118,37 @@ def main():
         ax.set_ylabel(T("95% 期望损失相对 delta 对冲的差（%）", "expected shortfall 0.95 relative to the delta hedge (%)"), fontsize=9)
         ax.set_title(T(f"测试集：留出窗口 {LC['test']['period']}（{LC['test']['days']} 天，{LC['test']['episodes']} 个回合）", f"Test set: held-out window {LC['test']['period']} ({LC['test']['days']} days, {LC['test']['episodes']:,} episodes)"), fontsize=10)
         fig.tight_layout(); fig.savefig(os.path.join(out, f"lcurve_{a.lang}.png"), dpi=170); plt.close(fig)
+
+    # ---------------- replication gaps: experiments 4 and 5 ----------------
+    CP, CL = D["repl"].get("cost_power", {}), D["repl"].get("constlr")
+    if CL and "paper_inc" in CP.get("bs", {}):
+        import math
+        fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.3), gridspec_kw={"width_ratios": [1.1, 1]})
+        g = CL["groups"]["b256"]
+        groups = [(T("论文图 5", "paper, Figure 5"), 5.5137, 6.7446, REF),
+                  (T("论文的训练设置\n滑动平均评估", "paper's training setup,\nrunning averages"), g["true/run0.1"]["median"], g["false/run0.1"]["median"], LOSS),
+                  (T("论文的训练设置\n重新估计统计量", "paper's training setup,\nstatistics re-estimated"), g["true/recal"]["median"], g["false/recal"]["median"], RULE),
+                  (T("学习率衰减\n（收敛）", "decaying learning rate\n(converged)"), D["repl"]["position_input"]["true"], D["repl"]["position_input"]["false"], NET)]
+        w = 0.36
+        for i, (lab, a_, b_, c) in enumerate(groups):
+            ax[0].bar([i - w / 2], [a_], w, color=c, edgecolor="white"); ax[0].bar([i + w / 2], [b_], w, color=c, alpha=0.5, edgecolor="white")
+            ax[0].text(i - w / 2, a_ + 0.08, f"{a_:.2f}", ha="center", fontsize=8); ax[0].text(i + w / 2, b_ + 0.08, f"{b_:.2f}", ha="center", fontsize=8)
+        ax[0].bar([0], [0], color="#555", label=T("输入上一期持仓", "previous position as input")); ax[0].bar([0], [0], color="#555", alpha=0.5, label=T("不输入", "no position input"))
+        ax[0].set_xticks(range(len(groups))); ax[0].set_xticklabels([x[0] for x in groups], fontsize=8); ax[0].set_ylim(0, 8.2); ax[0].grid(alpha=0.25, axis="y"); ax[0].legend(fontsize=8, loc="upper right")
+        ax[0].set_ylabel(T("价格（99% 期望损失）", "price (expected shortfall 0.99)"), fontsize=9)
+        ax[0].set_title(T("实验 4：成本 1%，有与无上一期持仓输入", "Experiment 4: 1% cost, with and without the position input"), fontsize=10)
+        lx = [math.log(c) for c in CP["bs"]["cost"]]
+        for wname, mk, lab in (("bs", "o", "Black–Scholes"), ("heston", "s", "Heston")):
+            C = CP[wname]
+            ax[1].plot(lx, [math.log(v) for v in C["paper_inc"]], mk, mfc="none", color=REF, ms=9, mew=1.6, label=T(f"论文，{lab}", f"paper, {lab}"))
+            ax[1].plot(lx, [math.log(v) for v in C["inc_q"]], mk + "-", color=NET if wname == "bs" else RULE, ms=5, lw=1.4,
+                       label=T(f"本项目，{lab}（斜率 {C['slope_q'][0]:.2f}）", f"ours, {lab} (slope {C['slope_q'][0]:.2f})"))
+        y0 = math.log(CP["bs"]["paper_inc"][0])
+        ax[1].plot([lx[0], lx[-1]], [y0, y0 + (lx[-1] - lx[0]) * 2 / 3], ":", color="#555", lw=1.2, label=T("斜率 2/3", "slope 2/3"))
+        ax[1].set_xlabel(T("log ε（比例成本 ε 从 0.1% 到 1.6%，每次翻倍）", "log ε (proportional cost ε from 0.1% to 1.6%, doubling)"), fontsize=9); ax[1].set_ylabel("log(p_ε − q)", fontsize=9)
+        ax[1].set_title(T("实验 5：价格增量与成本（减去风险中性价格 q）", "Experiment 5: price increment against cost (q subtracted)"), fontsize=10)
+        ax[1].grid(alpha=0.25); ax[1].legend(fontsize=8, loc="upper left")
+        fig.tight_layout(); fig.savefig(os.path.join(out, f"replication_gaps_{a.lang}.png"), dpi=170); plt.close(fig)
     print("wrote", out)
 
 

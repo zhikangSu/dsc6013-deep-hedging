@@ -169,7 +169,39 @@ def t_a11(zh):
     return table(head, rows)
 
 
-BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11}
+def t_a12(zh):
+    """Experiments 3 and 4 by training setting and evaluation mode (results/W10_exp4_constlr)."""
+    G = D["repl"]["constlr"]["groups"]; T = lambda z, e: z if zh else e
+    g4, g3 = G["b256"], G["exp3_b256"]; ab = D["ablation"]; P = D["repl"]["position_input"]
+    rng = lambda x: f"{x['median']:.2f}（{x['q25']:.2f}–{x['q75']:.2f}）" if zh else f"{x['median']:.2f} ({x['q25']:.2f}–{x['q75']:.2f})"
+    rows = [[T("论文报告", "Reported in the paper"), "3.49", "5.51", "6.74", "1.22"]]
+    for mode, lab in (("run0.1", T("批大小 256、恒定学习率；滑动平均，动量 0.1", "Batch 256, constant learning rate; running averages, momentum 0.1")),
+                      ("run0.01", T("同上；滑动平均，动量 0.01", "Same; running averages, momentum 0.01")),
+                      ("recal", T("同上；重新估计统计量", "Same; statistics re-estimated"))):
+        rows.append([lab, rng(g3[f"true/{mode}"]), rng(g4[f"true/{mode}"]), rng(g4[f"false/{mode}"]), f"{g4[f'pairs/{mode}']['median_ratio']:.2f}"])
+    a, b = g4["true/recal"], g4["false/recal"]
+    rows.append([T("批大小 256，学习率衰减；重新估计", "Batch 256, decaying learning rate; re-estimated"), f"{ab['b256_cvar99_30k']['recal']['mean']:.2f}",
+                 f"{a['final_mean']:.2f} ± {a['final_sd']:.2f}", f"{b['final_mean']:.2f} ± {b['final_sd']:.2f}", f"{b['final_mean'] / a['final_mean']:.2f}"])
+    rows.append([T("批大小 4096，学习率衰减；重新估计（本项目的设置）", "Batch 4096, decaying learning rate; re-estimated (our setting)"), f"{ab['b4096_cvar99']['test']['mean']:.2f}",
+                 f"{P['true']:.2f}", f"{P['false']:.2f}", f"{P['false'] / P['true']:.2f}"])
+    return table([T("训练设置；评估方式", "Training setting; evaluation"), T("实验 3：无成本", "Experiment 3: no cost"), T("实验 4：输入上一期持仓", "Experiment 4: position input"),
+                  T("实验 4：不输入", "Experiment 4: no position input"), T("不输入 / 输入", "no input / input")], rows)
+
+
+def t_a13(zh):
+    """Experiment 5: our prices against the points digitised from the paper's Figures 10 and 11, and the slopes."""
+    C = D["repl"]["cost_power"]; T = lambda z, e: z if zh else e; pm = lambda x: f"{x[0]:.2f} ± {x[1]:.2f}"
+    rows = [[f"{c * 100:.2f}%", f"{C['bs']['paper_price'][i]:.3f}", f"{C['bs']['price'][i]:.3f}", f"{C['heston']['paper_price'][i]:.3f}", f"{C['heston']['price'][i]:.3f}"]
+            for i, c in enumerate(C["bs"]["cost"])]
+    rows.append([T("斜率，减去风险中性价格 q（论文的算法）", "Slope, risk-neutral price q subtracted (the paper's definition)"),
+                 T(f"{C['bs']['paper_slope_dots']:.2f}（图中直线按 2/3 画）", f"{C['bs']['paper_slope_dots']:.2f} (line drawn with slope 2/3)"), pm(C["bs"]["slope_q"]),
+                 f"{D['paper']['slope_heston']:.2f}", pm(C["heston"]["slope_q"])])
+    rows.append([T("斜率，减去网络的零成本价格", "Slope, the network's zero-cost price subtracted"), "—", pm(C["bs"]["slope_net"]), "—", pm(C["heston"]["slope_net"])])
+    return table([T("比例成本 ε", "Proportional cost ε"), T("Black–Scholes：论文", "Black–Scholes: paper"), T("本项目", "ours"), T("Heston：论文", "Heston: paper"), T("本项目", "ours")], rows)
+
+
+BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11,
+          "TABLE_A12": t_a12, "TABLE_A13": t_a13}
 
 
 def main():

@@ -1,0 +1,8 @@
+it   2500 const lr 0.00500  recal 4.157  run0.1 5.346  run0.01 17.165  cost 1.322  t 71s
+it   5000 const lr 0.00500  recal 4.116  run0.1 5.915  run0.01 11.400  cost 1.273  t 140s
+it   7500 const lr 0.00500  recal 4.116  run0.1 6.096  run0.01 16.039  cost 1.279  t 205s
+it  10000 const lr 0.00500  recal 4.097  run0.1 5.440  run0.01 10.254  cost 1.260  t 270s
+it  12500 const lr 0.00500  recal 4.120  run0.1 5.805  run0.01 12.057  cost 1.287  t 334s
+it  15000 const lr 0.00500  recal 4.102  run0.1 6.700  run0.01 11.205  cost 1.269  t 393s
+it  17500 const lr 0.00500  recal 4.085  run0.1 4.956  run0.01 10.260  cost 1.260  t 453s
+it  20000 const lr 0.00500  recal 4.089  run0.1 4.819  run0.01 6.683  cost 1.260  t 520s

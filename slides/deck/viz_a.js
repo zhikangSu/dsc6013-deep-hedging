@@ -345,14 +345,16 @@ VIZ['s-score'] = {
           svgEl('line', { x1: 8, x2: w - 8, y1: base, y2: base, style: 'stroke:var(--muted)' }, s);
           TXT(s, 24 + bw + 3, base + 26, '论文', 'paper', { 'text-anchor': 'middle' }); TXT(s, w / 2 + 14 + bw + 3, base + 26, '我们', 'ours', { 'text-anchor': 'middle' });
           TXT(s, w / 2, h - 2, '深色：输入上期持仓', 'dark: position input', { 'text-anchor': 'middle', style: 'font-size:17px' }); }
-        /* 5: price increment against cost, log-log */
-        { const { s, w, h } = box('card-5'), C = Rp.cost_power.heston, lx = C.cost.map(Math.log), ly = C.inc.map(Math.log);
+        /* 5: price increment over the risk-neutral price against cost, log-log; the paper's points (hollow) and ours */
+        { const { s, w, h } = box('card-5'), C = Rp.cost_power.bs, lx = C.cost.map(Math.log), ly = (C.inc_q || C.inc).map(Math.log), py = (C.paper_inc || []).map(Math.log);
           const X = scaleLin(lx[0] - 0.2, lx[lx.length - 1] + 0.2, 14, w - 14), Y = scaleLin(ly[0] - 0.5, ly[0] + (lx[lx.length - 1] - lx[0]) + 0.25, h - 44, 40);
           const ref = (slope, colour, zh, en, dy) => { const x0 = lx[0], x1 = lx[lx.length - 1], y0 = ly[0]; svgEl('line', { x1: X(x0), y1: Y(y0), x2: X(x1), y2: Y(y0 + slope * (x1 - x0)), style: `stroke:var(${colour});stroke-width:2;stroke-dasharray:6 6` }, s); TXT(s, X(x1) - 4, Y(y0 + slope * (x1 - x0)) + dy, zh, en, { 'text-anchor': 'end', style: `fill:var(${colour})` }); };
-          ref(1, '--muted', '线性', 'linear', -12); ref(2 / 3, '--rule', '理论 2/3', 'theory 2/3', 76);
-          TXT(s, X(lx[lx.length - 1]) - 60, Y(ly[ly.length - 1]) + 6, '我们', 'ours', { 'text-anchor': 'end', style: 'fill:var(--net)' });
+          ref(1, '--muted', '线性', 'linear', -12);
           svgEl('path', { d: pathD(lx.map((x, i) => [X(x), Y(ly[i])])), fill: 'none', style: 'stroke:var(--net);stroke-width:3' }, s);
-          lx.forEach((x, i) => svgEl('circle', { cx: X(x), cy: Y(ly[i]), r: 5.5, style: 'fill:var(--net)' }, s));
+          py.forEach((y, i) => svgEl('circle', { cx: X(lx[i]), cy: Y(y), r: 10, style: 'fill:none;stroke:var(--ref);stroke-width:2.5' }, s));
+          lx.forEach((x, i) => svgEl('circle', { cx: X(x), cy: Y(ly[i]), r: 5, style: 'fill:var(--net)' }, s));
+          TXT(s, w - 10, h - 78, '圆圈：论文图中的点', 'rings: paper', { 'text-anchor': 'end', style: 'fill:var(--ref)' });
+          TXT(s, w - 10, h - 52, '实心：我们', 'dots: ours', { 'text-anchor': 'end', style: 'fill:var(--net)' });
           TXT(s, 14, h - 8, '成本 →（每格翻一倍）', 'cost, doubling →'); TXT(s, 14, 20, '价格增量 ↑', 'price increase ↑'); }
     },
 };

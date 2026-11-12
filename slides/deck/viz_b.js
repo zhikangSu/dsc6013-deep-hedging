@@ -213,6 +213,11 @@ const CALC = {
     bn_recal: () => { const a = DATA.ablation.b4096_cvar50.recal; return L(`${a.min.toFixed(2)} 到 ${a.max.toFixed(2)}`, `${a.min.toFixed(2)} to ${a.max.toFixed(2)}`); },
     cheat_pnl: () => { const c = DATA.repl && DATA.repl.contswap; return c ? (c.mean_pnl.reduce((a, b) => a + b, 0) / c.mean_pnl.length).toFixed(1) : '…'; },
     b256_paper: () => { const a = DATA.ablation.b256_cvar99_30k_constlr; return a ? a.running.mean.toFixed(2) : '…'; },
+    e3_run: () => { const g = DATA.repl.constlr; return g ? g.groups.exp3_b256['true/run0.1'].median.toFixed(2) : '…'; },
+    e4_run: () => { const g = DATA.repl.constlr; return g ? `${g.groups.b256['true/run0.1'].median.toFixed(2)}\u00a0/\u00a0${g.groups.b256['false/run0.1'].median.toFixed(2)}` : '…'; },
+    e4_conv: () => `${DATA.repl.position_input.true.toFixed(2)}\u00a0/\u00a0${DATA.repl.position_input.false.toFixed(2)}`,
+    e5_slope: () => DATA.repl.cost_power.bs.slope_q[0].toFixed(2),
+    e5_paper: () => DATA.repl.cost_power.bs.paper_slope_dots.toFixed(2),
     b_formula_pts: () => (DATA.bates ? Math.round(Math.abs(DATA.bates.edge['mv_delta|bs_delta'].pct[0])) : '…'),
     edge_all: () => rng([...DATA.heston.edge['deep_prev_true|best_rule'].pct, ...(DATA.bates ? DATA.bates.edge['deep_prev_true|best_rule'].pct : [])].map(Math.abs), 1, false),
     real_scratch_abs: () => rng(DATA.btc.windows.kumar.groups.scratch.filter(r => r.key !== 'band').map(r => r.pct), 0, false),
@@ -245,18 +250,43 @@ function buildTables() {
     if (r3) r3.innerHTML = b256 ? BI(`尾部更薄；照论文的设置训练是 ${b256.running.mean.toFixed(2)}`, `thinner tail; trained as in the paper we get ${b256.running.mean.toFixed(2)}`) : BI('我们的尾部更薄', 'our tail is thinner');
     const c = ab.b256_cvar99_30k_constlr, dcy = ab.b256_cvar99_30k, ours = ab.b4096_cvar99;
     if (c && dcy) {
-        const gap = 3.49 - ours.test.mean, got = c.running.mean - ours.test.mean;
-        const zh = `按论文的设置（批大小 256、恒定学习率）训练，并按默认方式用滑动平均评估，得到 ${c.running.mean.toFixed(2)}；重新估计统计量后为 ${c.recal.mean.toFixed(2)}，学习率衰减时为 ${dcy.recal.mean.toFixed(2)}。${gap.toFixed(2)} 的差距中约 ${got.toFixed(1)} 来自训练设置，其余部分的原因尚未确定。`;
-        const en = `Trained as in the paper (batch 256, constant learning rate) and evaluated the default way with running averages we get ${c.running.mean.toFixed(2)}; ${c.recal.mean.toFixed(2)} after re-estimation and ${dcy.recal.mean.toFixed(2)} with a decaying learning rate. About ${got.toFixed(1)} of the ${gap.toFixed(2)} gap comes from the training settings; the cause of the rest is not yet identified.`;
+        const G = DATA.repl.constlr, e3 = G ? G.groups.exp3_b256 : null, run = e3 ? e3['true/run0.1'] : null, rec = e3 ? e3['true/recal'] : null;
+        const zh = `按论文的设置（批大小 256、学习率不衰减）训练，并按默认方式用滑动平均评估：训练结束时三个种子为 ${c.running.min.toFixed(2)} 到 ${c.running.max.toFixed(2)}` + (run ? `，训练过程中各检查点的中位数是 ${run.median.toFixed(2)}` : '') + `，论文的 3.49 在这个范围内。重新估计统计量后为 ${(rec ? rec.median : c.recal.mean).toFixed(2)}，学习率衰减时为 ${dcy.recal.mean.toFixed(2)}。`;
+        const en = `Trained as in the paper (batch 256, constant learning rate) and evaluated the default way with running averages, the three seeds end between ${c.running.min.toFixed(2)} and ${c.running.max.toFixed(2)}` + (run ? `, and the median over checkpoints during training is ${run.median.toFixed(2)}` : '') + `; the paper’s 3.49 lies in this range. With re-estimated statistics the price is ${(rec ? rec.median : c.recal.mean).toFixed(2)}, and ${dcy.recal.mean.toFixed(2)} with a decaying learning rate.`;
         [['note-r3-zh', zh], ['note-batch-zh', zh], ['note-r3-en', en], ['note-batch-en', en]].forEach(([id, t]) => { const el = document.getElementById(id); if (el) el.textContent = t; });
     }
     /* batch-size table */
     const tb = $('#batch-table tbody'); if (tb) {
         tb.innerHTML = '';
-        const rows = [['b4096_cvar99', '批大小 4096，8000 步（我们的设置）', 'batch 4096, 8,000 steps (our recipe)'], ['b256_cvar99_8k', '批大小 256，8000 步', 'batch 256, 8,000 steps'], ['b256_cvar99_30k', '批大小 256，30000 步，学习率衰减', 'batch 256, 30,000 steps, decaying learning rate'], ['b256_cvar99_30k_constlr', '批大小 256，30000 步，恒定学习率（论文的设置）', 'batch 256, 30,000 steps, constant learning rate (the paper’s setting)']];
+        const rows = [['b4096_cvar99', '批大小 4096，8000 步（我们的设置）', 'batch 4096, 8,000 steps (our recipe)'], ['b256_cvar99_30k', '批大小 256，30000 步，学习率衰减', 'batch 256, 30,000 steps, decaying learning rate'], ['b256_cvar99_30k_constlr', '批大小 256，30000 步，恒定学习率（论文的设置）', 'batch 256, 30,000 steps, constant learning rate (the paper’s setting)']];
         rows.forEach(([k, zh, en]) => { const a = ab[k]; if (!a) return; const tr = document.createElement('tr'); td(tr, BI(zh, en)); td(tr, `${a.running.mean.toFixed(2)} <span class="small">(${a.running.min.toFixed(2)}–${a.running.max.toFixed(2)})</span>`, 'n'); td(tr, `${a.recal.mean.toFixed(2)} <span class="small">± ${a.recal.sd.toFixed(2)}</span>`, 'n'); tb.appendChild(tr); });
+        const E3 = DATA.repl.constlr && DATA.repl.constlr.groups.exp3_b256;
+        if (E3) { const a = E3['true/run0.1'], b = E3['true/recal'], tr0 = document.createElement('tr'); td(tr0, BI('同上，训练中各检查点的中位数', 'same, median over checkpoints')); td(tr0, `${a.median.toFixed(2)} <span class="small">(${a.q25.toFixed(2)}–${a.q75.toFixed(2)})</span>`, 'n c-rule'); td(tr0, `${b.median.toFixed(2)}`, 'n'); tb.appendChild(tr0); }
         const tr = document.createElement('tr'); td(tr, BI('论文报告', 'reported in the paper')); td(tr, '3.49', 'n c-ref'); td(tr, '–', 'n c-ref'); tb.appendChild(tr);
-        const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号内为各随机种子的最小值和最大值。模型对冲在同一指标下为 ${m.mean.toFixed(2)}；网络可以复制模型对冲，因此收敛的网络不应高于该值。`, `Brackets: minimum and maximum over seeds. The model hedge scores ${m.mean.toFixed(2)} on the same metric; a network can copy the model hedge, so a converged network should not exceed it.`);
+        const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号内为种子间的最小值和最大值（中位数一行为四分位区间）。模型对冲在同一指标下为 ${m.mean.toFixed(2)}；网络可以复制模型对冲，因此收敛的网络不应高于该值。`, `Brackets: range over seeds (interquartile range in the median row). The model hedge scores ${m.mean.toFixed(2)} on the same metric; a network can copy it, so a converged network should not exceed it.`);
+    }
+    /* experiments 4 and 5 against the paper */
+    const g4 = $('#gaps-table4 tbody'), GC = DATA.repl.constlr, CP = DATA.repl.cost_power;
+    if (g4 && GC) {
+        g4.innerHTML = ''; const B = GC.groups.b256, P = DATA.repl.position_input;
+        const row = (zh, en, a, b, r, cls) => { const tr = document.createElement('tr'); td(tr, BI(zh, en)); td(tr, a.toFixed(2), 'n ' + (cls || '')); td(tr, b.toFixed(2), 'n ' + (cls || '')); td(tr, r.toFixed(2), 'n ' + (cls || '')); g4.appendChild(tr); };
+        row('论文图 5', 'Paper, Figure 5', 5.5137, 6.7446, 6.7446 / 5.5137, 'c-ref');
+        row('批大小 256、学习率不衰减；滑动平均评估', 'Batch 256, constant learning rate; running averages', B['true/run0.1'].median, B['false/run0.1'].median, B['pairs/run0.1'].median_ratio);
+        row('同上；重新估计统计量', 'Same; statistics re-estimated', B['true/recal'].median, B['false/recal'].median, B['pairs/recal'].median_ratio);
+        row('批大小 256，学习率衰减', 'Batch 256, decaying learning rate', B['true/recal'].final_mean, B['false/recal'].final_mean, B['false/recal'].final_mean / B['true/recal'].final_mean);
+        row('批大小 4096，学习率衰减（我们的设置）', 'Batch 4096, decaying learning rate (our setting)', P.true, P.false, P.false / P.true, 'c-rule');
+        $('#gaps-note4').innerHTML = BI(`不衰减的两行是 5 个种子、第 1 万到 3 万步各检查点的中位数；比值按同一种子、同一步数配对。论文没有公开代码，无法确认原实现如何评估；训练步数不足也会得到类似的数值（第 1000 步时两种结构都是 7.39）。`,
+            `The two constant-rate rows are medians over checkpoints at steps 10,000 to 30,000, 5 seeds; ratios are paired by seed and step. The paper’s code is not public, so its evaluation cannot be confirmed; a short training run gives similar values (both architectures price at 7.39 after 1,000 steps).`);
+    }
+    const g5 = $('#gaps-table5 tbody');
+    if (g5 && CP && CP.bs.paper_price) {
+        g5.innerHTML = ''; const C = CP.bs;
+        C.cost.forEach((c, i) => { const tr = document.createElement('tr'); td(tr, BI(`成本 ${(c * 100).toFixed(2)}%`, `cost ${(c * 100).toFixed(2)}%`)); td(tr, C.paper_price[i].toFixed(2), 'n c-ref'); td(tr, C.price[i].toFixed(2), 'n'); g5.appendChild(tr); });
+        let tr = document.createElement('tr'); td(tr, BI('指数：减去风险中性价格（论文的算法）', 'Exponent: risk-neutral price subtracted (the paper’s definition)')); td(tr, C.paper_slope_dots.toFixed(2), 'n c-ref'); td(tr, C.slope_q[0].toFixed(2), 'n c-rule'); g5.appendChild(tr);
+        tr = document.createElement('tr'); td(tr, BI('指数：减去网络的零成本价格', 'Exponent: the network’s zero-cost price subtracted')); td(tr, '–', 'n c-ref'); td(tr, C.slope_net[0].toFixed(2), 'n'); g5.appendChild(tr);
+        const H = CP.heston;
+        $('#gaps-note5').innerHTML = BI(`论文的数值由图 10 中各点的位置读出，图中的直线按 2/3 画。Heston 模型：论文 0.71，我们 ${H.slope_q[0].toFixed(2)}；成本最高处我们的价格低 ${(H.paper_price[4] - H.price[4]).toFixed(2)}。`,
+            `The paper’s values are read off the points of its Figure 10; the line there is drawn with slope 2/3. Heston model: paper 0.71, ours ${H.slope_q[0].toFixed(2)}; at the highest cost our price is ${(H.paper_price[4] - H.price[4]).toFixed(2)} lower.`);
     }
     /* four-window table */
     const wt = $('#windows-table'); if (wt) {

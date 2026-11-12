@@ -242,7 +242,11 @@ def replication():
         if hs:
             stats[key] = {"hist": [round(float(v), 5) for v in np.mean(hs, axis=0)], "es50": r2(np.mean(c50)), "es99": r2(np.mean(c99))}
     out["risk_aversion"] = {"x0": -3.0, "dx": 0.1, **stats}
+    # Experiment 5.  The paper subtracts the risk-neutral price q (Section 5.3.1); scripts/diagnostics/exp5_reference_price.py
+    # computes the slope with that definition and with the network's own zero-cost price, and holds the paper's digitised points.
     r5 = {}
+    ref = R("W10_exp5_reference", "summary.json")
+    ref = json.load(open(ref)) if os.path.exists(ref) else {}
     for w in ("bs", "heston"):
         rows = {}
         for f in glob.glob(R(f"W3_R5_entropic_{w}", "cost_*", "seed*", "metrics.json")):
@@ -250,7 +254,16 @@ def replication():
         cs = sorted(c for c in rows if c > 0); p0 = float(np.mean(rows[0.0]))
         inc = [float(np.mean(rows[c])) - p0 for c in cs]
         r5[w] = {"cost": cs, "inc": [r2(v, 4) for v in inc], "slope": r2(np.polyfit(np.log(cs), np.log(inc), 1)[0], 3)}
+        if w in ref:
+            x = ref[w]
+            r5[w].update({"q": r2(x["q"], 4), "p0_network": r2(x["p0_network"], 4), "price": [r2(v, 4) for v in x["ours"]],
+                          "paper_price": [r2(v, 4) for v in x["paper"]], "inc_q": [r2(v - x["q"], 4) for v in x["ours"]],
+                          "paper_inc": [r2(v - x["q"], 4) for v in x["paper"]], "slope_q": [r2(v, 3) for v in x["slope_minus_q"]],
+                          "slope_net": [r2(v, 3) for v in x["slope_minus_network_p0"]], "paper_slope_dots": r2(x["slope_paper_dots"], 3)})
     out["cost_power"] = r5
+    # Experiments 3-5 under the paper's stated training setup (batch 256, constant learning rate), three evaluation modes
+    cl = R("W10_exp4_constlr", "summary.json")
+    out["constlr"] = {k: v for k, v in json.load(open(cl)).items() if k != "trajectory"} if os.path.exists(cl) else None   # the trajectories stay in summary.json
     r4 = {}
     for prev in ("true", "false"):
         v = [json.load(open(f))["metrics"]["deep"]["price"] for f in glob.glob(R("W3_R4_cost1pct", f"prev_{prev}", "seed*", "metrics.json"))]
