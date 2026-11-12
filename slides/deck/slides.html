@@ -184,7 +184,7 @@
             <p data-s="1">第一，方差互换的价格只有千分之三，对冲要持有约 360 份，网络输出很难达到。把报价放大一千倍，盈亏不变，问题消失。</p>
             <p data-s="2">第二，批归一化在训练和评估时用的统计量不同。同样 5 个网络，直接评估的价格从 2.0 到 165；重新估计统计量后全部回到 1.95。</p>
             <p data-s="3">第三，论文中方差互换的定价公式是连续时间的，用在离散模拟中，最后一步的价格变动可以提前算出。网络利用这一点套利，价格变成负数。改用离散求和后问题消失。</p>
-            <p data-s="4">实验 3 和 4，同样的网络我们的价格更低；按论文写明的设置重训，也仍然低于论文。论文的数值没有能完全重现，最可能是它在这两个较难的问题上没有训练到收敛。</p>
+            <p data-s="4">实验 3 和 4，同样的网络我们的价格更低；按论文写明的设置重训，也仍然低于论文。论文的数值没有完全重现，最可能是它在这两个较难的问题上没有训练到收敛。</p>
         </div>
         <div lang="en">
             <p data-s="0">The first finding comes from the replication. Implemented as described, the price stalls at 2.5. Three issues the paper does not mention are the cause.</p>
@@ -266,7 +266,7 @@
             <p data-s="0">这是主要结果。竖线是 delta 对冲，CVaR 为 396 美元。点在右侧表示比 delta 差，横线是按交易日重抽样的 95% 区间。</p>
             <p data-s="1">Kumar 使用的不交易区间比 delta 低 2%，区间包含零，差异不显著。</p>
             <p data-s="2">直接用真实数据训练的网络都在右侧：前馈网络高 32%，LSTM 高 71%，与 Kumar 报告的结果一致。</p>
-            <p data-s="3">预训练后再用真实数据微调至少一轮，比 delta 高 8% 到 10%；微调在验证集上没有带来改善。</p>
+            <p data-s="3">预训练后再微调至少一轮，比 delta 高 8% 到 10%；微调在验证集上没有带来改善。</p>
             <p data-s="4">预训练后不做微调，结果回到竖线附近，与 delta 没有显著差异；这些网络持有的基本就是 delta。</p>
             <p data-s="5">换到留出的 19 天，结论相同。</p>
         </div>
@@ -328,7 +328,7 @@
             <p data-s="0">总结：五个实验的复现，加三项发现。</p>
             <p data-s="1">第一，复现结果对实现细节敏感：报价尺度、批归一化的统计量、定价与模拟的一致性。</p>
             <p data-s="2">第二，在模拟中，网络相对 BS delta 的优势大部分可以由最小方差 delta 得到，网络再低 2.5% 到 4.5%。</p>
-            <p data-s="3">第三，在几十天的真实数据上，直接训练的网络不如 delta 对冲；与 delta 持平的是在模拟器里学到 delta 的网络。</p>
+            <p data-s="3">第三，在几十天的真实数据上，直接训练的网络不如 delta 对冲；无显著差异的是在模拟器里学到 delta 的网络。</p>
             <p data-s="4">这三点的共同原因是：网络会利用训练环境中的所有规律，包括模拟器的不一致和小样本中的偶然走势。谢谢，欢迎提问。</p>
         </div>
         <div lang="en">
@@ -355,7 +355,7 @@
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">左图是加入交易成本的情况，成本从 0 到 1%。虚线是以 BS delta 为基础的最优规则，实线是以最小方差 delta 为基础的最优规则，青线是网络。网络始终最低，与实线的差是 3.0% 到 4.5%，配对区间均不含零。</p>
-            <p data-s="1">右图是带跳跃的 Bates 模型。网络比 BS delta 低 39%；含跳跃项的最小方差公式达到 5.85，网络比它再低 3.0%。下方是模型错配的结果：在 Heston 中训练的网络用于 Bates，比 Bates 的最优规则差 9% 到 29%；反过来，在 Bates 中训练的网络用于 Heston，与最优规则基本持平。</p>
+            <p data-s="1">右图是带跳跃的 Bates 模型。网络比 BS delta 低 39%；含跳跃项的最小方差公式达到 5.85，网络比它再低 3.0%。下方是模型错配的结果：在 Heston 中训练的网络用于 Bates，比 Bates 的最优规则差 9% 到 29%；反过来，在 Bates 中训练的网络用于 Heston，与最优规则只差 0.1%。</p>
         </div>
         <div lang="en">
             <p data-s="0">Left: trading costs from 0 to 1%. Dashed: the best rule built on the BS delta. Solid: the best rule built on the minimum-variance delta. Teal: the network. The network is always lowest, 3.0 to 4.5% below the solid line, and every paired interval excludes zero.</p>
