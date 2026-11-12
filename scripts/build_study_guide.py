@@ -15,6 +15,7 @@ import markdown
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs" / "study_guide"
 COMPRESS = False
+MAX_WIDTH, QUALITY = 1100, 68
 
 CSS = """
 /* layout: sidebar chapter list on wide screens, stacked on phones; one reading column */
@@ -90,9 +91,9 @@ def embed_images(body: str, base: Path) -> str:
                 from PIL import Image
                 im = Image.open(io.BytesIO(data)).convert("RGBA")
                 bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=im.split()[3])
-                if bg.width > 1100:
-                    bg = bg.resize((1100, round(bg.height * 1100 / bg.width)), Image.LANCZOS)
-                buf = io.BytesIO(); bg.save(buf, "JPEG", quality=68, optimize=True)
+                if bg.width > MAX_WIDTH:
+                    bg = bg.resize((MAX_WIDTH, round(bg.height * MAX_WIDTH / bg.width)), Image.LANCZOS)
+                buf = io.BytesIO(); bg.save(buf, "JPEG", quality=QUALITY, optimize=True)
                 data, mime = buf.getvalue(), "image/jpeg"
             except Exception:
                 pass
@@ -121,9 +122,11 @@ def main():
     ap.add_argument("--standalone", action="store_true", help="full HTML document instead of an artifact fragment")
     ap.add_argument("--title", default="深度对冲学习手册")
     ap.add_argument("--compress", action="store_true", help="re-encode large figures as JPEG (smaller page)")
+    ap.add_argument("--max_width", type=int, default=1100, help="with --compress: maximum figure width in pixels")
+    ap.add_argument("--quality", type=int, default=68, help="with --compress: JPEG quality")
     a = ap.parse_args()
-    global COMPRESS
-    COMPRESS = a.compress
+    global COMPRESS, MAX_WIDTH, QUALITY
+    COMPRESS = a.compress; MAX_WIDTH = a.max_width; QUALITY = a.quality
     files = sorted(GUIDE.glob("ch*.md"))
     if not files:
         raise SystemExit("no chapters found")
