@@ -59,7 +59,7 @@ def main():
 
     # ---------- late constant phase and after decay ----------
     for g, by_prev in sorted(groups.items()):
-        if g.startswith("early") or g.endswith("fp"):
+        if g.startswith("early") or g == "exp3fp":      # exp3fp repeats exp3_b256 with more statistics; exp1fp is experiment 1
             continue
         a = next(iter(next(iter(by_prev.values())).values()))["args"]
         const_iters = a["const_iters"]; late_from = const_iters * args.late_frac

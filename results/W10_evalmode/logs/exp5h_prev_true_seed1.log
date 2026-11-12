@@ -1,0 +1,3 @@
+it   2500 const lr 0.00500  recal 3.438  run0.1 4.103  run0.01 98.836  batch256 3.422  cost 1.065  t 89s
+it   5000 const lr 0.00500  recal 3.500  run0.1 3.909  run0.01 952.177  batch256 3.363  cost 1.038  t 194s
+it   7500 const lr 0.00500  recal 21.596  run0.1 39.846  run0.01 6.027  batch256 5.497  cost 1.038  t 297s

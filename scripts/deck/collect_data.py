@@ -261,6 +261,29 @@ def replication():
                           "paper_inc": [r2(v - x["q"], 4) for v in x["paper"]], "slope_q": [r2(v, 3) for v in x["slope_minus_q"]],
                           "slope_net": [r2(v, 3) for v in x["slope_minus_network_p0"]], "paper_slope_dots": r2(x["slope_paper_dots"], 3)})
     out["cost_power"] = r5
+    # Experiment 5 at all five cost levels: the paper's stated training setup, networks without the position input, band rules
+    e5 = {}
+    f = R("W10_exp5_constlr", "summary.json")
+    if os.path.exists(f):
+        x = json.load(open(f))
+        for w in ("bs", "heston"):
+            if w in x:
+                m = x[w]["modes"]["recal"]
+                e5.setdefault(w, {})["setup"] = {"price": [r2(v, 3) for v in m["late_prices"]], "slope": r2(m["late_slope"], 3), "seeds": x[w]["seeds"]}
+    f = R("W10_exp5_reference", "band_rule.json")
+    if os.path.exists(f):
+        x = json.load(open(f))
+        for w in ("bs", "heston"):
+            e5.setdefault(w, {})["rules"] = {k: {"price": [r2(v, 3) for v in x[w]["rules"][k]], "slope": r2(x[w]["slopes"][k], 3)} for k in ("target", "const", "scaled")}
+            e5[w]["rules_n"] = [x[w]["n_val"], x[w]["n_test"]]
+    for w in ("bs", "heston"):
+        fs = [R("W10_exp5_noprev", f"{w}_c{2 ** k}", "seed0", "metrics.json") for k in (10, 9, 8, 7, 6)]
+        if all(os.path.exists(f) for f in fs):
+            pr = [json.load(open(f))["metrics"]["deep"]["price"] for f in fs]
+            qq = r5[w].get("q")
+            e5.setdefault(w, {})["noprev"] = {"price": [r2(v, 3) for v in pr],
+                                              "slope": r2(np.polyfit(np.log(r5[w]["cost"]), np.log(np.array(pr) - qq), 1)[0], 3) if qq else None}
+    out["exp5_checks"] = e5
     # Experiments 3-5 under the paper's stated training setup (batch 256, constant learning rate), three evaluation modes
     cl = R("W10_exp4_constlr", "summary.json")
     out["constlr"] = {k: v for k, v in json.load(open(cl)).items() if k != "trajectory"} if os.path.exists(cl) else None   # the trajectories stay in summary.json

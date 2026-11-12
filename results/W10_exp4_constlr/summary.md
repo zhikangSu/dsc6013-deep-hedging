@@ -19,6 +19,16 @@ Late constant phase: checkpoints from step 10000 to 30000.
 | running average, momentum 0.1 | 45 | 80% | 1.275 |
 | running average, momentum 0.01 | 45 | 76% | 1.330 |
 
+## exp1fp: batch 256, ES 0.5, cost 0.0, constant lr 0.005 for 12500 steps
+
+Late constant phase: checkpoints from step 5000 to 12500.
+
+| network | evaluation | seeds | values | late constant phase: median | 25%-75% | min-max | mean cost | after decay: mean ± sd |
+|---|---|---|---|---|---|---|---|---|
+| recurrent (previous position as input) | statistics re-estimated | 3 | 12 | 2.00 | 1.99-2.02 | 1.98-2.05 | 0.00 | — |
+| recurrent (previous position as input) | running average, momentum 0.1 | 3 | 12 | 13.31 | 3.85-86.80 | 2.36-211.70 | 0.00 | — |
+| recurrent (previous position as input) | running average, momentum 0.01 | 3 | 12 | 70.05 | 14.86-913.23 | 3.48-5719.27 | 0.00 | — |
+
 ## exp3_b256: batch 256, ES 0.99, cost 0.0, constant lr 0.005 for 20000 steps
 
 Late constant phase: checkpoints from step 7500 to 20000.

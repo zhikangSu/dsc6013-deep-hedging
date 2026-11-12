@@ -134,7 +134,7 @@ def standardize(feat, mean, std):
     return (feat - mean) / std
 
 
-def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3, hidden=32, init=None, log=print, liquidate=True):
+def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3, hidden=32, init=None, log=print, liquidate=True, score_init=False):
     torch.manual_seed(seed)
     n_feat = tr["feat"].shape[-1]
     model = make_hedger(kind, n_feat, hidden)
@@ -145,6 +145,13 @@ def train_model(kind, tr, va, cost, device, seed, epochs=40, batch=512, lr=1e-3,
     opt = torch.optim.Adam(list(model.parameters()) + [w], lr=lr)
     N = tr["feat"].shape[0]
     best, best_state, best_epoch = float("inf"), copy.deepcopy(model.state_dict()), -1
+    if score_init:      # let early stopping keep the starting weights: score them on the validation set before any update
+        model.eval()
+        with torch.no_grad():
+            d = model(va["xfeat"], va["mask"], va["feat"][..., 3])
+            pnl, _, _, _ = episode_pnl(d, va["S"], va["V"], va["mask"], cost, liquidate=liquidate)
+            best = empirical_cvar(pnl / va["S"][:, 0], 0.95).item()
+        log(f"  {kind} seed {seed} start    val_cvar95(scaled) {best:.5f}")
     for ep in range(epochs):
         model.train()
         perm = torch.randperm(N, device=device)
@@ -201,6 +208,7 @@ def main():
     ap.add_argument("--no_exit_cost", action="store_true", help="do not charge the final liquidation (Kumar's convention)")
     ap.add_argument("--ww_k", type=float, default=None, help="cost parameter in the Whalley-Wilmott half-width (default: --cost)")
     ap.add_argument("--spread_mode", default="truncate", choices=["truncate", "drop"])
+    ap.add_argument("--score_init", action="store_true", help="with --init_dir: early stopping may keep the starting weights (they are scored first)")
     ap.add_argument("--eval_only", action="store_true", help="load <kind><tag>_seed<s>.pt from --out instead of training")
     ap.add_argument("--suffix", default=None, help="appended to output file names (default: _recheck with --eval_only)")
     args = ap.parse_args()
@@ -278,7 +286,7 @@ def main():
                 best_ep = float("nan")
             else:
                 model, best, best_ep = train_model(kind, data["train"], data.get("val", data["train"]), cost, dev, seed, epochs=args.epochs,
-                                                   lr=args.lr, init=init, log=log, liquidate=liq)
+                                                   lr=args.lr, init=init, log=log, liquidate=liq, score_init=args.score_init and init is not None)
                 torch.save(model.state_dict(), ckpt)
             for split in [s for s in ("val", "test", "ext") if s in data]:
                 pnl, c, nt, _ = eval_model(model, data[split], cost, liquidate=liq)

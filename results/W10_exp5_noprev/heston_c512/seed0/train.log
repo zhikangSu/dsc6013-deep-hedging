@@ -1,0 +1,16 @@
+config experiments/base_heston.yaml seed 0 device cpu overrides ['loss.type=entropic', 'loss.lam=1.0', 'cost_eps=0.001953125', 'model.use_prev=false', 'test.baselines=[]', 'test.save_pnl=false', 'test.keep_paths=0']
+it    500 loss 2.2473 val_risk 57.0598 mean_pnl -4.8119 cost 3.0938 lr 0.00500 t 131s
+it   1000 loss 2.1784 val_risk 66.0980 mean_pnl -6.3312 cost 4.6397 lr 0.00500 t 220s
+it   1500 loss 2.1438 val_risk 120.4442 mean_pnl -6.6157 cost 4.8832 lr 0.00500 t 294s
+it   2000 loss 2.0976 val_risk 9.3033 mean_pnl -2.8576 cost 1.1583 lr 0.00500 t 347s
+it   2500 loss 2.1210 val_risk 34.4845 mean_pnl -4.3800 cost 2.6841 lr 0.00500 t 399s
+it   3000 loss 2.0980 val_risk 25.0761 mean_pnl -2.5330 cost 0.8164 lr 0.00500 t 451s
+it   3500 loss 2.1874 val_risk 7.7586 mean_pnl -3.7175 cost 1.9971 lr 0.00500 t 502s
+it   4000 loss 2.0931 val_risk 6.0672 mean_pnl -2.6109 cost 0.9100 lr 0.00313 t 554s
+it   4500 loss 2.0872 val_risk 11.4711 mean_pnl -2.5293 cost 0.8217 lr 0.00174 t 607s
+it   5000 loss 2.0533 val_risk 3.0779 mean_pnl -2.4288 cost 0.7181 lr 0.00097 t 659s
+it   5500 loss 2.0582 val_risk 14.6718 mean_pnl -2.7790 cost 1.0757 lr 0.00054 t 714s
+it   6000 loss 2.0643 val_risk 5.9664 mean_pnl -2.0051 cost 0.2972 lr 0.00030 t 766s
+after BN recalibration: val_risk 2.0726 mean_pnl -1.9376 cost 0.2334
+deep           price 2.0661 mean_pnl -1.9344 std 0.5155 cvar99 3.4713 cost 0.2334 trades 29.21
+done in 791s

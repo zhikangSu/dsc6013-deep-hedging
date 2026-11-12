@@ -55,7 +55,8 @@ def pnl_from_deltas(deltas: torch.Tensor, prices: torch.Tensor, payoff: torch.Te
     """Terminal P&L of a short position in Z hedged with positions `deltas` (paper eq. (1), (34)).
 
     pnl = -Z + sum_k delta_k . (S_{k+1} - S_k) - sum_k eps * sum_i |delta_k^i - delta_{k-1}^i| S_k^i
-    with delta_{-1} = 0; the forced liquidation at maturity is free (paper Section 5.1).
+    with delta_{-1} = 0; the forced liquidation at maturity is free (paper Section 2.3: "In our numerical examples we have
+    assumed zero transaction costs at maturity").
     Returns pnl [N], cost [N], turnover [N] (sum of |trade| in units of the first instrument), n_trades [N].
     """
     d_prev = torch.cat([torch.zeros_like(deltas[:, :1]), deltas[:, :-1]], dim=1)

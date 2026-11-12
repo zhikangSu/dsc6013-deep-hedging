@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--eval_every", type=int, default=2500)
     ap.add_argument("--n_val", type=int, default=200000)
     ap.add_argument("--q", type=float, default=1.6918, help="risk-neutral price used for loss_pos_q")
+    ap.add_argument("--train_mode_eval", action="store_true", help="also price with batch norm in training mode on evaluation batches of --batch paths")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -96,17 +97,32 @@ def main():
     vpaths, vf, vp, vz = world.sample(args.n_val, dev)
     torch.manual_seed(args.seed + 1)
 
-    @torch.no_grad()
-    def price(m: nn.Module) -> dict:
-        m.eval()
-        d = policy_deltas(m, world, vpaths, vf, vp)
-        pnl, cost, turn, _ = pnl_from_deltas(d, vp, vz, args.cost)
+    def stats(pnl, cost, turn) -> dict:
         qs = torch.quantile(-pnl[:100000].double(), torch.tensor(QUANTILES, dtype=torch.float64))
         return {"price": risk_value(pnl, cfg["loss"]), "cost": cost.mean().item(), "turnover": turn.mean().item(),
                 "mean_loss": (-pnl).mean().item(), "std": pnl.std().item(), "loss_quantiles": [round(x, 4) for x in qs.tolist()],
                 "cvar50": empirical_cvar(pnl.double(), 0.5).item(), "cvar99": empirical_cvar(pnl.double(), 0.99).item(),
                 # mean of the positive part of the loss once the risk-neutral price is charged (the "mean loss" of the paper's Figure 7)
                 "loss_pos_q": torch.relu(-pnl - args.q).mean().item()}
+
+    @torch.no_grad()
+    def price(m: nn.Module) -> dict:
+        m.eval()
+        d = policy_deltas(m, world, vpaths, vf, vp)
+        pnl, cost, turn, _ = pnl_from_deltas(d, vp, vz, args.cost)
+        return stats(pnl, cost, turn)
+
+    @torch.no_grad()
+    def price_train_mode(m: nn.Module, bs: int) -> dict:
+        """Batch norm left in training mode at evaluation: every evaluation batch of `bs` paths is normalised with its own statistics."""
+        m.train()
+        out = [[], [], []]
+        for a in range(0, vf.shape[0] - bs + 1, bs):
+            d = m(vf[a:a + bs], vp[a:a + bs])
+            pnl, cost, turn, _ = pnl_from_deltas(d, vp[a:a + bs], vz[a:a + bs], args.cost)
+            for o, x in zip(out, (pnl, cost, turn)):
+                o.append(x)
+        return stats(*[torch.cat(o) for o in out])
 
     def checkpoint(it: int, phase: str, lr_now: float, t0: float) -> dict:
         rng = torch.get_rng_state()
@@ -118,13 +134,16 @@ def main():
             for b, mu, v in zip([x for x in m.modules() if isinstance(x, nn.BatchNorm1d)], shadow.mean, shadow.var):
                 b.running_mean.copy_(mu); b.running_var.copy_(v)
         rec["run0.01"] = price(m)
+        if args.train_mode_eval:
+            rec[f"batch{args.batch}"] = price_train_mode(copy.deepcopy(model), args.batch)
         recalibrate_bn(m, world, dev, n_batches=50, batch=4096, seed=args.seed)
         rec["recal"] = price(m)
         shadow.on = True
         model.train()
         torch.set_rng_state(rng)
+        tm = f"  batch{args.batch} {rec[f'batch{args.batch}']['price']:.3f}" if args.train_mode_eval else ""
         print(f"it {it:6d} {phase:5s} lr {lr_now:.5f}  recal {rec['recal']['price']:.3f}  run0.1 {rec['run0.1']['price']:.3f}  "
-              f"run0.01 {rec['run0.01']['price']:.3f}  cost {rec['recal']['cost']:.3f}  t {rec['time']:.0f}s", flush=True)
+              f"run0.01 {rec['run0.01']['price']:.3f}{tm}  cost {rec['recal']['cost']:.3f}  t {rec['time']:.0f}s", flush=True)
         return rec
 
     total = args.const_iters + args.decay_iters

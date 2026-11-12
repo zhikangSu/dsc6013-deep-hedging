@@ -1,0 +1,7 @@
+it   2500 const lr 0.00500  recal 4.157  run0.1 5.346  run0.01 17.165  batch256 4.168  cost 1.322  t 35s
+it   5000 const lr 0.00500  recal 4.116  run0.1 5.915  run0.01 11.400  batch256 4.128  cost 1.273  t 82s
+it   7500 const lr 0.00500  recal 4.116  run0.1 6.096  run0.01 16.039  batch256 4.127  cost 1.279  t 159s
+it  10000 const lr 0.00500  recal 4.097  run0.1 5.440  run0.01 10.254  batch256 4.108  cost 1.260  t 227s
+it  12500 const lr 0.00500  recal 4.120  run0.1 5.805  run0.01 12.057  batch256 4.132  cost 1.287  t 312s
+it  15000 decay lr 0.00122  recal 4.047  run0.1 4.265  run0.01 6.216  batch256 4.062  cost 1.222  t 384s
+it  17500 decay lr 0.00030  recal 4.033  run0.1 4.076  run0.01 4.277  batch256 4.050  cost 1.199  t 454s
