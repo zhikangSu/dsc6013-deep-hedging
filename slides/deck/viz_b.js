@@ -209,6 +209,11 @@ const CALC = {
     kc_scratch: () => { const g = DATA.btc.windows.kumar_cost_test.groups.scratch; return rng(g.filter(r => r.key !== 'band').map(r => r.pct)) + L(`（区间网络 ${signed(g.find(r => r.key === 'band').pct)}%）`, ` (band network ${signed(g.find(r => r.key === 'band').pct)}%)`); },
     kc_ft: () => { const g = DATA.btc.windows.kumar_cost_test.groups.finetune; return rng(g.filter(r => r.key !== 'band').map(r => r.pct)) + L(`（区间网络 ${signed(g.find(r => r.key === 'band').pct)}%）`, ` (band network ${signed(g.find(r => r.key === 'band').pct)}%)`); },
     kc_zs: () => rng(DATA.btc.windows.kumar_cost_test.groups.zeroshot.map(r => r.pct)),
+    // episodes built as in Kumar's paper (no entry filters, wide quotes dropped): free-form networks only
+    ke_scratch: () => rng(DATA.btc.windows.ke_test.groups.scratch.filter(r => r.key !== 'band').map(r => r.pct)),
+    ke_zs: () => rng(DATA.btc.windows.ke_test.groups.zeroshot.filter(r => r.key !== 'band').map(r => r.pct)),
+    ke_in: () => rng(['ffn_noprev', 'ffn_prev', 'ffn_lb4', 'lstm'].map(k => DATA.btc.ke_subsets.test['our cost'][k].inside.pct)),
+    ke_out: () => rng(['ffn_noprev', 'ffn_prev', 'ffn_lb4', 'lstm'].map(k => DATA.btc.ke_subsets.test['our cost'][k].outside.pct)),
     bn_running: () => { const a = DATA.ablation.b4096_cvar50.running; return L(`${a.min.toFixed(2)} 到 ${Math.round(a.max)}`, `${a.min.toFixed(2)} to ${Math.round(a.max)}`); },
     bn_recal: () => { const a = DATA.ablation.b4096_cvar50.recal; return L(`${a.min.toFixed(2)} 到 ${a.max.toFixed(2)}`, `${a.min.toFixed(2)} to ${a.max.toFixed(2)}`); },
     cheat_pnl: () => { const c = DATA.repl && DATA.repl.contswap; return c ? (c.mean_pnl.reduce((a, b) => a + b, 0) / c.mean_pnl.length).toFixed(1) : '…'; },

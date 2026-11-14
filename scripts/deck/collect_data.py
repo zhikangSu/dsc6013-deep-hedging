@@ -168,6 +168,19 @@ def btc():
                 d = summ[(summ.split == split) & (summ.family == "bs_delta")].iloc[0]
                 w.update({"episodes": int(d.n), "days": int(d.days), "delta_mean_cost": r2(d.cost, 2), "delta_trades": r2(d.trades, 1)})
                 out["windows"][f"{key}_{split}"] = w
+    # episodes built as in Kumar's paper: no entry filters, wide quotes dropped (scripts/btc_checks_kumar_episodes.sh)
+    KE = R("W10_btc_checks", "kumar_episodes")
+    for key, files, sc, zs, stag in (("ke", [f"{KE}/btc_paired.csv", f"{KE}/btc_paired_zeroshot.csv", f"{KE}/btc_paired_arch_zeroshot.csv"], [""], ["_zeroshot", "_arch_zeroshot"], ""),
+                                     ("ke_kc", [f"{KE}/btc_paired_kc.csv", f"{KE}/btc_paired_kc_zeroshot.csv"], ["_kc"], ["_kc_zeroshot"], "_kc")):
+        for split in ("test", "ext"):
+            w = window(key, split, files, sc, [], zs, {})
+            if w:
+                summ = pd.read_csv(f"{KE}/btc_summary{stag}.csv")
+                d = summ[(summ.split == split) & (summ.family == "bs_delta")].iloc[0]
+                w.update({"episodes": int(d.n), "days": int(d.days), "delta_mean_cost": r2(d.cost, 2), "delta_trades": r2(d.trades, 1)})
+                out["windows"][f"{key}_{split}"] = w
+    if os.path.exists(f"{KE}/subsets.json"):
+        out["ke_subsets"] = json.load(open(f"{KE}/subsets.json"))
     # absolute numbers of the rules in the main windows
     summ = pd.read_csv(f"{K}/btc_summary_recheck.csv")
     out["kumar_rules"] = {r.family: {"cvar": r2(r.cvar95, 1), "cost": r2(r.cost, 1), "trades": r2(r.trades, 1), "mean_pnl": r2(r.mean_pnl, 1)}

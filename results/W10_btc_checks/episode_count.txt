@@ -1,0 +1,20 @@
+16 days 2023-09-01 2024-12-01 | hourly rows 361366
+Kumar reports: 11,546 episodes; delta hedge tail 885 (sign reversed in his table); mean cost 9.70
+
+ours: entry filters, first uninterrupted run, no spread cap                    episodes   9094 | delta CVaR95: our cost   782.4, Kumar's cost   750.1 | mean cost (Kumar)   8.71
+ours + spread cap 50%, truncate (main results)                                 episodes   8064 | delta CVaR95: our cost   396.2, Kumar's cost   363.9 | mean cost (Kumar)   9.19
+ours + spread cap 50%, drop                                                    episodes   8507 | delta CVaR95: our cost   404.1, Kumar's cost   371.4 | mean cost (Kumar)   9.02
+no entry filters, first uninterrupted run, no cap                              episodes  12494 | delta CVaR95: our cost  1043.1, Kumar's cost  1012.1 | mean cost (Kumar)   8.39
+no entry filters, first uninterrupted run, cap 50% truncate                    episodes  10898 | delta CVaR95: our cost   424.7, Kumar's cost   393.2 | mean cost (Kumar)   8.94
+no entry filters, first uninterrupted run, cap 50% drop                        episodes  11509 | delta CVaR95: our cost   438.9, Kumar's cost   407.2 | mean cost (Kumar)   8.77
+ours but no moneyness filter only, no cap                                      episodes  10063 | delta CVaR95: our cost   978.9, Kumar's cost   946.7 | mean cost (Kumar)   8.55
+ours but no maturity filter only, no cap                                       episodes  11052 | delta CVaR95: our cost   916.7, Kumar's cost   885.4 | mean cost (Kumar)   8.69
+ours but no IV filter only, no cap                                             episodes   9094 | delta CVaR95: our cost   782.4, Kumar's cost   750.1 | mean cost (Kumar)   8.71
+ours but maturity >= 0 (same-day expiries allowed), <= 180 d, no cap           episodes   9552 | delta CVaR95: our cost   858.5, Kumar's cost   826.0 | mean cost (Kumar)   8.94
+ours but maturity >= 1 d, no upper limit, no cap                               episodes  10594 | delta CVaR95: our cost   853.8, Kumar's cost   822.7 | mean cost (Kumar)   8.48
+gaps allowed, no entry filters, no cap                                         episodes  13720 | delta CVaR95: our cost 31246.2, Kumar's cost 31210.1 | mean cost (Kumar)   9.07
+gaps allowed, no entry filters, quotes above 50% spread dropped                episodes  12818 | delta CVaR95: our cost   664.2, Kumar's cost   629.2 | mean cost (Kumar)   9.39
+gaps allowed, our entry filters, quotes above 50% spread dropped               episodes   9382 | delta CVaR95: our cost   551.0, Kumar's cost   514.9 | mean cost (Kumar)   9.61
+gaps allowed, no entry filters, 50% dropped, min steps 2                       episodes  13089 | delta CVaR95: our cost   657.1, Kumar's cost   622.3 | mean cost (Kumar)   9.29
+gaps allowed, no entry filters, 50% dropped, min steps 3                       episodes  12954 | delta CVaR95: our cost   660.6, Kumar's cost   625.7 | mean cost (Kumar)   9.34
+gaps allowed, no entry filters, 50% dropped, min steps 5                       episodes  12659 | delta CVaR95: our cost   668.3, Kumar's cost   633.3 | mean cost (Kumar)   9.41

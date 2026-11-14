@@ -100,8 +100,10 @@ def windows_table(zh, cols):
     W = D["btc"]["windows"]; T = lambda z, e: z if zh else e
     rows = [[T("delta 对冲的 ES 0.95（美元）/ 测试回合 / 天数", "delta hedge ES 0.95 (USD) / test episodes / days")] + [f"{W[k]['delta_cvar']:.0f} / {W[k]['episodes']} / {W[k]['days']}" for k, _ in cols]]
     for g, gz, ge in GROUPS:
-        rows.append([f"*{gz if zh else ge}*"] + [""] * len(cols))
         base = W[cols[0][0]]["groups"][g]
+        if not base:
+            continue
+        rows.append([f"*{gz if zh else ge}*"] + [""] * len(cols))
         for r0 in base:
             if g == "rule" and r0["key"] == "leland":
                 continue
@@ -219,8 +221,32 @@ def t_a13(zh):
     return table(head, rows)
 
 
+def t_a14(zh):
+    """Real-data experiment rerun on episodes built as in Kumar's paper (results/W10_btc_checks/kumar_episodes)."""
+    T = lambda z, e: z if zh else e
+    return windows_table(zh, [("ke_test", T("我们的成本口径：Kumar 窗口", "Our cost convention: Kumar's window")), ("ke_ext", T("我们的成本口径：留出窗口", "Our cost convention: held-out window")),
+                              ("ke_kc_test", T("Kumar 的成本口径：Kumar 窗口", "Kumar's cost convention: Kumar's window")), ("ke_kc_ext", T("Kumar 的成本口径：留出窗口", "Kumar's cost convention: held-out window"))])
+
+
+def t_a15(zh):
+    """Pretrained networks without fine-tuning, inside and outside the entry filters of the main results."""
+    S = D["btc"]["ke_subsets"]; T = lambda z, e: z if zh else e
+    cols = [("test", "our cost", "inside"), ("test", "our cost", "outside"), ("test", "Kumar's cost", "inside"), ("test", "Kumar's cost", "outside"),
+            ("ext", "our cost", "inside"), ("ext", "our cost", "outside")]
+    lab = {"test": T("Kumar 窗口", "Kumar's window"), "ext": T("留出窗口", "held-out window"), "our cost": T("我们的成本口径", "our cost"), "Kumar's cost": T("Kumar 的成本口径", "Kumar's cost"),
+           "inside": T("范围内", "inside"), "outside": T("范围外", "outside")}
+    head = [T("策略（预训练，不微调）", "Strategy (pretrained, not fine-tuned)")] + [f"{lab[a]}，{lab[b]}，{lab[c]}" if zh else f"{lab[a]}, {lab[b]}, {lab[c]}" for a, b, c in cols]
+    first = S["test"]["our cost"]["ffn_noprev"]
+    rows = [[T("回合数 / delta 对冲的 ES 0.95（美元）", "Episodes / delta hedge ES 0.95 (USD)")] + [f"{S[a][b]['ffn_noprev'][c]['n']} / {S[a][b]['ffn_noprev'][c]['delta_cvar']:.0f}" for a, b, c in cols]]
+    names = {"ffn_noprev": ("前馈网络", "Feed-forward"), "ffn_prev": ("前馈 + 上一期持仓", "Feed-forward + previous position"), "ffn_lb4": ("前馈，看最近 4 步", "Feed-forward, 4-step look-back"),
+             "lstm": ("LSTM", "LSTM"), "band": ("区间网络", "Band network")}
+    for k, (z, e) in names.items():
+        rows.append([T(z, e)] + [cell(S[a][b][k][c], zh) for a, b, c in cols])
+    return table(head, rows)
+
+
 BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11,
-          "TABLE_A12": t_a12, "TABLE_A13": t_a13}
+          "TABLE_A12": t_a12, "TABLE_A13": t_a13, "TABLE_A14": t_a14, "TABLE_A15": t_a15}
 
 
 def main():
