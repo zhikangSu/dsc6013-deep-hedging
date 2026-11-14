@@ -1,0 +1,171 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>汇报讲稿</title><style>
+body{max-width:900px;margin:40px auto;padding:0 20px;font-family:-apple-system,"PingFang SC","Microsoft YaHei",Helvetica,sans-serif;
+     line-height:1.65;color:#1f2328;background:#fff}
+h1{font-size:1.7em;border-bottom:2px solid #ddd;padding-bottom:.3em}
+h2{font-size:1.35em;margin-top:2em;border-bottom:1px solid #eee;padding-bottom:.2em}
+h3{font-size:1.1em;margin-top:1.6em}
+table{border-collapse:collapse;margin:1em 0;font-size:.92em;width:100%}
+th,td{border:1px solid #d0d7de;padding:5px 9px;text-align:left;vertical-align:top}
+th{background:#f6f8fa}
+img{max-width:100%;display:block;margin:1em auto}
+code{background:#f6f8fa;padding:1px 4px;border-radius:3px;font-size:.9em}
+.slide{border:1px solid #d0d7de;border-radius:8px;padding:18px 24px;margin:26px 0;background:#fafbfc}
+.slide h2{margin-top:0;border:none}
+.slide .num{color:#888;font-size:.85em}
+.notes{color:#57606a;font-size:.9em;border-top:1px dashed #ccc;margin-top:12px;padding-top:8px}
+</style></head><body><h1>讲稿（由 slides/deck/slides.html 的备注生成，勿手改）</h1>
+<p>数字以幻灯片上显示的为准。按 N 可以在演示里直接看到当前这一步对应的讲稿。正文 11 页按 7 分钟准备。</p>
+<h2>中文</h2>
+<h3>Deep Hedging：论文复现与三项发现</h3>
+<p>（点击 0）大家好，我们是第 8 组。我们复现的论文是 Deep Hedging，它用神经网络学习期权的对冲策略。汇报分两部分：先讲复现，再讲复现之外的三项发现。</p>
+<h3>期权卖方多数时候不用赔付，少数时候损失很大</h3>
+<p>（点击 0）银行卖出一份看涨期权，行权价 100。到期时股价高于 100，银行要赔付差额。</p>
+<p>（点击 1）这条路径上股价涨到 107，不对冲的卖方到期赔付 7。</p>
+<p>（点击 2）如果每天按 delta 这个比例持有股票，股票盈利 5.3，净支出降到 1.8。</p>
+<p>（点击 3）换一条下跌的路径：不对冲不用赔，对冲的一方在股票上亏 1.7。两种情况下，对冲后的净支出都接近期权的理论价格。</p>
+<p>（点击 4）我们用 CVaR 95% 衡量风险，即 50 万条路径中最坏 5% 的平均损失：不对冲是 8.4，delta 对冲是 5.3。</p>
+<h3>Deep Hedging：神经网络直接输出每天的持仓，在模拟路径上以尾部损失为目标训练</h3>
+<p>（点击 0）传统做法是先假设一个市场模型，再推导 delta 的公式。论文不推导公式，直接训练策略。</p>
+<p>（点击 1）每个交易日一个子网络，输入当天的价格、方差和上期持仓，输出当期持仓。</p>
+<p>（点击 2）到期后计算每条路径的盈亏，损失函数只计入最坏的那部分。</p>
+<p>（点击 3）再用梯度更新参数，每步 4096 条新路径，共 8000 步。这个方法只需要模拟器，不需要解析公式。</p>
+<h3>实验 1–2：训练后，网络的对冲与 Heston 模型对冲重合</h3>
+<p>（点击 0）第一个实验没有交易成本，基准是 Heston 模型对冲，即橙色线。左图是对冲误差的分布，右图是第 15 天的持仓，青色是未训练的网络。</p>
+<p>（点击 1）训练 8000 步后，网络的误差分布和持仓曲线都与模型对冲重合，价格从 4.6 降到 1.95。</p>
+<p>（点击 2）论文报告 1.94，我们 5 个种子的结果是 1.954，数值吻合。</p>
+<h3>论文的五个实验：三个数值吻合；另外两个，我们的价格更低</h3>
+<p>（点击 0）论文有五个主要实验，我们都做了。</p>
+<p>（点击 1）前两个刚才已经看到：价格 1.94 对 1.954，持仓与模型对冲平均相差 0.013，数值吻合。</p>
+<p>（点击 2）第三个把目标换成 CVaR 99%，尾部变短；价格是 2.64，论文是 3.49，我们更低。</p>
+<p>（点击 3）第四个加入 1% 的成本，比较是否输入上期持仓。论文是 5.51 对 6.74，相差 22%；我们是 4.20 对 4.23，都更低，只差 0.7%。</p>
+<p>（点击 4）第五个是价格随成本增长的指数：论文图中的点是 0.69，我们是 0.70，数值吻合。实验 3 和 4 的差异下一页说明。</p>
+<h3>能否复现，取决于三个论文没有说明的实现问题</h3>
+<p>（点击 0）第一项发现来自复现过程。按论文的描述直接实现，价格停在 2.5。原因是三个论文没有说明的实现问题。</p>
+<p>（点击 1）第一，方差互换的价格只有千分之三，对冲要持有约 360 份，网络输出很难达到。把报价放大一千倍，盈亏不变，问题消失。</p>
+<p>（点击 2）第二，批归一化在训练和评估时用的统计量不同。同样 5 个网络，直接评估的价格从 2.0 到 165；重新估计统计量后全部回到 1.95。</p>
+<p>（点击 3）第三，论文中方差互换的定价公式是连续时间的，用在离散模拟中，最后一步的价格变动可以提前算出。网络利用这一点套利，价格变成负数。改用离散求和后问题消失。</p>
+<p>（点击 4）实验 3 和 4，同样的网络我们的价格更低；按论文写明的设置重训，也仍然低于论文。论文的数值没有完全重现，最可能是它在这两个较难的问题上没有训练到收敛。</p>
+<h3>只用股票对冲：网络比 BS delta 低 ，其中 用最小方差 delta 即可得到</h3>
+<p>（点击 0）第二项发现。只用股票对冲时，BS delta 的 CVaR 是 5.29，网络是 4.54，低 14%。</p>
+<p>（点击 1）Heston 模型中，股价下跌时波动率上升，因此只用股票对冲时持股应少于 BS delta。这个修正有现成的公式，即最小方差 delta，期初持股从 0.51 降到 0.30。</p>
+<p>（点击 2）把它加入比较，CVaR 是 4.73。14% 的改进中，10.6 个百分点来自这个公式，网络在公式之上再低 4.0%。</p>
+<p>（点击 3）同一条路径上，网络的持仓比 BS delta 更接近最小方差 delta，持股更少。</p>
+<p>（点击 4）加入交易成本或跳跃，结论相同：带跳跃的模型里，39 个点中有 37 个来自公式。网络超出公式的部分是 2.5% 到 4.5%，它的主要作用是在没有解析公式时找到接近最优的策略。</p>
+<h3>真实数据：Deribit 比特币期权， 个交易日， 个对冲回合</h3>
+<p>（点击 0）第三项发现用真实数据：Deribit 比特币期权每月第一天的报价，共 75 天。每个期权按小时对冲，最多 24 步，称为一个回合，每笔成本万分之五。</p>
+<p>（点击 1）划分沿用 Kumar：27 天训练，4 天验证，16 天测试；2025 到 2026 年的 19 天留作最终检验。</p>
+<p>（点击 2）比较三类策略：规则、直接用真实数据训练的网络、在模拟器中预训练的网络。</p>
+<h3>直接用真实数据训练的网络比 delta 对冲差 ；模拟器预训练、不微调的网络与 delta 无显著差异</h3>
+<p>（点击 0）这是主要结果。竖线是 delta 对冲，CVaR 为 396 美元。点在右侧表示比 delta 差，横线是按交易日重抽样的 95% 区间。</p>
+<p>（点击 1）Kumar 使用的不交易区间比 delta 低 2%，区间包含零，差异不显著。</p>
+<p>（点击 2）直接用真实数据训练的网络都在右侧：前馈网络高 32%，LSTM 高 71%，与 Kumar 报告的结果一致。</p>
+<p>（点击 3）预训练后再微调至少一轮，比 delta 高 8% 到 10%；微调在验证集上没有带来改善。</p>
+<p>（点击 4）预训练后不做微调，结果回到竖线附近，与 delta 没有显著差异；这些网络持有的基本就是 delta。</p>
+<p>（点击 5）换到留出的 19 天，结论相同。</p>
+<h3>训练样本很少：4650 个训练回合只来自 27 个交易日</h3>
+<p>（点击 0）直接训练更差，最可能的原因是样本量。模拟器每步生成 4096 条相互独立的路径，总计三千多万条；真实数据的训练集只有 27 天。</p>
+<p>（点击 1）27 天包含 4650 个回合，但同一天的期权共用一条比特币价格路径，盈亏高度相关，有效样本量接近 27。</p>
+<p>（点击 2）样本少，网络就会拟合训练期的行情方向。右图每个点是一个模型：持仓偏离 delta 越多，尾部损失越高。</p>
+<p>（点击 3）如果原因是样本量，增加天数应该缩小差距。训练天数从 6 天加到 52 天，差距从 49% 到 69% 降到 8% 到 11%，区间仍不含零。</p>
+<h3>结论：五个实验的复现与三项发现</h3>
+<p>（点击 0）总结：五个实验的复现，加三项发现。</p>
+<p>（点击 1）第一，复现结果对实现细节敏感：报价尺度、批归一化的统计量、定价与模拟的一致性。</p>
+<p>（点击 2）第二，在模拟中，网络相对 BS delta 的优势大部分可以由最小方差 delta 得到，网络再低 2.5% 到 4.5%。</p>
+<p>（点击 3）第三，在几十天的真实数据上，直接训练的网络不如 delta 对冲；无显著差异的是在模拟器里学到 delta 的网络。</p>
+<p>（点击 4）这三点的共同原因是：网络会利用训练环境中的所有规律，包括模拟器的不一致和小样本中的偶然走势。谢谢，欢迎提问。</p>
+<h3>备用页 · 有交易成本或跳跃时结论相同：改进主要来自公式，网络再低</h3>
+<p>（点击 0）左图是加入交易成本的情况，成本从 0 到 1%。虚线是以 BS delta 为基础的最优规则，实线是以最小方差 delta 为基础的最优规则，青线是网络。网络始终最低，与实线的差是 3.0% 到 4.5%，配对区间均不含零。</p>
+<p>（点击 1）右图是带跳跃的 Bates 模型。网络比 BS delta 低 39%；含跳跃项的最小方差公式达到 5.85，网络比它再低 3.0%。下方是模型错配的结果：在 Heston 中训练的网络用于 Bates，比 Bates 的最优规则差 9% 到 29%；反过来，在 Bates 中训练的网络用于 Heston，与最优规则只差 0.1%。</p>
+<h3>备用页 · 训练天数从 6 到 52：CVaR 95% 相对 delta 对冲的差（%，括号内为按天重抽样的 95% 区间）</h3>
+<p>（点击 0）如果被问到“数据更多会怎样”：我们用已有数据做了训练天数的实验。训练集取 2024 年 9 月之前最近的 6、12、24、36、52 天，测试集是 2025 到 2026 年的 19 天。直接训练的四种自由形式网络与 delta 的差距随天数单调缩小，52 天时为 8% 到 11%，区间仍不含零。预训练后微调的网络在 12 天及以上时为 0% 到 6%，多数区间包含零。没有任何策略显著好于 delta。免费数据每月只有一天，目前可得约 83 天，我们用了 75 天；要明显增加天数需要付费的逐日数据。差距在多少天时消失，我们没有数据可以回答。</p>
+<h3>备用页 · 与 Kumar 的定性结论一致，数值不可直接比较；按他的成本口径重算，结论不变</h3>
+<p>（点击 0）如果被问到数值为什么和 Kumar 不同：口径不同。他每笔收 2.5 个基点、不收平仓成本，我们收 5 个基点、建仓平仓都收；他剔除宽价差报价，我们截断回合。按他的成本口径重算，delta 对冲的平均成本是 9.2 美元，接近他报告的 9.7，说明我们对他成本定义的理解基本正确。在他的口径下重跑全部网络，结论不变。他表中的尾部指标是负数，与他的公式符号相反，原因我们无法确认。</p>
+<h3>备用页 · 缺少这两步，价格停在 2.0 到 2.5，达不到 1.94</h3>
+<p>（点击 0）两个实现细节。第一，方差互换的价格量级是千分之三，对冲需要三百多份，网络输出很难达到，所以把报价放大一千倍；盈亏不变，网络输出回到 1 附近。第二，批归一化在训练和评估时使用的统计量不同，训练结束后要用新路径重新估计，否则同一个网络的价格可以从 2.0 到 165 不等。</p>
+<h3>备用页 · 分布的主体与论文一致，差异集中在最坏的 1%</h3>
+<p>（点击 0）论文图 7 下方有一张表，我们逐项对照。平均损失和 CVaR 50% 两边接近，说明分布的主体一致；差异集中在 CVaR 99%，论文的尾部更厚。论文的批大小是 256，每个批次中最坏的 1% 只有两三条路径；我们用 4096，并让学习率在后段衰减。右表是按论文的批大小重新训练的结果。</p>
+<h3>备用页 · 实验 4：同样的两种网络，我们得到 4.20 和 4.23，收敛后只差 0.7%</h3>
+<p>（点击 0）实验 4：论文图 5 的两个价格是 5.51 和 6.74。同样的两种网络，我们训练到收敛是 4.20 和 4.23，价格更低，两种结构只差 0.7%。论文的数值我们没有能完全重现。按论文写明的批大小 256、不衰减的学习率训练，权重本身是 4.58 和 4.62；如果再用滑动平均统计量评估，会得到 5.21 和 6.98，接近论文，但同样的评估用在第一个实验上得到 13，论文是 1.94，所以不能认定论文是这样做的。最可能的解释是论文在这个较难的问题上没有训练到收敛。实验 5：论文减去的是风险中性价格，按这个算法我们的指数是 0.70，论文图上的点是 0.69，五个成本水平上的价格相差不到 1%。Heston 模型成本高时我们的价格更低，这一处也没有重现论文的数值。</p>
+<h3>备用页 · 四个窗口：CVaR 95% 相对 delta 对冲的差（%，括号内为按天重抽样的 95% 区间）</h3>
+<p>（点击 0）四个窗口的完整结果。Kumar 窗口、2024 年滚动窗口和 2025 到 2026 年的留出窗口结论一致。2021 年窗口只有 3 个测试日，区间很宽；该窗口中学习策略的点估计更好，但不能据此外推。</p>
+<h3>备用页 · CVaR 95%，只用股票对冲， 条共同测试路径</h3>
+<p>（点击 0）模拟基准的完整数值：上半部分是 Heston 模型（无跳跃），下半部分是 Bates 模型（有跳跃）。</p>
+<h3>备用页 · 局限与补充实验</h3>
+<p>（点击 0）局限：真实数据是每月第一天的免费快照，共 75 天，只有比特币；成本固定，按中间价成交；回合的构造与 Kumar 不完全相同。模拟中“网络再低 2.5% 到 4.5%”是相对我们所选规则族内的最优规则，不排除存在更好的规则。</p>
+<h2>English</h2>
+<h3>Deep Hedging: a replicationand three findings</h3>
+<p>(click 0) Hello, we are Group 8. We replicated Deep Hedging, a paper that trains a neural network to hedge options. First the replication, then three findings beyond it.</p>
+<h3>An option seller usually pays nothing and occasionally takes a large loss</h3>
+<p>(click 0) A bank sells a call option with strike 100. If the stock ends above 100, the bank pays the difference.</p>
+<p>(click 1) Here the stock ends at 107, and the unhedged seller pays 7.</p>
+<p>(click 2) Holding delta shares each day, the shares gain 5.3 and the net outlay falls to 1.8.</p>
+<p>(click 3) On a falling path the hedger loses 1.7 on the shares. Either way the hedged outlay is close to the option’s theoretical price.</p>
+<p>(click 4) We measure risk by CVaR 95%, the average loss in the worst 5% of 500,000 paths: 8.4 unhedged, 5.3 with the delta hedge.</p>
+<h3>Deep hedging: a neural network outputs each day’s position and is trained on simulated paths to minimise tail loss</h3>
+<p>(click 0) The classical approach derives delta from a market model. The paper trains the strategy directly.</p>
+<p>(click 1) Each trading day has a sub-network. It takes the price, the variance and the previous position, and outputs the current position.</p>
+<p>(click 2) At expiry the loss function counts only the worst part of the P&amp;L distribution.</p>
+<p>(click 3) Gradients update the parameters over 8,000 steps of 4,096 fresh paths. The method needs a simulator, not a formula.</p>
+<h3>Experiments 1–2: after training, the network’s hedge coincides with the Heston model hedge</h3>
+<p>(click 0) Experiment one has no trading cost. The Heston model hedge, in amber, is the benchmark. Left: hedging errors. Right: the position on day 15. Teal is the untrained network.</p>
+<p>(click 1) After 8,000 steps the network coincides with the model hedge, and the price falls from 4.6 to 1.95.</p>
+<p>(click 2) The paper reports 1.94; our five seeds give 1.954.</p>
+<h3>The paper’s five experiments: three match; in the other two our prices are lower</h3>
+<p>(click 0) The paper has five main experiments; we ran all five.</p>
+<p>(click 1) The first two match: a price of 1.94 against 1.954, and positions within 0.013 of the model hedge.</p>
+<p>(click 2) The third uses CVaR 99%, which shortens the tail; our price is 2.64, below the paper’s 3.49.</p>
+<p>(click 3) The fourth adds a 1% cost and the previous position as an input. The paper reports 5.51 against 6.74, a 22% gap; we get 4.20 against 4.23, both lower and 0.7% apart.</p>
+<p>(click 4) The fifth is the exponent of price growth in cost: theory gives two thirds, the paper’s points give 0.69, and we get 0.70. The next slide discusses experiments 3 and 4.</p>
+<h3>Replication depends on three implementation issues the paper does not mention</h3>
+<p>(click 0) The first finding comes from the replication. Implemented as described, the price stalls at 2.5. Three issues the paper does not mention are the cause.</p>
+<p>(click 1) One: the variance swap is priced near 0.003, so the hedge needs about 360 units, which the network output rarely reaches. Quoting it a thousand times larger fixes this without changing the P&amp;L.</p>
+<p>(click 2) Two: batch normalisation uses different statistics in training and evaluation. The same five networks price between 2.0 and 165; after re-estimating the statistics, all return to 1.95.</p>
+<p>(click 3) Three: the paper’s continuous-time pricing formula makes the last price move predictable in a discrete simulation. The network exploits this arbitrage, earns 2.3 per path, and the price turns negative. A discrete sum avoids it.</p>
+<p>(click 4) In experiments 3 and 4 the same networks price lower in our runs, also when re-trained with the paper’s stated setup. We could not fully reproduce its values; most likely its networks had not converged on these harder problems.</p>
+<h3>Stock-only hedging: the network is  below the BS delta; the minimum-variance delta alone gives</h3>
+<p>(click 0) The second finding. With the stock alone, the BS delta has a CVaR of 5.29 and the network 4.54, 14% lower.</p>
+<p>(click 1) In the Heston model volatility rises when the price falls, so one should hold fewer shares than the BS delta. The minimum-variance delta is a known formula for this: the initial holding drops from 0.51 to 0.30.</p>
+<p>(click 2) It scores 4.73. So 10.6 of the 14 points come from the formula, and the network is a further 4.0% lower.</p>
+<p>(click 3) Along one path the network’s position is closer to the formula than to the BS delta, and lower.</p>
+<p>(click 4) Costs and jumps give the same picture: with jumps, 37 of 39 points come from the formula. The network adds 2.5 to 4.5%; its main use is finding a near-optimal strategy when no formula exists.</p>
+<h3>Real data: Bitcoin options on Deribit,  days,  hedging episodes</h3>
+<p>(click 0) The third finding uses real data: Deribit Bitcoin option quotes on the first day of each month, 75 days. Each option is hedged hourly for up to 24 steps, one episode, at 5 basis points per trade.</p>
+<p>(click 1) Following Kumar: 27 days to train, 4 to validate, 16 to test. The 19 days of 2025–26 are held out.</p>
+<p>(click 2) We compare rules, networks trained directly on real data, and networks pretrained in a simulator.</p>
+<h3>Networks trained on real data are  worse than the delta hedge; simulator-pretrained networks without fine-tuning are on par with it</h3>
+<p>(click 0) The main result. The vertical line is the delta hedge, CVaR 396 dollars. Points to the right are worse; bars are 95% intervals from resampling trading days.</p>
+<p>(click 1) Kumar’s no-trade band is 2% lower; the interval includes zero.</p>
+<p>(click 2) Networks trained directly on real data are all worse: feed-forward by 32%, the LSTM by 71%, as Kumar reports.</p>
+<p>(click 3) Pretrained and fine-tuned for at least one epoch, the networks are 8–10% above delta; fine-tuning did not improve the validation score.</p>
+<p>(click 4) Pretrained without fine-tuning, they show no significant difference from delta; what they hold is essentially the delta.</p>
+<p>(click 5) The 19 held-out days show the same pattern.</p>
+<h3>Few training samples: 4,650 training episodes come from only 27 trading days</h3>
+<p>(click 0) The likeliest cause is sample size. The simulator gives over thirty million independent paths; the real training set has 27 days.</p>
+<p>(click 1) Those days hold 4,650 episodes, but same-day options share one Bitcoin path, so the effective sample size is close to 27.</p>
+<p>(click 2) With so few samples the network fits the market direction of the training period. Each point is a model: the further from delta, the higher the tail loss.</p>
+<p>(click 3) If sample size is the cause, more days should help. From 6 to 52 training days, tested on the held-out window, the gap falls from 49–69% to 8–11%, though the intervals still exclude zero.</p>
+<h3>Conclusions: five experiments replicated, three findings</h3>
+<p>(click 0) To conclude: five experiments replicated, three findings.</p>
+<p>(click 1) One: the replication is sensitive to the quoting scale, the batch-norm statistics, and consistency between pricing and simulation.</p>
+<p>(click 2) Two: in simulation most of the network’s edge is available from the minimum-variance delta; the network adds 2.5 to 4.5%.</p>
+<p>(click 3) Three: with a few dozen days of real data, networks trained directly are worse than the delta hedge; those that match it learned the delta in a simulator.</p>
+<p>(click 4) The common cause: the network exploits every regularity in its training environment, including simulator inconsistencies and chance moves in a small sample. Thank you.</p>
+<h3>Backup · With trading costs or jumps the result holds: most of the improvement is the formula, the network adds</h3>
+<p>(click 0) Left: trading costs from 0 to 1%. Dashed: the best rule built on the BS delta. Solid: the best rule built on the minimum-variance delta. Teal: the network. The network is always lowest, 3.0 to 4.5% below the solid line, and every paired interval excludes zero.</p>
+<p>(click 1) Right: the Bates model with jumps. The network is 39% below the BS delta; the minimum-variance formula with the jump term reaches 5.85, and the network is a further 3.0% lower. Below is the misspecification result: networks trained in Heston and used in Bates are 9 to 29% worse than the best Bates rule, while networks trained in Bates and used in Heston are level with the best rule.</p>
+<h3>Backup · From 6 to 52 training days: CVaR 95% relative to delta (%, 95% day-bootstrap interval in brackets)</h3>
+<p>(click 0) If asked what more data would do: we ran a training-days experiment on the data we have. The training set is the 6, 12, 24, 36 or 52 most recent days before September 2024; the test set is the 19 days of 2025–26. The gap of the four directly trained free-form networks falls monotonically with the number of days and is 8–11% at 52 days, with intervals that still exclude zero. Pretrained and fine-tuned networks are at 0–6% from 12 days on, and most of those intervals include zero. No strategy is significantly better than delta. The free data have one day per month, about 83 days to date, of which we use 75; substantially more days would require paid daily data. We have no data to say at how many days the gap would close.</p>
+<h3>Backup · Consistent with Kumar’s qualitative finding; the numbers are not directly comparable, and the finding holds under his cost convention</h3>
+<p>(click 0) If asked why our numbers differ from Kumar’s: the conventions differ. He charges 2.5 bps per trade and no liquidation cost; we charge 5 bps including entry and liquidation. He drops wide-spread quotes; we truncate episodes. Under his cost convention our delta hedge costs 9.2 dollars on average, close to his 9.7, so our reading of his cost definition is broadly right. Re-running every network under his convention leaves the conclusions unchanged. The tail metric in his table is negative, opposite to his own formula; we cannot confirm why.</p>
+<h3>Backup · Without these two steps the price stalls at 2.0–2.5 and does not reach 1.94</h3>
+<p>(click 0) Two implementation details. First, the variance swap is priced around three thousandths, so hedging with it needs positions in the hundreds, which a network output reaches slowly; we quote it a thousand times larger, which leaves the P&amp;L unchanged and keeps outputs near one. Second, batch normalisation uses different statistics in training and evaluation; they must be re-estimated on fresh paths after training, otherwise the same network can price anywhere from 2.0 to 165.</p>
+<h3>Backup · The body of the distribution matches the paper; the difference is in the worst 1%</h3>
+<p>(click 0) Below Figure 7 the paper has a table, and we compared each entry. Mean loss and CVaR 50% are close on both sides, so the body of the distribution agrees; the difference is in CVaR 99%, where the paper’s tail is fatter. The paper trains with a batch size of 256, where the worst 1% of a batch is two or three paths; we use 4,096 and decay the learning rate late in training. The table on the right shows our re-runs with the paper’s batch size.</p>
+<h3>Backup · Experiment 4: the same two networks price at 4.20 and 4.23 here, 0.7% apart at convergence</h3>
+<p>(click 0) Experiment 4: the paper’s Figure 5 reports 5.51 and 6.74. The same two networks trained to convergence give 4.20 and 4.23 here: lower prices, 0.7% apart. We could not fully reproduce the paper’s values. With its stated batch size of 256 and a constant learning rate the weights price at 4.58 and 4.62; evaluated with running averages they give 5.21 and 6.98, close to the paper, but the same evaluation gives 13 in the first experiment, where the paper has 1.94, so we do not conclude that this is what the paper did. The likeliest reading is that its networks had not converged on this harder problem. Experiment 5: the paper subtracts the risk-neutral price; on that definition our exponent is 0.70 and the paper’s points give 0.69, with prices within 1% at all five cost levels. In the Heston model our prices are lower at high costs, and there too we could not reproduce the paper’s values.</p>
+<h3>Backup · Four windows: CVaR 95% relative to delta (%, 95% day-bootstrap interval in brackets)</h3>
+<p>(click 0) Full results for four windows. Kumar’s window, the 2024 rolling window and the held-out 2025–26 window agree. The 2021 window has only three test days and very wide intervals; learned strategies have better point estimates there, which cannot be extrapolated.</p>
+<h3>Backup · CVaR 95%, stock-only hedging,  common test paths</h3>
+<p>(click 0) The full simulated benchmark: the Heston model without jumps above, the Bates model with jumps below.</p>
+<h3>Backup · Limitations and further experiments</h3>
+<p>(click 0) Limitations: the real data are free first-of-month snapshots, 75 days, Bitcoin only; costs are fixed and trades execute at mid; our episodes are not constructed exactly as Kumar’s. “The network adds 2.5 to 4.5%” in simulation is relative to the best rule within the families we chose; better rules may exist.</p></body></html>

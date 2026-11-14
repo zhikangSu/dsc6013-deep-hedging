@@ -4,6 +4,28 @@ Replication of Buehler, Gonon, Teichmann & Wood, *Deep Hedging* (Quantitative Fi
 plus a diagnosis of Kumar (2026)'s negative real-data result and a test on Deribit Bitcoin options.
 Stage-by-stage notes (what was done, what matched the paper, what did not) are in `PROGRESS.md`.
 
+## Deliverables
+
+| What | File | How to open |
+|---|---|---|
+| Presentation (Chinese and English, switch with the language button) | `slides/deck.html` | download and open in a browser; arrow keys to step, `0` for the backup slides |
+| Presentation as PDF | `slides/deck_zh.pdf`, `slides/deck_en.pdf` | 23 pages each, animations in their final state |
+| Speaker script | `slides/讲稿.md`, `slides/讲稿.html` | the Markdown renders on GitHub; the HTML is the same text for offline reading |
+| Report, English (the version to submit) | `report/report.md`, `report/report.docx` | main body under 2,000 words, appendix with tables A1 to A13 |
+| Report, Chinese | `report/report_zh.md`, `report/report_zh.html` | paragraph-by-paragraph counterpart of the English report |
+| Report in plain language (Chinese) | `report/report_zh_plain.md`, `report/report_zh_plain.html` | the same content explained step by step |
+| Study handbook (Chinese, 14 chapters with a question bank) | `docs/study_guide/ch00` to `ch13`, `docs/study_guide/handbook.html` | the HTML is one self-contained page |
+| What changed and why | `docs/changes_2026-11-11.md`, `docs/changes_2026-11-12.md` | section 7 of the second file is the current wording of every conclusion |
+
+The HTML files are self-contained; GitHub shows their source, so download them to view. Regenerate them after editing the Markdown:
+
+```bash
+python scripts/build_review_html.py --md report/report_zh.md --title 深度对冲复现报告 --out report/report_zh.html
+python scripts/build_review_html.py --md report/report_zh_plain.md --title 深度对冲讲清楚版 --out report/report_zh_plain.html
+python scripts/build_review_html.py --md slides/讲稿.md --title 汇报讲稿 --out slides/讲稿.html
+python scripts/build_study_guide.py --out docs/study_guide/handbook.html --standalone
+```
+
 ## Layout
 
 ```
