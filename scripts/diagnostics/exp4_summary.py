@@ -182,6 +182,21 @@ def main():
             lines.append(f"| ours, constant lr, {MODE_NAME[mode]} | {med[0]:.3f} | {med[1]:.3f} | {med[2]:.3f} |")
         lines.append("")
 
+    # experiment 1 (ES 0.5) under the paper's setup, late constant phase: the tail of a network trained for ES 0.5
+    if "exp1fp" in groups:
+        P = PAPER_FIG7["exp1"]
+        rows = [h["recal"] for r in groups["exp1fp"]["true"].values() for h in r["history"] if h["iter"] >= 5000 and h.get("phase", "const") == "const"]
+        t = [x["cvar99"] - Q for x in rows]
+        out["fingerprint"]["exp1_recal"] = {"n": len(rows), "loss_pos_q": float(np.median([x["loss_pos_q"] for x in rows])), "cvar50_q": float(np.median([x["cvar50"] for x in rows])) - Q,
+                                            "cvar99_q": float(np.median(t)), "cvar99_q_min": float(min(t)), "cvar99_q_max": float(max(t))}
+        F = out["fingerprint"]["exp1_recal"]
+        lines.append("## Table under Figure 7 of the paper, network trained for ES 0.5 (experiment 1, constant lr, steps 5000 to 12500, 3 seeds, statistics re-estimated)\n")
+        lines.append("| | mean of the positive part | ES 0.5 | ES 0.99 (min-max over checkpoints) |")
+        lines.append("|---|---|---|---|")
+        lines.append(f"| paper | {P['loss_pos_q']:.3f} | {P['cvar50_q']:.3f} | {P['cvar99_q']:.3f} |")
+        lines.append(f"| ours, constant lr | {F['loss_pos_q']:.3f} | {F['cvar50_q']:.3f} | {F['cvar99_q']:.3f} ({F['cvar99_q_min']:.2f}-{F['cvar99_q_max']:.2f}) |")
+        lines.append("")
+
     with open(os.path.join(args.dir, "summary.md"), "w") as f:
         f.write("\n".join(lines))
     with open(os.path.join(args.dir, "summary.json"), "w") as f:

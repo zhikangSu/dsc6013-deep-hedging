@@ -269,8 +269,9 @@ function buildTables() {
         rows.forEach(([k, zh, en]) => { const a = ab[k]; if (!a) return; const tr = document.createElement('tr'); td(tr, BI(zh, en)); td(tr, `${a.running.mean.toFixed(2)} <span class="small">(${a.running.min.toFixed(2)}–${a.running.max.toFixed(2)})</span>`, 'n'); td(tr, `${a.recal.mean.toFixed(2)} <span class="small">± ${a.recal.sd.toFixed(2)}</span>`, 'n'); tb.appendChild(tr); });
         const E3 = DATA.repl.constlr && DATA.repl.constlr.groups.exp3_b256;
         if (E3) { const a = E3['true/run0.1'], b = E3['true/recal'], tr0 = document.createElement('tr'); td(tr0, BI('同上，训练中各检查点的中位数', 'same, median over checkpoints')); td(tr0, `${a.median.toFixed(2)} <span class="small">(${a.q25.toFixed(2)}–${a.q75.toFixed(2)})</span>`, 'n c-rule'); td(tr0, `${b.median.toFixed(2)}`, 'n'); tb.appendChild(tr0); }
+        { const t3 = document.createElement('tr'); td(t3, BI('独立的第三方复现', 'independent reproduction')); td(t3, '–', 'n'); td(t3, '2.86', 'n'); tb.appendChild(t3); }
         const tr = document.createElement('tr'); td(tr, BI('论文报告', 'reported in the paper')); td(tr, '3.49', 'n c-ref'); td(tr, '–', 'n c-ref'); tb.appendChild(tr);
-        const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号内为种子间的最小值和最大值（中位数一行为四分位区间）。模型对冲在同一指标下为 ${m.mean.toFixed(2)}；网络可以复制模型对冲，因此收敛的网络不应高于该值。`, `Brackets: range over seeds (interquartile range in the median row). The model hedge scores ${m.mean.toFixed(2)} on the same metric; a network can copy it, so a converged network should not exceed it.`);
+        const m = ab.b4096_cvar99.model; $('#batch-note').innerHTML = BI(`括号内为种子间的最小值和最大值（中位数一行为四分位区间）。模型对冲在同一指标下为 ${m.mean.toFixed(2)}；网络可以复制模型对冲，因此收敛的网络不应高于该值。`, `Brackets: range over seeds (interquartile range in the median row). The model hedge, which a network can copy, scores ${m.mean.toFixed(2)} on the same metric.`);
     }
     /* experiments 4 and 5 against the paper */
     const g4 = $('#gaps-table4 tbody'), GC = DATA.repl.constlr, CP = DATA.repl.cost_power;
@@ -278,13 +279,16 @@ function buildTables() {
         g4.innerHTML = ''; const B = GC.groups.b256, P = DATA.repl.position_input;
         const row = (zh, en, a, b, r, cls) => { const tr = document.createElement('tr'); td(tr, BI(zh, en)); td(tr, a.toFixed(2), 'n ' + (cls || '')); td(tr, b.toFixed(2), 'n ' + (cls || '')); td(tr, r.toFixed(2), 'n ' + (cls || '')); g4.appendChild(tr); };
         row('论文图 5', 'Paper, Figure 5', 5.5137, 6.7446, 6.7446 / 5.5137, 'c-ref');
-        row('批大小 256、学习率不衰减；滑动平均评估', 'Batch 256, constant learning rate; running averages', B['true/run0.1'].median, B['false/run0.1'].median, B['pairs/run0.1'].median_ratio);
-        row('同上；重新估计统计量', 'Same; statistics re-estimated', B['true/recal'].median, B['false/recal'].median, B['pairs/recal'].median_ratio);
-        row('批大小 256，学习率衰减', 'Batch 256, decaying learning rate', B['true/recal'].final_mean, B['false/recal'].final_mean, B['false/recal'].final_mean / B['true/recal'].final_mean);
-        row('批大小 4096，学习率衰减（我们的设置）', 'Batch 4096, decaying learning rate (our setting)', P.true, P.false, P.false / P.true, 'c-rule');
+        row('批大小 256、学习率不衰减；滑动平均评估', 'Constant rate; running averages', B['true/run0.1'].median, B['false/run0.1'].median, B['pairs/run0.1'].median_ratio);
+        row('同上；重新估计统计量', 'Constant rate; re-estimated', B['true/recal'].median, B['false/recal'].median, B['pairs/recal'].median_ratio);
+        row('独立的第三方复现（论文写明的设置，3 万步）', 'Independent reproduction', 4.61, 4.64, 4.64 / 4.61);
+        const NU = DATA.repl.natural;
+        if (NU) row('方差互换按原始单位，第 15 万到 20 万步', 'Natural-unit swap, late steps', NU.exp4_prev.late.median, NU.exp4_noprev.late.median, NU.exp4_noprev.late.median / NU.exp4_prev.late.median);
+        row('批大小 256，学习率衰减', 'Batch 256, decaying rate', B['true/recal'].final_mean, B['false/recal'].final_mean, B['false/recal'].final_mean / B['true/recal'].final_mean);
+        row('批大小 4096，学习率衰减（我们的设置）', 'Batch 4096, decaying rate (ours)', P.true, P.false, P.false / P.true, 'c-rule');
         const E1 = GC.groups.exp1fp;
-        $('#gaps-note4').innerHTML = BI(`不衰减的两行是 5 个种子、第 1 万到 3 万步各检查点的中位数；比值按同一种子、同一步数配对。滑动平均一行接近论文，但同样的评估用在实验 1 上得到 ${E1 ? Math.round(E1['true/run0.1'].median) : 13}（论文 1.94），所以不能认定论文是这样做的。论文的数值没有能完全重现。`,
-            `Constant-rate rows: medians over checkpoints at steps 10,000 to 30,000, 5 seeds. The running-average row is close to the paper, but the same evaluation gives ${E1 ? Math.round(E1['true/run0.1'].median) : 13} in experiment 1 (paper: 1.94), so we do not conclude that the paper did this. Its values are not fully reproduced.`);
+        $('#gaps-note4').innerHTML = BI(`不衰减的两行是批大小 256、5 个种子、第 1 万到 3 万步的中位数；原始单位一行是第 15 万到 20 万步的中位数。滑动平均评估用在实验 1 上得到 ${E1 ? Math.round(E1['true/run0.1'].median) : 13}（论文 1.94）；按原始单位训练时方向与论文相反。四种情况都不能同时重现论文的全部数值。第三方复现：github.com/lozlrc/deep-hedging，我们没有运行它的代码。`,
+            `Constant-rate rows: batch 256, medians over steps 10,000 to 30,000, 5 seeds; natural-unit row: steps 150,000 to 200,000. Running averages give ${E1 ? Math.round(E1['true/run0.1'].median) : 13} in experiment 1 (paper: 1.94); in the natural unit the direction is reversed. No situation reproduces all the paper’s numbers. Reproduction: github.com/lozlrc/deep-hedging (its code not run by us).`);
     }
     const g5 = $('#gaps-table5 tbody');
     if (g5 && CP && CP.bs.paper_price) {

@@ -245,8 +245,63 @@ def t_a15(zh):
     return table(head, rows)
 
 
+# An independent reproduction: github.com/lozlrc/deep-hedging (README, read on 2026-11-14).  Paper's stated training setup
+# (Adam, learning rate 0.005, batch 256, no decay), 30,000 steps, 3 seeds, 500,000 held-out paths, batch-norm statistics re-estimated.
+THIRD = {"q": "1.6918", "es50": "1.983 ± 0.002", "es99": "2.857 ± 0.046", "model": "1.946 / 3.418", "f7_99": "0.558", "f7_50": "2.135",
+         "fig5": "4.61 ± 0.04 / 4.64 ± 0.10", "bs": "0.698 ± 0.004", "heston": "0.638 ± 0.024"}
+
+
+def t_a16(zh):
+    """The paper, an independent reproduction, and this project under the paper's stated setup and at convergence."""
+    T = lambda z, e: z if zh else e
+    G = D["repl"]["constlr"]["groups"]; F = D["repl"]["constlr"]["fingerprint"]; ab = D["ablation"]; P = D["repl"]["position_input"]
+    ra = D["repl"]["risk_aversion"]; cp = D["repl"]["cost_power"]; ck = D["repl"]["exp5_checks"]
+    med = lambda g, k: f"{G[g][k]['median']:.2f}"
+    f1 = F["exp1_recal"]
+    rng = (f"{f1['cvar99_q']:.2f}（{f1['cvar99_q_min']:.2f}–{f1['cvar99_q_max']:.2f}）" if zh else f"{f1['cvar99_q']:.2f} ({f1['cvar99_q_min']:.2f}–{f1['cvar99_q_max']:.2f})")
+    model = f"{ab['b4096_cvar50']['model']['mean']:.3f} / {ab['b4096_cvar99']['model']['mean']:.3f}"
+    rows = [[T("风险中性价格 q", "Risk-neutral price q"), "1.69", THIRD["q"], "1.6918", "1.6918"],
+            [T("实验 1：价格，ES 0.5，无成本", "Experiment 1: price, ES 0.5, no cost"), "1.94", THIRD["es50"], med("exp1fp", "true/recal"), f"{ab['b4096_cvar50']['test']['mean']:.3f}"],
+            [T("实验 3：价格，ES 0.99，无成本", "Experiment 3: price, ES 0.99, no cost"), "3.49", THIRD["es99"], med("exp3_b256", "true/recal"), f"{ab['b4096_cvar99']['test']['mean']:.2f}"],
+            [T("模型对冲的价格，ES 0.5 / ES 0.99（不需要训练）", "Model hedge, price at ES 0.5 / ES 0.99 (no training)"), T("没有报告", "not reported"), THIRD["model"], model, model],
+            [T("图 7：以 ES 0.99 训练的策略，实现的 ES 0.5（收取 q）", "Figure 7: strategy trained for ES 0.99, realised ES 0.5 (q charged)"), "0.527", THIRD["f7_99"],
+             f"{F['exp3_modes']['recal'][1]:.3f}", f"{ra['es99']['es50']:.3f}"],
+            [T("图 7：以 ES 0.5 训练的策略，实现的 ES 0.99（收取 q）", "Figure 7: strategy trained for ES 0.5, realised ES 0.99 (q charged)"), "2.363", THIRD["f7_50"], rng, f"{ra['es50']['es99']:.2f}"],
+            [T("实验 4：价格，输入 / 不输入上一期持仓", "Experiment 4: price with / without the position input"), "5.51 / 6.74", THIRD["fig5"],
+             f"{med('b256', 'true/recal')} / {med('b256', 'false/recal')}", f"{P['true']:.2f} / {P['false']:.2f}"],
+            [T("实验 5：成本指数，Black–Scholes 模型", "Experiment 5: cost exponent, Black–Scholes model"), T("0.67（各点 0.69）", "0.67 (points: 0.69)"), THIRD["bs"],
+             f"{ck['bs']['setup']['slope']:.3f}", f"{cp['bs']['slope_q'][0]:.3f} ± {cp['bs']['slope_q'][1]:.3f}"],
+            [T("实验 5：成本指数，Heston 模型", "Experiment 5: cost exponent, Heston model"), "0.71", THIRD["heston"],
+             f"{ck['heston']['setup']['slope']:.3f}", f"{cp['heston']['slope_q'][0]:.3f} ± {cp['heston']['slope_q'][1]:.3f}"]]
+    return table([T("项目", "Item"), T("论文", "Paper"), T("独立的第三方复现", "Independent reproduction"), T("本项目，论文写明的训练设置", "This project, the paper's stated setup"),
+                  T("本项目，训练到收敛", "This project, at convergence")], rows)
+
+
+def t_a17(zh):
+    """Natural-unit variance swap, the paper's stated setup, 200,000 steps (results/W11_natural_scale)."""
+    N = D["repl"]["natural"]; T = lambda z, e: z if zh else e
+    G = D["repl"]["constlr"]["groups"]; ab = D["ablation"]; P = D["repl"]["position_input"]; cp = D["repl"]["cost_power"]["heston"]; ck = D["repl"]["exp5_checks"]["heston"]
+    br = (lambda a, b, c: f"{a:.2f}（{b:.2f}–{c:.2f}）") if zh else (lambda a, b, c: f"{a:.2f} ({b:.2f}–{c:.2f})")
+    F7 = ("loss_pos_q", "cvar50_q", "cvar99_q"); F5 = ("std", "cost")
+    spec = [("exp1", T("实验 1：价格 / ES 0.5 / ES 0.99", "Experiment 1: price / ES 0.5 / ES 0.99"), ("price", "cvar50_q", "cvar99_q"), f"{G['exp1fp']['true/recal']['median']:.2f}", f"{ab['b4096_cvar50']['test']['mean']:.3f}"),
+            ("exp3", T("实验 3：价格 / ES 0.5 / ES 0.99", "Experiment 3: price / ES 0.5 / ES 0.99"), ("price", "cvar50_q", "cvar99_q"), f"{G['exp3_b256']['true/recal']['median']:.2f}", f"{ab['b4096_cvar99']['test']['mean']:.2f}"),
+            ("exp4_prev", T("实验 4，输入持仓：价格 / 标准差 / 平均成本", "Experiment 4, position input: price / s.d. / mean cost"), ("price", "std", "cost"), f"{G['b256']['true/recal']['median']:.2f}", f"{P['true']:.2f}"),
+            ("exp4_noprev", T("实验 4，不输入持仓：价格 / 标准差 / 平均成本", "Experiment 4, no position input: price / s.d. / mean cost"), ("price", "std", "cost"), f"{G['b256']['false/recal']['median']:.2f}", f"{P['false']:.2f}"),
+            ("exp5h_c64", T("实验 5，Heston，ε = 1.56%：价格", "Experiment 5, Heston, ε = 1.56%: price"), ("price",), f"{ck['setup']['price'][-1]:.2f}", f"{cp['price'][-1]:.2f}"),
+            ("exp5h_c1024", T("实验 5，Heston，ε = 0.10%：价格", "Experiment 5, Heston, ε = 0.10%: price"), ("price",), f"{ck['setup']['price'][0]:.2f}", f"{cp['price'][0]:.2f}")]
+    rows = []
+    for key, lab, ks, x1000, conv in spec:
+        r = N[key]; f = lambda d: " / ".join(f"{d[k]:.2f}" for k in ks)
+        rows.append([lab, f(r["paper"]), (f"{r['best_step']}" if zh else f"{r['best_step']:,}"), f(r["best"]), br(r["late"]["median"], r["late"]["min"], r["late"]["max"]),
+                     f"{r['last']['pos_swap']:.0f} ± {r['last']['pos_swap_sd']:.0f}", x1000, conv])
+    return table([T("实验：所列数量", "Experiment: quantities listed"), T("论文", "Paper"), T("最接近论文的一步", "Step closest to the paper"), T("该步的数值", "Values at that step"),
+                  T("第 15 万到 20 万步的价格：中位数（范围）", "Price, steps 150,000 to 200,000: median (range)"),
+                  T("第 20 万步的互换仓位：均值 ± 路径间标准差", "Swap position at step 200,000: mean ± s.d. across paths"),
+                  T("放大 1000 倍，同样设置：价格", "Quoted ×1000, same setup: price"), T("训练到收敛：价格", "At convergence: price")], rows)
+
+
 BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11,
-          "TABLE_A12": t_a12, "TABLE_A13": t_a13, "TABLE_A14": t_a14, "TABLE_A15": t_a15}
+          "TABLE_A12": t_a12, "TABLE_A13": t_a13, "TABLE_A14": t_a14, "TABLE_A15": t_a15, "TABLE_A16": t_a16, "TABLE_A17": t_a17}
 
 
 def main():

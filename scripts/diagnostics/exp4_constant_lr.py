@@ -80,6 +80,7 @@ def main():
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     dev = "cpu"
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
 
     cfg = yaml.safe_load(open(args.config))
     cfg["loss"] = {"type": "cvar", "alpha": args.alpha} if args.loss == "cvar" else {"type": "entropic", "lam": args.lam}
@@ -105,12 +106,18 @@ def main():
                 # mean of the positive part of the loss once the risk-neutral price is charged (the "mean loss" of the paper's Figure 7)
                 "loss_pos_q": torch.relu(-pnl - args.q).mean().item()}
 
+    scale = torch.tensor([1.0] + [world.varswap_scale] * (world.d - 1))        # positions are reported in natural units
+
     @torch.no_grad()
     def price(m: nn.Module) -> dict:
         m.eval()
         d = policy_deltas(m, world, vpaths, vf, vp)
         pnl, cost, turn, _ = pnl_from_deltas(d, vp, vz, args.cost)
-        return stats(pnl, cost, turn)
+        out = stats(pnl, cost, turn)
+        mid = d[:, d.shape[1] // 2] * scale
+        out["pos_mid_mean"] = mid.mean(0).tolist(); out["pos_mid_std"] = mid.std(0).tolist()
+        out["pos_first_mean"] = (d[:, 0] * scale).mean(0).tolist()
+        return out
 
     @torch.no_grad()
     def price_train_mode(m: nn.Module, bs: int) -> dict:
@@ -168,10 +175,12 @@ def main():
         opt.step()
         if it % args.eval_every == 0 or it == total:
             history.append(checkpoint(it, "const" if it <= args.const_iters else "decay", lr_now, t0))
+            with open(args.out + ".part", "w") as f:                    # inspectable while the job runs
+                json.dump({"args": vars(args), "history": history}, f, indent=1)
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as f:
         json.dump({"args": vars(args), "history": history}, f, indent=1)
+    os.remove(args.out + ".part")
 
 
 if __name__ == "__main__":

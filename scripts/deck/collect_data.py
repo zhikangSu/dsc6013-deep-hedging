@@ -300,6 +300,16 @@ def replication():
     # Experiments 3-5 under the paper's stated training setup (batch 256, constant learning rate), three evaluation modes
     cl = R("W10_exp4_constlr", "summary.json")
     out["constlr"] = {k: v for k, v in json.load(open(cl)).items() if k != "trajectory"} if os.path.exists(cl) else None   # the trajectories stay in summary.json
+    # natural-unit variance swap, paper's stated setup, 200,000 steps (scripts/diagnostics/natural_scale_summary.py)
+    nf = R("W11_natural_scale", "summary.json")
+    if os.path.exists(nf):
+        nat = {}
+        for name, r in json.load(open(nf)).items():
+            N = r["natural"]; b = N[str(r["best_step"])]; last = N[str(max(int(k) for k in N))]
+            keep = lambda d: {k: (r2(v, 3) if isinstance(v, float) else v) for k, v in d.items() if k != "loss_quantiles"}
+            nat[name] = {"paper": r["paper"], "best_step": r["best_step"], "best": keep(b), "last": keep(last), "late": {k: r2(v, 3) for k, v in r["late"].items()},
+                         "first_at_or_below": r["first_step_at_or_below_paper"], "at": {k: keep(N[k]) for k in ("50000", "100000", "150000", "200000") if k in N}}
+        out["natural"] = nat
     r4 = {}
     for prev in ("true", "false"):
         v = [json.load(open(f))["metrics"]["deep"]["price"] for f in glob.glob(R("W3_R4_cost1pct", f"prev_{prev}", "seed*", "metrics.json"))]

@@ -263,3 +263,10 @@ paper: price 1.94, mean of the positive part 0.151, ES 0.5 0.253, ES 0.99 2.363
 | ours, constant lr, statistics re-estimated | 0.333 | 0.612 | 1.271 |
 | ours, constant lr, running average, momentum 0.1 | 0.388 | 0.730 | 1.801 |
 | ours, constant lr, running average, momentum 0.01 | 0.740 | 1.472 | 5.558 |
+
+## Table under Figure 7 of the paper, network trained for ES 0.5 (experiment 1, constant lr, steps 5000 to 12500, 3 seeds, statistics re-estimated)
+
+| | mean of the positive part | ES 0.5 | ES 0.99 (min-max over checkpoints) |
+|---|---|---|---|
+| paper | 0.151 | 0.253 | 2.363 |
+| ours, constant lr | 0.154 | 0.307 | 2.024 (1.87-2.35) |
