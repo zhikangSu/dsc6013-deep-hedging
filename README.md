@@ -93,14 +93,11 @@ held-out days of 2025-01 to 2026-07. Everything runs on a laptop CPU.
 # B1. Re-evaluate the saved models (Table 3 and Table A8 of the report); rewrites results/W6_*/btc_paired*_recheck.csv
 bash scripts/btc_recheck.sh
 
-# B2. Retrain. Results go to a new folder; seeds are fixed, so the numbers repeat
-K="--train_end 2022-07-31 --val_start 2023-05-01 --val_end 2023-08-31 --test_start 2023-09-01 --test_end 2024-12-31 --ext_start 2025-01-01 --ext_end 2026-12-31"
-python scripts/btc_train.py --episodes data/episodes --out results/rerun $K --device cpu                                       # real data only
-python scripts/btc_sim_pretrain.py --out results/rerun_pretrain --device cpu                                                   # pretraining on the simulator
-python scripts/btc_train.py --episodes data/episodes --out results/rerun $K --device cpu --init_dir results/rerun_pretrain --tag _pretrained   # fine-tuned
-python scripts/btc_train.py --episodes data/episodes --out results/rerun $K --device cpu --init_dir results/rerun_pretrain --tag _zeroshot --epochs 0   # not fine-tuned
-# each call prints, for every strategy, the difference to the hourly delta hedge with its paired interval,
-# and writes btc_paired*.csv, btc_results*.csv and btc_summary*.md to the output folder
+# B2. Retrain the main experiment into a new folder (five networks; real data only, pretrained and fine-tuned,
+#     pretrained without fine-tuning); prints the differences to the delta hedge at the end. About 25 minutes.
+#     The shipped models were trained on a GPU and with another pretraining run, so single rows differ by a few
+#     percentage points; the pattern is the same.
+bash scripts/btc_rerun.sh results/rerun
 
 # B3. The other real-data results of the report
 bash scripts/btc_sensitivity.sh                      # Kumar's architectures, his cost convention, dropping wide quotes (Table A9)
