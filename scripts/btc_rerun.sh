@@ -1,6 +1,6 @@
 #!/bin/bash
 # Retrain the main real-data experiment (Table 3 of the report) from the included data, into a new folder.
-#   bash scripts/btc_rerun.sh [output folder] [python] [device]          (about 25 minutes on a laptop CPU)
+#   bash scripts/btc_rerun.sh [output folder] [python] [device]          (about 20 minutes on a laptop CPU)
 #
 #   1. five networks trained on real data only, 3 seeds                    -> btc_paired.csv
 #   2. the same networks pretrained on the simulator                       -> pretrain/*_pretrained.pt
@@ -8,9 +8,11 @@
 #   4. pretrained, evaluated without fine-tuning                           -> btc_paired_zeroshot.csv
 # Each btc_paired*.csv holds, for every strategy and window (test = Kumar's test days, ext = the held-out days of
 # 2025-2026), the difference in CVaR 95% to the hourly delta hedge with its paired day-clustered interval.
-# Seeds are fixed, so a rerun on the same machine repeats.  The shipped results (results/W6_btc_kumar,
-# results/W8_btc_sensitivity) were trained on a GPU and with another pretraining run: expect differences of a few
-# percentage points in single rows and the same pattern.
+# Seeds are fixed, so a rerun on the same machine repeats.  Three of the shipped networks (results/W6_btc_kumar) were
+# trained on a GPU and the shipped pretraining is another run, so single rows differ: on a laptop CPU we obtained, in
+# Kumar's window, +22% to +71% for the networks trained on real data only (shipped: +22% to +71%, with single networks
+# up to 20 points apart), +8% to +18% after fine-tuning (shipped +8% to +10%) and -5% to -2% without fine-tuning
+# (shipped -4% to +2%).  The pattern is the same.
 set -euo pipefail
 OUT=${1:-results/rerun}; PY=${2:-.venv/bin/python}; DEV=${3:-cpu}
 ALL=ffn_noprev,ffn_prev,ffn_lb4,lstm,band
