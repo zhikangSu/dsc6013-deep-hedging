@@ -9,3 +9,8 @@ data_raw/
 !results/**/*_pretrained.pt
 !results/**/*_seed[0-9].pt
 slides/deck/deck_artifact.html
+# intermediate files the document builders read (scripts/deck/collect_data.py)
+!results/W8_benchmark_*/paths_sample.pt
+!results/W2_R1_cvar50/seed*/pnl.pt
+!results/W3_R3_cvar99/seed*/pnl.pt
+*.egg-info/
