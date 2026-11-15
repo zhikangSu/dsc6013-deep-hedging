@@ -60,6 +60,25 @@ em{color:var(--muted);font-style:normal;font-weight:600}
 """
 
 
+# speaker script with Chinese and English side by side: prose wraps, the click column stays narrow,
+# and below 640px each row stacks (click number, Chinese, English) instead of squeezing two columns
+BILINGUAL_CSS = """
+body,main{max-width:1080px}
+table{table-layout:fixed;width:100%;min-width:0;font-size:.95em}
+th,td{white-space:normal;line-height:1.7;padding:9px 12px}
+td:first-child,th:first-child{width:3.2em;min-width:0;text-align:center;white-space:nowrap;color:#777}
+td:nth-child(3){font-family:Georgia,"Times New Roman",serif}
+h3{margin-top:2.2em}
+@media (max-width:640px){
+  table,tbody,tr,td{display:block;width:auto}
+  thead{display:none}
+  tr{border:1px solid #d0d7de;border-radius:6px;margin:10px 0;padding:4px 0}
+  td{border:none;padding:6px 12px}
+  td:first-child{width:auto;text-align:left;font-size:.8em}
+  td:first-child::before{content:"点击 "}
+}
+"""
+
 def embed_images(html: str, base: Path) -> str:
     def repl(m):
         src = m.group(1)
@@ -112,6 +131,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--artifact", action="store_true", help="emit a fragment for claude.ai artifacts (title + style + body, theme tokens)")
     ap.add_argument("--title", default=None)
+    ap.add_argument("--bilingual", action="store_true", help="tables hold prose in two languages: a narrow first column and two equal text columns that wrap")
     a = ap.parse_args()
     if a.md:
         title = Path(a.md).stem
@@ -120,11 +140,13 @@ def main():
         title = Path(a.slides).stem
         body = slides_to_html(Path(a.slides))
     title = a.title or title
+    extra = BILINGUAL_CSS if a.bilingual else ""
     if a.artifact:
         html = (f'<title>{title}</title><meta name="claude:viewport-fit-sides" content="cover">'
-                f'<style>{ARTIFACT_CSS}</style><main>{body}</main>')
+                f'<style>{ARTIFACT_CSS}{extra}</style><main>{body}</main>')
     else:
-        html = f'<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>{title}</title><style>{CSS}</style></head><body>{body}</body></html>'
+        html = (f'<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>'
+                f'<style>{CSS}{extra}</style></head><body>{body}</body></html>')
     Path(a.out).write_text(html, encoding="utf-8")
     print("wrote", a.out, f"{len(html)/1e6:.1f} MB")
 

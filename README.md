@@ -11,20 +11,15 @@ Stage-by-stage notes (what was done, what matched the paper, what did not) are i
 | Presentation (Chinese and English, switch with the language button) | `slides/deck.html` | download and open in a browser; arrow keys to step, `0` for the backup slides |
 | Presentation as PDF | `slides/deck_zh.pdf`, `slides/deck_en.pdf` | 23 pages each, animations in their final state |
 | Speaker script | `slides/讲稿.md`, `slides/讲稿.html` | the Markdown renders on GitHub; the HTML is the same text for offline reading |
+| Speaker script, Chinese and English side by side | `slides/讲稿_中英对照.md`, `slides/讲稿_中英对照.html` | one table per slide, one row per click, with the estimated speaking time of each slide |
+| Data | `data/` | hourly snapshots and hedging episodes of 75 days of Deribit Bitcoin options, S&P 500 daily prices; described in `data/README.md` |
 | Report, English (the version to submit) | `report/report.md`, `report/report.docx` | main body under 2,000 words, appendix with tables A1 to A17 |
 | Report, Chinese | `report/report_zh.md`, `report/report_zh.html` | paragraph-by-paragraph counterpart of the English report |
 | Report in plain language (Chinese) | `report/report_zh_plain.md`, `report/report_zh_plain.html` | the same content explained step by step |
 | Study handbook (Chinese, 14 chapters with a question bank) | `docs/study_guide/ch00` to `ch13`, `docs/study_guide/handbook.html` | the HTML is one self-contained page |
 | What changed and why | `docs/changes_2026-11-11.md`, `docs/changes_2026-11-12.md`, `docs/changes_2026-11-14.md` | section 7 of the second file is the current wording of every conclusion; the third explains the episode count against Kumar (2026) and, in its section 5, compares experiments 3 to 5 with an independent reproduction and with training in the swap's natural unit |
 
-The HTML files are self-contained; GitHub shows their source, so download them to view. Regenerate them after editing the Markdown:
-
-```bash
-python scripts/build_review_html.py --md report/report_zh.md --title 深度对冲复现报告 --out report/report_zh.html
-python scripts/build_review_html.py --md report/report_zh_plain.md --title 深度对冲讲清楚版 --out report/report_zh_plain.html
-python scripts/build_review_html.py --md slides/讲稿.md --title 汇报讲稿 --out slides/讲稿.html
-python scripts/build_study_guide.py --out docs/study_guide/handbook.html --standalone
-```
+The HTML files are self-contained; GitHub shows their source, so download them to view. Section D of *How to reproduce* regenerates them.
 
 ## Layout
 
@@ -49,42 +44,121 @@ scripts/        make_jobs.py, launch.py (multi-GPU queue), analyze_replication.p
                 btc_sim_pretrain.py, btc_train.py, make_figures_btc.py, build_report_docx.py, build_slides.py
 tests/          ground-truth checks (pricing, sampling, martingale property, Sepp tables, data pipeline, P&L)
 results/        one directory per stage/experiment: config.yaml, metrics.json, pnl.pt, figures, csv
-report/ slides/ report.md (main body <= 2000 words + appendices), content.yaml -> deck.pptx
+data/           hourly snapshots and episodes of the Deribit Bitcoin options, S&P 500 daily prices (data/README.md)
+report/ slides/ report.md (main body <= 2000 words + appendices); deck/ (sources of the HTML presentation)
+docs/           change notes, audit, study handbook
 ```
 
-## Environment
+## How to reproduce
+
+Everything below runs from the repository root. The data are in `data/` (see `data/README.md`) and the results of every
+run are in `results/`, so each level can be done on its own.
+
+| Level | What it checks | Needs | Time |
+|---|---|---|---|
+| 0 | the environment and the ground-truth tests | laptop | 5 minutes |
+| A | the numbers in the report and the slides come from the saved results | laptop | 1 minute |
+| B | the real-data experiments, from the included data | laptop CPU | 3 minutes to re-evaluate the saved models, about 40 minutes to retrain everything |
+| C | the simulation experiments | one run: laptop, 2 minutes; all runs: GPU | about 1.5 hours on four RTX 4090 for the 110 main runs |
+| D | the documents: figures, slides, PDFs, Word and HTML files | laptop, Google Chrome for the PDFs | 3 minutes |
+
+### 0. Environment
 
 ```bash
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[dev]' python-docx python-pptx
-.venv/bin/python -m pytest -q            # about one minute on a laptop
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.lock.txt
+uv pip install --python .venv/bin/python --no-deps -e .
+.venv/bin/python -m pytest -q
 ```
 
-## Reproduce
+Without `uv`: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.lock.txt && .venv/bin/pip install --no-deps -e .`
+The commands below assume the environment is active (`source .venv/bin/activate`). The tests check the simulators and the
+pricing formulas against closed forms, the martingale property of the instruments, Sepp's tables, the data pipeline and the P&L.
+
+### A. From the saved results to the reported numbers
 
 ```bash
-# W1 ground truths
-.venv/bin/python -m pytest -q tests/test_sim_pricing.py tests/test_sepp.py
-# W2-W4 simulation experiments (GPU recommended; 110 runs take about 1.5 h on four RTX 4090)
+python scripts/deck/collect_data.py     # results/ and data/ -> slides/deck/data.json (every number on the slides)
+python scripts/fill_report.py           # rewrites the tables marked AUTO in report/report.md and report/report_zh.md
+git diff --stat report/ slides/deck/data.json    # prints nothing: the documents match the results
+python scripts/count_words.py           # main body of the English report: 1,999 words with captions
+```
+
+### B. Real Bitcoin options
+
+The split follows Kumar (2026): training up to 2022-07, validation 2023-05 to 2023-08, test 2023-09 to 2024-12, and the
+held-out days of 2025-01 to 2026-07. Everything runs on a laptop CPU.
+
+```bash
+# B1. Re-evaluate the saved models (Table 3 and Table A8 of the report); rewrites results/W6_*/btc_paired*_recheck.csv
+bash scripts/btc_recheck.sh
+
+# B2. Retrain. Results go to a new folder; seeds are fixed, so the numbers repeat
+K="--train_end 2022-07-31 --val_start 2023-05-01 --val_end 2023-08-31 --test_start 2023-09-01 --test_end 2024-12-31 --ext_start 2025-01-01 --ext_end 2026-12-31"
+python scripts/btc_train.py --episodes data/episodes --out results/rerun $K --device cpu                                       # real data only
+python scripts/btc_sim_pretrain.py --out results/rerun_pretrain --device cpu                                                   # pretraining on the simulator
+python scripts/btc_train.py --episodes data/episodes --out results/rerun $K --device cpu --init_dir results/rerun_pretrain --tag _pretrained   # fine-tuned
+python scripts/btc_train.py --episodes data/episodes --out results/rerun $K --device cpu --init_dir results/rerun_pretrain --tag _zeroshot --epochs 0   # not fine-tuned
+# each call prints, for every strategy, the difference to the hourly delta hedge with its paired interval,
+# and writes btc_paired*.csv, btc_results*.csv and btc_summary*.md to the output folder
+
+# B3. The other real-data results of the report
+bash scripts/btc_sensitivity.sh                      # Kumar's architectures, his cost convention, dropping wide quotes (Table A9)
+bash scripts/btc_learning_curve.sh .venv/bin/python cpu   # 6 to 52 training days (Figure 3, Table A11), about 10 minutes
+bash scripts/btc_checks.sh                           # early stopping that may keep the start; 32 and 36 training days (Appendix A.5)
+python scripts/diagnostics/kumar_episode_count.py    # episode counts under 17 constructions (11,509 against Kumar's 11,546)
+bash scripts/btc_checks_kumar_episodes.sh            # the experiment on episodes built as in Kumar's paper (Table A14), about 10 minutes
+python scripts/diagnostics/kumar_episodes_subsets.py # pretrained networks inside and outside the entry filters (Table A15)
+
+# B4. Rebuild the episode files from the hourly snapshots (optional; the result is identical to data/episodes)
+python scripts/build_btc_episodes.py --tardis-dir /nonexistent --hourly-dir data/hourly --episodes-dir /tmp/episodes --log /tmp/episodes.log
+python scripts/build_episodes_kumar.py               # the variant without entry filters -> data/episodes_nofilter
+```
+
+The raw exchange files are not needed. To start from them: `bash scripts/tardis_download.sh` (free first-of-month files of
+Tardis.dev, daily quota, 0.4 to 5.7 GB per day) and `python scripts/build_btc_episodes.py --watch`.
+
+### C. Simulation experiments
+
+```bash
+# C1. One run of the paper's first experiment (Heston, stock and variance swap, ES 0.5, no cost): price about 1.95
+python -m deephedge.run --config experiments/base_heston.yaml --seed 0 --device cpu --set train.n_iter=8000 --out results/rerun_R1/seed0
+# other experiments are the same file with overrides, e.g. experiment 3:  --set loss.alpha=0.99
+#                                                           experiment 4:  --set loss.alpha=0.99 --set cost_eps=0.01 [--set model.use_prev=false]
+
+# C2. All runs of the replication, the diagnosis and the benchmark (GPU)
 python scripts/make_jobs.py --out jobs.txt --seeds 5 --diag-seeds 3
 python scripts/make_jobs.py --out jobs_ntb.txt --diag-seeds 3 --ntb-only && cat jobs_ntb.txt >> jobs.txt
 python scripts/launch.py jobs.txt --gpus 0,1,2,3 --per-gpu 5
 python scripts/analyze_replication.py --results results --out results/W2_W3_replication
 python scripts/benchmark_sim.py --models results/W4_I1_diagnosis --ntb results/W4_I1_ntb --out results/W4_I2_benchmark
 python scripts/sepp_tables.py
-# W5 real data (Tardis free first-of-month snapshots; the endpoint has a daily quota)
-bash scripts/tardis_download.sh            # on the data machine, writes to ~/dh-data/tardis
-python scripts/build_btc_episodes.py --watch
-python scripts/btc_classical_baselines.py --by-day
-# W6 learned hedgers on real data (+ simulation pretraining)
-python scripts/btc_sim_pretrain.py --out results/W6_btc_pretrain
-python scripts/btc_train.py --episodes ~/dh-data/episodes --out results/W6_btc --init_dir results/W6_btc_pretrain --tag _pretrained
-python scripts/btc_train.py --episodes ~/dh-data/episodes --out results/W6_btc
-# W7 deliverables
-python scripts/build_report_docx.py --md report/report.md --out report/report.docx
-python scripts/build_slides.py --spec slides/content.yaml --out slides/deck.pptx
+
+# C3. Why our prices differ from the paper's in experiments 3 to 5 (laptop CPU; see the list below for what each one does)
+python scripts/diagnostics/exp5_reference_price.py
+python scripts/diagnostics/exp4_constant_lr.py --use_prev true --batch 256 --seed 0 --out results/rerun_constlr/b256_prev_true_seed0.json   # 5 minutes
+python scripts/diagnostics/exp4_summary.py
+python scripts/diagnostics/natural_scale_runs.py && python scripts/diagnostics/natural_scale_summary.py                                     # 2 h 20 min
 ```
 
-## November 2026 revision (W8)
+A run directory holds `config.yaml`, `metrics.json` (the price of the deep hedge and of the benchmarks on the test paths),
+`train.log` and `model.pt`. The ablations of November are listed by `python scripts/make_jobs.py --w8-only`.
+
+### D. Documents
+
+```bash
+python scripts/make_figures_w8.py                                  # figures of the report -> results/W8_figures
+python scripts/deck/collect_data.py && python scripts/deck/build_deck.py   # slides/deck.html, slides/讲稿.md, slides/讲稿_中英对照.md
+python scripts/deck/export_pdf.py --lang zh && python scripts/deck/export_pdf.py --lang en   # slides/deck_zh.pdf, slides/deck_en.pdf (Google Chrome)
+python scripts/fill_report.py && python scripts/build_report_docx.py --md report/report.md --out report/report.docx
+python scripts/build_review_html.py --md report/report_zh.md --title 深度对冲复现报告 --out report/report_zh.html
+python scripts/build_review_html.py --md report/report_zh_plain.md --title 深度对冲讲清楚版 --out report/report_zh_plain.html
+python scripts/build_review_html.py --md slides/讲稿.md --title 汇报讲稿 --out slides/讲稿.html
+python scripts/build_review_html.py --md slides/讲稿_中英对照.md --title "汇报讲稿（中英对照）" --bilingual --out slides/讲稿_中英对照.html
+python scripts/build_study_guide.py --out docs/study_guide/handbook.html --standalone
+```
+
+## What each later script does (November 2026)
 
 After a project audit (`docs/audit_2026-11-10.md`) the benchmarks were extended and every document was revised; `docs/changes_2026-11-11.md` lists what changed and why. `docs/changes_2026-11-12.md` explains why our values differ from the paper's in experiments 3 to 5 (reference price of the cost exponent; convergence of the ES 0.99 networks).
 
@@ -101,4 +175,3 @@ After a project audit (`docs/audit_2026-11-10.md`) the benchmarks were extended 
 - `python scripts/count_words.py` counts the main body of `report/report.md` (prose, and prose plus captions); `python scripts/deck/script_length.py` estimates the speaking time of the deck's notes.
 - The presentation is a single HTML file: `python scripts/deck/collect_data.py && python scripts/deck/build_deck.py` writes `slides/deck.html` (arrow keys to advance, N notes, L language, D skin, O overview and backup slides) and `slides/讲稿.md`; `python scripts/deck/export_pdf.py --lang en` writes the PDF for submission.
 - `python scripts/fill_report.py` regenerates the report tables marked AUTO from the result files; `python scripts/make_figures_w8.py` draws the report figures.
-- `requirements.lock.txt` pins the environment (`uv pip install -r requirements.lock.txt`).
