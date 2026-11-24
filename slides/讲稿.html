@@ -21,7 +21,7 @@ code{background:#f6f8fa;padding:1px 4px;border-radius:3px;font-size:.9em}
 <h3>期权卖方多数时候不用赔付，少数时候损失很大</h3>
 <p>（点击 0）银行卖出一份看涨期权，行权价 100。到期时股价高于 100，银行要赔付差额。</p>
 <p>（点击 1）这条路径上股价涨到 107，不对冲的卖方到期赔付 7。</p>
-<p>（点击 2）如果每天按 delta 这个比例持有股票，股票盈利 5.3，净支出降到 1.8。</p>
+<p>（点击 2）delta 是期权价格对股价的敏感度。每天持有 delta 股股票，股票盈利 5.3，净支出降到 1.8。</p>
 <p>（点击 3）换一条下跌的路径：不对冲不用赔，对冲的一方在股票上亏 1.7。两种情况下，对冲后的净支出都接近期权的理论价格。</p>
 <p>（点击 4）我们用 CVaR 95% 衡量风险，即 50 万条路径中最坏 5% 的平均损失：不对冲是 8.4，delta 对冲是 5.3。</p>
 <h3>Deep Hedging：神经网络直接输出每天的持仓，在模拟路径上以尾部损失为目标训练</h3>
@@ -98,7 +98,7 @@ code{background:#f6f8fa;padding:1px 4px;border-radius:3px;font-size:.9em}
 <h3>An option seller usually pays nothing and occasionally takes a large loss</h3>
 <p>(click 0) A bank sells a call option with strike 100. If the stock ends above 100, the bank pays the difference.</p>
 <p>(click 1) Here the stock ends at 107, and the unhedged seller pays 7.</p>
-<p>(click 2) Holding delta shares each day, the shares gain 5.3 and the net outlay falls to 1.8.</p>
+<p>(click 2) Delta is the sensitivity of the option price to the stock price. Holding delta shares each day, the shares gain 5.3 and the net outlay falls to 1.8.</p>
 <p>(click 3) On a falling path the hedger loses 1.7 on the shares. Either way the hedged outlay is close to the option’s theoretical price.</p>
 <p>(click 4) We measure risk by CVaR 95%, the average loss in the worst 5% of 500,000 paths: 8.4 unhedged, 5.3 with the delta hedge.</p>
 <h3>Deep hedging: a neural network outputs each day’s position and is trained on simulated paths to minimise tail loss</h3>

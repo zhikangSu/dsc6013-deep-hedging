@@ -45,18 +45,22 @@
         <p class="lead" style="font-size:29px;margin-top:26px" data-at="3" data-until="4"><span lang="zh">对冲后，两条路径上的净支出都在 1.7 左右，接近期权的理论价格。</span><span lang="en">After hedging, the net outlay is about 1.7 on both paths, close to the option’s theoretical price.</span></p>
         <p class="lead" style="font-size:29px;margin-top:-88px" data-at="4"><span lang="zh">风险指标：<b>CVaR 95%</b>，即最坏 5% 情形的平均损失。越小越好。</span><span lang="en">Risk measure: <b>CVaR 95%</b>, the average loss in the worst 5% of cases. Lower is better.</span></p>
     </div>
+    <div class="delta-note" data-at="2">
+        <p><span lang="zh"><b>Delta（Δ）</b>：期权价格对股价的敏感度，股价涨 1 元，期权约涨 Δ 元。卖出一份看涨期权后持有 Δ 股股票，可以抵消股价的小幅涨跌；Δ 每天重算一次。</span><span lang="en"><b>Delta (Δ)</b>: how much the option price moves per unit of stock price. Holding Δ shares against one sold call offsets small stock moves; Δ is recomputed daily.</span></p>
+        <p><span lang="zh">本页用 Black–Scholes 公式：<span class="f">Δ = N(d<sub>1</sub>)，d<sub>1</sub> = [ln(S/K) + σ<sup>2</sup>τ/2] / (σ√τ)</span>；S 股价，K 行权价，τ 剩余期限，σ 当天的波动率，N 标准正态分布函数。开始时 Δ = 0.51，到期前股价高于 100 时趋近 1，低于时趋近 0。</span><span lang="en">Black–Scholes delta: <span class="f">Δ = N(d<sub>1</sub>), d<sub>1</sub> = [ln(S/K) + σ<sup>2</sup>τ/2] / (σ√τ)</span>; S stock price, K strike, τ time to expiry, σ the day’s volatility, N the standard normal distribution function. Δ is 0.51 at the start and tends to 1 above the strike and to 0 below it near expiry.</span></p>
+    </div>
     <aside class="notes">
         <div lang="zh">
             <p data-s="0">银行卖出一份看涨期权，行权价 100。到期时股价高于 100，银行要赔付差额。</p>
             <p data-s="1">这条路径上股价涨到 107，不对冲的卖方到期赔付 7。</p>
-            <p data-s="2">如果每天按 delta 这个比例持有股票，股票盈利 5.3，净支出降到 1.8。</p>
+            <p data-s="2">delta 是期权价格对股价的敏感度。每天持有 delta 股股票，股票盈利 5.3，净支出降到 1.8。</p>
             <p data-s="3">换一条下跌的路径：不对冲不用赔，对冲的一方在股票上亏 1.7。两种情况下，对冲后的净支出都接近期权的理论价格。</p>
             <p data-s="4">我们用 CVaR 95% 衡量风险，即 50 万条路径中最坏 5% 的平均损失：不对冲是 8.4，delta 对冲是 5.3。</p>
         </div>
         <div lang="en">
             <p data-s="0">A bank sells a call option with strike 100. If the stock ends above 100, the bank pays the difference.</p>
             <p data-s="1">Here the stock ends at 107, and the unhedged seller pays 7.</p>
-            <p data-s="2">Holding delta shares each day, the shares gain 5.3 and the net outlay falls to 1.8.</p>
+            <p data-s="2">Delta is the sensitivity of the option price to the stock price. Holding delta shares each day, the shares gain 5.3 and the net outlay falls to 1.8.</p>
             <p data-s="3">On a falling path the hedger loses 1.7 on the shares. Either way the hedged outlay is close to the option’s theoretical price.</p>
             <p data-s="4">We measure risk by CVaR 95%, the average loss in the worst 5% of 500,000 paths: 8.4 unhedged, 5.3 with the delta hedge.</p>
         </div>
