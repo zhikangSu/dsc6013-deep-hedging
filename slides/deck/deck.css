@@ -358,12 +358,14 @@ html[data-lang="en"] #s-real h2 { font-size: 46px !important; }
 #s-fair .chip, html[data-lang="en"] #s-idea .chip { font-size: 19px; }
 html[data-lang="en"] #s-why .panel > div:last-child { font-size: 24px !important; }
 
-/* footnote defining delta on the problem slide (shown from the step that introduces the delta hedge) */
-.delta-note { position: absolute; left: 104px; right: 104px; bottom: 28px; padding-top: 10px; border-top: 1px solid var(--line);
-              font-size: 20px; line-height: 1.45; color: var(--muted); }
-.delta-note p { margin: 0; }
-.delta-note p + p { margin-top: 4px; }
-.delta-note b { color: var(--text, inherit); font-weight: 600; }
-.delta-note .f { font-family: var(--font-mono); white-space: nowrap; }
-.delta-note sub, .delta-note sup { font-size: .7em; line-height: 0; }
-
+/* footnotes that define a term the first time it appears; formulas are native MathML (no external library) */
+.fn { position: absolute; left: 104px; right: 104px; bottom: 22px; padding-top: 10px; border-top: 1px solid var(--line);
+      font-size: 20px; line-height: 1.45; color: var(--muted); }
+.fn p { margin: 0; }
+.fn > p + p, .fn > p + .fn-row { margin-top: 4px; }
+.fn b { color: var(--ink); font-weight: 600; }
+.fn sub, .fn sup { font-size: .7em; line-height: 0; }
+.fn-row { display: flex; align-items: center; gap: 30px; }
+.fn-row p { flex: 1; min-width: 0; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; }
+math.fm { flex: none; margin: 0; font-size: 26px; color: var(--ink); }

@@ -9,7 +9,7 @@ Stage-by-stage notes (what was done, what matched the paper, what did not) are i
 | What | File | How to open |
 |---|---|---|
 | Presentation (Chinese and English, switch with the language button) | `slides/deck.html` | download and open in a browser; arrow keys to step, `0` for the backup slides |
-| Presentation as PDF | `slides/deck_zh.pdf`, `slides/deck_en.pdf` | 23 pages each, animations in their final state |
+| Presentation as PDF | `slides/deck_zh.pdf`, `slides/deck_en.pdf` | 24 pages each, animations in their final state |
 | Speaker script | `slides/讲稿.md`, `slides/讲稿.html` | the Markdown renders on GitHub; the HTML is the same text for offline reading |
 | Speaker script, Chinese and English side by side | `slides/讲稿_中英对照.md`, `slides/讲稿_中英对照.html` | one table per slide, one row per click, with the estimated speaking time of each slide |
 | Data | `data/` | hourly snapshots and hedging episodes of 75 days of Deribit Bitcoin options, S&P 500 daily prices; described in `data/README.md` |

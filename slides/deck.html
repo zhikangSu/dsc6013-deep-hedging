@@ -370,15 +370,17 @@ html[data-lang="en"] #s-real h2 { font-size: 46px !important; }
 #s-fair .chip, html[data-lang="en"] #s-idea .chip { font-size: 19px; }
 html[data-lang="en"] #s-why .panel > div:last-child { font-size: 24px !important; }
 
-/* footnote defining delta on the problem slide (shown from the step that introduces the delta hedge) */
-.delta-note { position: absolute; left: 104px; right: 104px; bottom: 28px; padding-top: 10px; border-top: 1px solid var(--line);
-              font-size: 20px; line-height: 1.45; color: var(--muted); }
-.delta-note p { margin: 0; }
-.delta-note p + p { margin-top: 4px; }
-.delta-note b { color: var(--text, inherit); font-weight: 600; }
-.delta-note .f { font-family: var(--font-mono); white-space: nowrap; }
-.delta-note sub, .delta-note sup { font-size: .7em; line-height: 0; }
-
+/* footnotes that define a term the first time it appears; formulas are native MathML (no external library) */
+.fn { position: absolute; left: 104px; right: 104px; bottom: 22px; padding-top: 10px; border-top: 1px solid var(--line);
+      font-size: 20px; line-height: 1.45; color: var(--muted); }
+.fn p { margin: 0; }
+.fn > p + p, .fn > p + .fn-row { margin-top: 4px; }
+.fn b { color: var(--ink); font-weight: 600; }
+.fn sub, .fn sup { font-size: .7em; line-height: 0; }
+.fn-row { display: flex; align-items: center; gap: 30px; }
+.fn-row p { flex: 1; min-width: 0; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; }
+math.fm { flex: none; margin: 0; font-size: 26px; color: var(--ink); }
 
 @keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 html.printing * { animation-duration: 0s !important; animation-delay: 0s !important; }
@@ -434,9 +436,9 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
         <p class="lead" style="font-size:29px;margin-top:26px" data-at="3" data-until="4"><span lang="zh">对冲后，两条路径上的净支出都在 1.7 左右，接近期权的理论价格。</span><span lang="en">After hedging, the net outlay is about 1.7 on both paths, close to the option’s theoretical price.</span></p>
         <p class="lead" style="font-size:29px;margin-top:-88px" data-at="4"><span lang="zh">风险指标：<b>CVaR 95%</b>，即最坏 5% 情形的平均损失。越小越好。</span><span lang="en">Risk measure: <b>CVaR 95%</b>, the average loss in the worst 5% of cases. Lower is better.</span></p>
     </div>
-    <div class="delta-note" data-at="2">
+    <div class="fn" data-at="2">
         <p><span lang="zh"><b>Delta（Δ）</b>：期权价格对股价的敏感度，股价涨 1 元，期权约涨 Δ 元。卖出一份看涨期权后持有 Δ 股股票，可以抵消股价的小幅涨跌；Δ 每天重算一次。</span><span lang="en"><b>Delta (Δ)</b>: how much the option price moves per unit of stock price. Holding Δ shares against one sold call offsets small stock moves; Δ is recomputed daily.</span></p>
-        <p><span lang="zh">本页用 Black–Scholes 公式：<span class="f">Δ = N(d<sub>1</sub>)，d<sub>1</sub> = [ln(S/K) + σ<sup>2</sup>τ/2] / (σ√τ)</span>；S 股价，K 行权价，τ 剩余期限，σ 当天的波动率，N 标准正态分布函数。开始时 Δ = 0.51，到期前股价高于 100 时趋近 1，低于时趋近 0。</span><span lang="en">Black–Scholes delta: <span class="f">Δ = N(d<sub>1</sub>), d<sub>1</sub> = [ln(S/K) + σ<sup>2</sup>τ/2] / (σ√τ)</span>; S stock price, K strike, τ time to expiry, σ the day’s volatility, N the standard normal distribution function. Δ is 0.51 at the start and tends to 1 above the strike and to 0 below it near expiry.</span></p>
+        <div class="fn-row"><math display="block" class="fm"><mi mathvariant="normal">Δ</mi><mo>=</mo><mi>N</mi><mo stretchy="false">(</mo><msub><mi>d</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="0.9em"></mspace><msub><mi>d</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mi>ln</mi><mo>&#x2061;</mo><mo stretchy="false">(</mo><mi>S</mi><mo>/</mo><mi>K</mi><mo stretchy="false">)</mo><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mi>σ</mi><mn>2</mn></msup><mi>τ</mi></mrow><mrow><mi>σ</mi><msqrt><mi>τ</mi></msqrt></mrow></mfrac></math><p><span lang="zh">本页用 Black–Scholes 公式。S 股价，K 行权价，τ 剩余期限，σ 当天的波动率，N 标准正态分布函数。开始时 Δ = 0.51，到期前股价高于 100 时趋近 1，低于时趋近 0。</span><span lang="en">The Black–Scholes delta: S stock price, K strike, τ time to expiry, σ the day’s volatility, N the standard normal distribution function. Δ is 0.51 at the start and tends to 1 above the strike and to 0 below it near expiry.</span></p></div>
     </div>
     <aside class="notes">
         <div lang="zh">
@@ -468,6 +470,10 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
         <span class="chip" data-at="1"><span lang="zh">输出：当期持仓</span><span lang="en">out: current position</span></span>
         <span class="chip" data-at="2"><span lang="zh">目标：最坏情形的平均损失（CVaR）</span><span lang="en">objective: tail loss (CVaR)</span></span>
         <span class="chip near" data-at="3"><span lang="zh">每步 4096 条新路径 × 8000 步 ≈ 3300 万条</span><span lang="en">4,096 fresh paths × 8,000 steps ≈ 33 million</span></span>
+    </div>
+    <div class="fn" data-at="1">
+        <p><span lang="zh"><b>模拟器</b>：Heston 模型。股价的波动率本身随机变化，并与股价负相关，股价跌时波动率升；网络输入里的“方差”是当天波动率的平方。</span><span lang="en"><b>Simulator</b>: the Heston model, in which the stock’s volatility is itself random and moves against the price (it rises when the price falls); the input “variance” is the day’s volatility squared.</span></p>
+        <p><span lang="zh"><b>对冲工具</b>：股票和方差互换。方差互换是按这段时间股价实际波动的大小结算的合约，用来对冲波动率的变化。</span><span lang="en"><b>Hedging instruments</b>: the stock and a variance swap, a contract settled on how much the stock actually fluctuates over the period, used to hedge changes in volatility.</span></p>
     </div>
     <aside class="notes">
         <div lang="zh">
@@ -503,6 +509,10 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
             <span class="chip ok"><span lang="zh">5 个随机种子：1.954 ± 0.006</span><span lang="en">5 seeds: 1.954 ± 0.006</span></span>
             <span class="chip ok"><span lang="zh">持仓与模型对冲平均相差 0.013</span><span lang="en">position within 0.013 of the model hedge</span></span>
         </div>
+    </div>
+    <div class="fn">
+        <p><span lang="zh"><b>价格</b>：对冲后到期净支出的 CVaR（本实验为 CVaR 50%），即卖方至少要收的钱；比理论价格 1.69 高出的部分是对尾部风险的补偿。</span><span lang="en"><b>Price</b>: the CVaR of the net outlay at expiry after hedging (CVaR 50% here), i.e. the least the seller must charge; the excess over the theoretical price 1.69 compensates for tail risk.</span></p>
+        <p><span lang="zh"><b>模型对冲</b>：在 Heston 模型下按公式算出的股票和方差互换持仓，作为基准（两者见上一页）。</span><span lang="en"><b>Model hedge</b>: the stock and variance-swap holdings given by the Heston model’s formula, used as the benchmark (both explained on the previous slide).</span></p>
     </div>
     <aside class="notes">
         <div lang="zh">
@@ -590,18 +600,22 @@ html.printing * { animation-duration: 0s !important; animation-delay: 0s !import
 </section>
 
 <!-- 06 FINDING 2: DECOMPOSITION -->
-<section class="slide" id="s-fair" data-steps="4">
+<section class="slide" id="s-fair" data-steps="4" data-print-steps="3,4">
     <div class="pad">
         <div class="kicker"><span lang="zh">06 · 发现二</span><span lang="en">06 · Finding 2</span></div>
         <h2><span lang="zh">只用股票对冲：网络比 BS delta 低 <span data-calc="h_edge_bs"></span>，<br><em>其中 <span data-calc="h_formula_pct"></span>用最小方差 delta 即可得到</em></span><span lang="en">Stock-only hedging: the network is <span data-calc="h_edge_bs"></span> below the BS delta; <em>the minimum-variance delta alone gives <span data-calc="h_formula_pct"></span></em></span></h2>
     </div>
-    <div class="viz" id="fair-line" style="left:104px;top:330px;width:1712px;height:300px"></div>
-    <div class="viz" id="fair-why" style="left:104px;top:660px;width:820px;height:300px" data-at="1" data-fx="fade"></div>
-    <div class="viz" id="fair-pos" style="left:980px;top:660px;width:836px;height:300px" data-at="3" data-fx="fade"></div>
+    <div class="viz" id="fair-line" style="left:104px;top:300px;width:1712px;height:300px"></div>
+    <div class="viz" id="fair-why" style="left:104px;top:625px;width:820px;height:300px" data-at="1" data-fx="fade"></div>
+    <div class="viz" id="fair-pos" style="left:980px;top:625px;width:836px;height:300px" data-at="3" data-fx="fade"></div>
     <div style="position:absolute;left:104px;right:104px;top:984px;display:flex;gap:22px" data-at="4">
         <span class="chip near"><span lang="zh">有交易成本：网络比最优规则低 <span data-calc="h_edge_range"></span></span><span lang="en">costs: network <span data-calc="h_edge_range"></span> below the best rule</span></span>
         <span class="chip near"><span lang="zh">Bates 模型（有跳跃）：<span data-calc="b_edge_bs"></span> 中公式占 <span data-calc="b_formula_pts"></span> 个点，网络再低 <span data-calc="b_learn_pct"></span></span><span lang="en">Bates (jumps): of <span data-calc="b_edge_bs"></span>, formula <span data-calc="b_formula_pts"></span> points, network <span data-calc="b_learn_pct"></span> more</span></span>
         <span class="chip"><span lang="zh">平均持股：网络 0.26，最小方差 0.42，BS 0.64</span><span lang="en">mean holding: net 0.26, MV 0.42, BS 0.64</span></span>
+    </div>
+    <div class="fn" data-at="1" data-until="4">
+        <p><span lang="zh"><b>最小方差 delta</b>：只用股票对冲时，使对冲后盈亏的方差最小的持股数量。股价下跌时波动率上升，期权价格跌得比 delta 预期的少，所以持股应少于 BS delta。</span><span lang="en"><b>Minimum-variance delta</b>: the stock holding that minimises the variance of the hedged P&amp;L. Volatility rises when the price falls, so it is below the BS delta.</span></p>
+        <div class="fn-row"><math display="block" class="fm"><msub><mi mathvariant="normal">Δ</mi><mtext>MV</mtext></msub><mo>=</mo><mfrac><mrow><mo>∂</mo><mi>C</mi></mrow><mrow><mo>∂</mo><mi>S</mi></mrow></mfrac><mo>+</mo><mfrac><mrow><mi>ρ</mi><msub><mi>σ</mi><mi>v</mi></msub></mrow><mi>S</mi></mfrac><mo>&#x2062;</mo><mfrac><mrow><mo>∂</mo><mi>C</mi></mrow><mrow><mo>∂</mo><mi>v</mi></mrow></mfrac></math><p><span lang="zh">C 是 Heston 模型下的期权价格，v 是方差，ρ = −0.7 是股价与方差的相关系数，σ<sub>v</sub> 是方差的波动率。ρ 为负，第二项为负，持股因此变少。</span><span lang="en">C is the option price in the Heston model, v the variance, ρ = −0.7 the correlation of price and variance, σ<sub>v</sub> the volatility of variance. With ρ negative the second term is negative and the holding falls.</span></p></div>
     </div>
     <aside class="notes">
         <div lang="zh">
