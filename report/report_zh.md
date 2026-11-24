@@ -1,6 +1,6 @@
 # Deep Hedging 的复现与三项发现：模拟基准与 Bitcoin 期权真实数据
 
-DSC 6013 期末项目 · 第 8 组 · 选项 A：复现 Buehler、Gonon、Teichmann 与 Wood 的《Deep Hedging》（Quantitative Finance，2019），并做扩展
+DSC 6013 期末项目 · 第 8 组（Su Zhikang、Luo Yincheng）· 选项 A：复现 Buehler、Gonon、Teichmann 与 Wood 的《Deep Hedging》（Quantitative Finance，2019），并做扩展
 
 <!-- 中文版供组内审阅，与 report/report.md 逐段对应；英文正文上限 2000 词（参考文献与附录不计）。 -->
 

@@ -3,7 +3,7 @@
     python scripts/build_report_docx.py --md report/report.md --out report/report.docx
 
 Supported markdown: #/##/### headings, paragraphs, '* ' / '- ' bullets, '1. ' numbered items,
-pipe tables, images ![caption](path), inline **bold** and `code`, HTML comments (dropped).
+pipe tables, images ![caption](path), inline **bold**, *italic* and `code`, HTML comments (dropped).
 Appendix B is generated from the source tree (deephedge/ and scripts/), as the TA requires all
 source code to be included in the report appendix.
 """
@@ -38,15 +38,20 @@ def set_cjk_font(doc: Document, font: str):
         rfonts.set(qn("w:hAnsi"), font)
 
 
+ITALIC = r"(?<![*\w])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![*\w])"
+
+
 def add_runs(par, text):
-    """Inline **bold** and `code`."""
+    """Inline **bold**, *italic* and `code`."""
     pos = 0
-    for m in re.finditer(r"(\*\*[^*]+\*\*|`[^`]+`)", text):
+    for m in re.finditer(r"(\*\*[^*]+\*\*|`[^`]+`|" + ITALIC + ")", text):
         if m.start() > pos:
             par.add_run(text[pos:m.start()])
         tok = m.group(0)
         if tok.startswith("**"):
             r = par.add_run(tok[2:-2]); r.bold = True
+        elif tok.startswith("*"):
+            r = par.add_run(tok[1:-1]); r.italic = True
         else:
             r = par.add_run(tok[1:-1]); r.font.name = "Consolas"; r.font.size = Pt(9)
         pos = m.end()

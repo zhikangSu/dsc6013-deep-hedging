@@ -1,6 +1,6 @@
 # Deep Hedging: A Replication and Three Findings on Simulated Benchmarks and Real Bitcoin Options
 
-DSC 6013 Final Project · Group 8 · Option A (replication of Buehler, Gonon, Teichmann and Wood, *Deep Hedging*, Quantitative Finance 2019) with an extension
+DSC 6013 Final Project · Group 8 (Su Zhikang, Luo Yincheng) · Option A (replication of Buehler, Gonon, Teichmann and Wood, *Deep Hedging*, Quantitative Finance 2019) with an extension
 
 <!-- Condensed translation of report/report_zh.md (the Chinese is slightly fuller). Word budget for the main body: 2000 words (references and appendices excluded). Blocks between AUTO markers are written by scripts/fill_report.py from the result files. -->
 
