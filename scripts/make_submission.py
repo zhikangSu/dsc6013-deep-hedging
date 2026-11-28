@@ -54,7 +54,7 @@ def main():
     if dirty:
         raise SystemExit("commit or stash these changes first:\n" + "\n".join(dirty))
     commit = git("rev-parse", "--short", "HEAD").strip()
-    files = [f for f in git("ls-files").splitlines() if f]
+    files = [f for f in git("ls-files", "-z").split("\0") if f]          # -z: paths with non-ASCII characters unquoted
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         os.remove(os.path.join(OUT, f))
