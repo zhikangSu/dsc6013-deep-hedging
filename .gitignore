@@ -14,3 +14,6 @@ slides/deck/deck_artifact.html
 !results/W2_R1_cvar50/seed*/pnl.pt
 !results/W3_R3_cvar99/seed*/pnl.pt
 *.egg-info/
+
+# final submission package (built from the repository, not tracked)
+submission/
