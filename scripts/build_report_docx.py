@@ -42,7 +42,8 @@ ITALIC = r"(?<![*\w])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![*\w])"
 
 
 def add_runs(par, text):
-    """Inline **bold**, *italic* and `code`."""
+    """Inline **bold**, *italic* and `code`; \\* is a literal asterisk."""
+    text = text.replace("\\*", "\u2217")            # protect escaped asterisks from the emphasis patterns
     pos = 0
     for m in re.finditer(r"(\*\*[^*]+\*\*|`[^`]+`|" + ITALIC + ")", text):
         if m.start() > pos:
@@ -57,6 +58,9 @@ def add_runs(par, text):
         pos = m.end()
     if pos < len(text):
         par.add_run(text[pos:])
+    for r in par.runs:
+        if "\u2217" in r.text:
+            r.text = r.text.replace("\u2217", "*")
 
 
 def add_table(doc, rows):
@@ -95,7 +99,7 @@ def md_to_docx(md_path: str, doc: Document, base_dir: str):
                 in_comment = False
             i += 1; continue
         s = line.rstrip()
-        if not s.strip():
+        if not s.strip() or s.strip() == "[APPENDIX_CODE]":      # the listing itself is appended by add_code_appendix
             i += 1; continue
         if s.startswith("# "):
             h = doc.add_heading(s[2:].strip(), level=0)
@@ -113,7 +117,7 @@ def md_to_docx(md_path: str, doc: Document, base_dir: str):
             m = re.match(r"^\s*!\[(.*?)\]\((.*?)\)", s)
             path = os.path.join(base_dir, m.group(2)) if not os.path.isabs(m.group(2)) else m.group(2)
             if os.path.exists(path):
-                doc.add_picture(path, width=Inches(5.8))
+                doc.add_picture(path, width=Inches(6.3))
                 doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
                 cap = doc.add_paragraph(m.group(1)); cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 for r in cap.runs:
@@ -134,12 +138,10 @@ def md_to_docx(md_path: str, doc: Document, base_dir: str):
 
 
 def add_code_appendix(doc: Document, root: str):
-    files = sorted(glob.glob(os.path.join(root, "deephedge", "**", "*.py"), recursive=True)) + \
-        sorted(glob.glob(os.path.join(root, "scripts", "*.py"))) + sorted(glob.glob(os.path.join(root, "tests", "*.py")))
-    files = [f for f in files if os.path.getsize(f) > 0]
-    for f in files:
+    from build_report_pdf import code_files            # the same file list as the PDF version
+    for f in code_files(root):
         rel = os.path.relpath(f, root)
-        doc.add_heading(rel, level=2)
+        doc.add_heading(f"{rel} · {len(open(f, encoding='utf-8').read().splitlines())} lines", level=2)
         code = open(f, encoding="utf-8").read().splitlines()
         for chunk_start in range(0, len(code), 60):
             p = doc.add_paragraph()

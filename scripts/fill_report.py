@@ -47,7 +47,7 @@ def t_a3(zh):
                   T("重新估计（20 万条测试路径）", "Re-estimated (200k test paths)"), T("种子数", "Seeds")], rows)
 
 
-def t_a5(zh):
+def t_a6(zh):
     T = lambda z, e: z if zh else e
     cols = [("no_hedge", T("不对冲", "No hedge")), ("bs_delta", "BS delta"), ("leland", "Leland"), ("ww", T("WW 区间", "WW band")), ("time", T("每 m 天", "Every m days")),
             ("bs_scaled", "c × BS delta"), ("model_delta", "Heston delta"), ("mv_delta", T("最小方差 delta", "Min-variance delta")), ("ww_mv", T("区间（最小方差）", "Band (min-variance)")),
@@ -69,7 +69,7 @@ def t_a5(zh):
     return table([T("模型，成本", "Model, cost")] + [c[1] for c in cols] + [T("交易次数：区间（最小方差）/ 区间网络 / 深度", "Trades: band (min-var) / band network / deep")], rows)
 
 
-def t_a6(zh):
+def t_a7(zh):
     T = lambda z, e: z if zh else e
     hb, bh, H, B = D.get("heston_in_bates"), D.get("bates_in_heston"), D["heston"], D["bates"]
     if not hb or not bh:
@@ -115,35 +115,6 @@ def windows_table(zh, cols):
     return table([T("策略", "Strategy")] + [c[1] for c in cols], rows)
 
 
-def t_3(zh):
-    """Main-body Table 3: full in the Chinese report, condensed to ranges in the English one (word limit)."""
-    W = D["btc"]["windows"]; T = lambda z, e: z if zh else e
-    usd = lambda k: (D["btc"]["kumar_rules"] if k == "kumar" else D["btc"]["ext_rules"])
-    head = [T("策略", "Strategy"), T("Kumar 的测试窗口（16 天）", "Kumar's test window (16 days)"), T("留出窗口，2025 到 2026 年（19 天）", "Held-out window, 2025–2026 (19 days)")]
-    ww = lambda k: next(q for q in W[k]["groups"]["rule"] if q["key"] == "ww(lam=60)")
-    if zh:
-        rows = [["不对冲（美元）"] + [f"{usd(k)['no_hedge']['cvar']:.0f}" for k in ("kumar", "ext")],
-                ["Black–Scholes delta，逐小时（美元）"] + [f"{usd(k)['bs_delta']['cvar']:.0f}" for k in ("kumar", "ext")],
-                ["Whalley–Wilmott 区间，Kumar 的 λ = 60"] + [cell(ww(k), True) for k in ("kumar", "ext")]]
-        for g, gz, ge in GROUPS[1:]:
-            rows.append([f"*{gz}*", "", ""])
-            for r0 in W["kumar"]["groups"][g]:
-                rows.append([r0["zh"]] + [cell(next(q for q in W[k]["groups"][g] if q["key"] == r0["key"]), True) for k in ("kumar", "ext")])
-        return table(head, rows)
-    rows = [["No hedge / hourly Black–Scholes delta (USD)"] + [f"{usd(k)['no_hedge']['cvar']:.0f} / {usd(k)['bs_delta']['cvar']:.0f}" for k in ("kumar", "ext")],
-            ["Whalley–Wilmott band, Kumar's λ = 60"] + [cell(ww(k), False) for k in ("kumar", "ext")]]
-    names = {"scratch": "Real data only", "finetune": "Pretrained, fine-tuned for at least one epoch", "zeroshot": "Pretrained, not fine-tuned"}
-    for g in ("scratch", "finetune", "zeroshot"):
-        free, band = [], []
-        for k in ("kumar", "ext"):
-            ff = sorted((q for q in W[k]["groups"][g] if q["key"] != "band"), key=lambda q: q["pct"])
-            free.append(f"{cell(ff[0], False)} to {cell(ff[-1], False)}")
-            band.append(cell(next(q for q in W[k]["groups"][g] if q["key"] == "band"), False))
-        rows.append([f"{names[g]}: free-form, best to worst"] + free)
-        rows.append([f"{names[g]}: band network"] + band)
-    return table(head, rows)
-
-
 def t_a8(zh):
     T = lambda z, e: z if zh else e
     return windows_table(zh, [("kumar", T("Kumar 窗口，2023-09 至 2024-12", "Kumar window, 2023-09 to 2024-12")), ("ext", T("留出窗口，2025-01 至 2026-07", "Held-out window, 2025-01 to 2026-07")),
@@ -171,7 +142,7 @@ def t_a11(zh):
     return table(head, rows)
 
 
-def t_a12(zh):
+def t_a14(zh):
     """Experiments 1, 3 and 4 by training setting and evaluation mode (results/W10_exp4_constlr)."""
     G = D["repl"]["constlr"]["groups"]; T = lambda z, e: z if zh else e
     g4, g3, g1 = G["b256"], G["exp3_b256"], G.get("exp1fp"); ab = D["ablation"]; P = D["repl"]["position_input"]
@@ -193,11 +164,11 @@ def t_a12(zh):
                   T("实验 4：输入上一期持仓", "Experiment 4: position input"), T("实验 4：不输入", "Experiment 4: no position input"), T("不输入 / 输入", "no input / input")], rows)
 
 
-def t_a13(zh):
+def t_a15(zh):
     """Experiment 5: the paper's points (digitised from its Figures 10 and 11), our converged networks, the paper's stated
     training setup, networks without the position input and tuned band rules, at the five cost levels."""
     C = D["repl"]["cost_power"]; E = D["repl"].get("exp5_checks", {}); T = lambda z, e: z if zh else e
-    pm = lambda x: f"{x[0]:.2f} ± {x[1]:.2f}"; f3 = lambda v: [f"{x:.3f}" for x in v]
+    pm = lambda x: f"{x[0]:.2f} ± {x[1]:.2f}" if x[1] >= 0.005 else f"{x[0]:.3f} ± {x[1]:.3f}"; f3 = lambda v: [f"{x:.3f}" for x in v]
     head = [T("策略", "Strategy")] + [f"ε = {c * 100:.2f}%" for c in C["bs"]["cost"]] + [T("斜率", "Slope")]
     rows = []
     for w, name in (("bs", T("Black–Scholes 模型", "Black–Scholes model")), ("heston", T("Heston 模型", "Heston model"))):
@@ -221,14 +192,14 @@ def t_a13(zh):
     return table(head, rows)
 
 
-def t_a14(zh):
+def t_a12(zh):
     """Real-data experiment rerun on episodes built as in Kumar's paper (results/W10_btc_checks/kumar_episodes)."""
     T = lambda z, e: z if zh else e
     return windows_table(zh, [("ke_test", T("我们的成本口径：Kumar 窗口", "Our cost convention: Kumar's window")), ("ke_ext", T("我们的成本口径：留出窗口", "Our cost convention: held-out window")),
                               ("ke_kc_test", T("Kumar 的成本口径：Kumar 窗口", "Kumar's cost convention: Kumar's window")), ("ke_kc_ext", T("Kumar 的成本口径：留出窗口", "Kumar's cost convention: held-out window"))])
 
 
-def t_a15(zh):
+def t_a13(zh):
     """Pretrained networks without fine-tuning, inside and outside the entry filters of the main results."""
     S = D["btc"]["ke_subsets"]; T = lambda z, e: z if zh else e
     cols = [("test", "our cost", "inside"), ("test", "our cost", "outside"), ("test", "Kumar's cost", "inside"), ("test", "Kumar's cost", "outside"),
@@ -300,8 +271,8 @@ def t_a17(zh):
                   T("放大 1000 倍，同样设置：价格", "Quoted ×1000, same setup: price"), T("训练到收敛：价格", "At convergence: price")], rows)
 
 
-BLOCKS = {"TABLE_3": t_3, "TABLE_A3": t_a3, "TABLE_A5": t_a5, "TABLE_A6": t_a6, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11,
-          "TABLE_A12": t_a12, "TABLE_A13": t_a13, "TABLE_A14": t_a14, "TABLE_A15": t_a15, "TABLE_A16": t_a16, "TABLE_A17": t_a17}
+BLOCKS = {"TABLE_A3": t_a3, "TABLE_A6": t_a6, "TABLE_A7": t_a7, "TABLE_A8": t_a8, "TABLE_A9": t_a9, "TABLE_A11": t_a11,
+          "TABLE_A14": t_a14, "TABLE_A15": t_a15, "TABLE_A12": t_a12, "TABLE_A13": t_a13, "TABLE_A16": t_a16, "TABLE_A17": t_a17}
 
 
 def main():

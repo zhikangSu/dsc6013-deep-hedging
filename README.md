@@ -13,8 +13,8 @@ Stage-by-stage notes (what was done, what matched the paper, what did not) are i
 | Speaker script | `slides/讲稿.md`, `slides/讲稿.html` | the Markdown renders on GitHub; the HTML is the same text for offline reading |
 | Speaker script, Chinese and English side by side | `slides/讲稿_中英对照.md`, `slides/讲稿_中英对照.html` | one table per slide, one row per click, with the estimated speaking time of each slide |
 | Data | `data/` | hourly snapshots and hedging episodes of 75 days of Deribit Bitcoin options, S&P 500 daily prices; described in `data/README.md` |
-| Report, English (the version to submit) | `report/report.md`, `report/report.docx` | main body under 2,000 words, appendix with tables A1 to A17 |
-| Report, Chinese | `report/report_zh.md`, `report/report_zh.html` | paragraph-by-paragraph counterpart of the English report |
+| Report, English (the version to submit) | `report/report.pdf`, `report/report.docx` (source `report/report.md`) | main body 1,987 words counting headings, tables and captions; appendix A with tables A1 to A17; appendix B lists the source code. The PDF is the reference layout |
+| Report, Chinese | `report/report_zh.pdf`, `report/report_zh.md`, `report/report_zh.html` | paragraph-by-paragraph counterpart of the English report |
 | Report in plain language (Chinese) | `report/report_zh_plain.md`, `report/report_zh_plain.html` | the same content explained step by step |
 | Study handbook (Chinese, 14 chapters with a question bank) | `docs/study_guide/ch00` to `ch13`, `docs/study_guide/handbook.html` | the HTML is one self-contained page |
 | What changed and why | `docs/changes_2026-11-11.md`, `docs/changes_2026-11-12.md`, `docs/changes_2026-11-14.md` | section 7 of the second file is the current wording of every conclusion; the third explains the episode count against Kumar (2026) and, in its section 5, compares experiments 3 to 5 with an independent reproduction and with training in the swap's natural unit |
@@ -81,7 +81,7 @@ pricing formulas against closed forms, the martingale property of the instrument
 python scripts/deck/collect_data.py     # results/ and data/ -> slides/deck/data.json (every number on the slides)
 python scripts/fill_report.py           # rewrites the tables marked AUTO in report/report.md and report/report_zh.md
 git diff --stat report/ slides/deck/data.json    # prints nothing: the documents match the results
-python scripts/count_words.py           # main body of the English report: 1,999 words with captions
+python scripts/count_words.py           # main body of the English report: 1,987 words counting headings, tables and captions
 ```
 
 ### B. Real Bitcoin options
@@ -153,7 +153,10 @@ A run directory holds `config.yaml`, `metrics.json` (the price of the deep hedge
 python scripts/make_figures_w8.py                                  # figures of the report -> results/W8_figures
 python scripts/deck/collect_data.py && python scripts/deck/build_deck.py   # slides/deck.html, slides/讲稿.md, slides/讲稿_中英对照.md
 python scripts/deck/export_pdf.py --lang zh && python scripts/deck/export_pdf.py --lang en   # slides/deck_zh.pdf, slides/deck_en.pdf (Google Chrome)
-python scripts/fill_report.py && python scripts/build_report_docx.py --md report/report.md --out report/report.docx
+python scripts/fill_report.py && python scripts/count_words.py --write
+python scripts/build_report_pdf.py --md report/report.md --out report/report.pdf
+python scripts/build_report_pdf.py --md report/report_zh.md --out report/report_zh.pdf --lang zh
+python scripts/build_report_docx.py --md report/report.md --out report/report.docx
 python scripts/build_review_html.py --md report/report_zh.md --title 深度对冲复现报告 --out report/report_zh.html
 python scripts/build_review_html.py --md report/report_zh_plain.md --title 深度对冲讲清楚版 --out report/report_zh_plain.html
 python scripts/build_review_html.py --md slides/讲稿.md --title 汇报讲稿 --out slides/讲稿.html
