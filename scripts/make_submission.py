@@ -1,6 +1,6 @@
 """Assemble the submission package in submission/ from the committed state of the repository.
 
-    python scripts/make_submission.py
+    python scripts/make_submission.py [--with-data]
 
 Writes
     DSC6013_Group8_Report.pdf / .docx    the written report (cover page with abstract, main body, references, Appendix A
@@ -9,7 +9,9 @@ Writes
     DSC6013_Group8_Code.zip              the replication code only: the files of Appendix B of the report, the package's
                                          __init__ files, the GPU job launcher, the environment files and a README with
                                          the reproduction guide (docs/README_code_package.md); no report or slide tooling
-    DSC6013_Group8_Data.zip              data/: hourly Deribit snapshots, hedging episodes, S&P 500 prices (data/README.md)
+    DSC6013_Group8_Data.zip              only with --with-data: data/ (hourly Deribit snapshots, hedging episodes, S&P 500
+                                         prices; data/README.md). By default the data are not packed: they come from
+                                         Tardis.dev and Yahoo Finance and are in the public repository
     DSC6013_Group8_Results.zip           results/: every result file the report and the slides are built from
     README.txt                           what each file is and how to put the project back together
 
@@ -80,13 +82,27 @@ def main():
     if untracked:
         raise SystemExit("not tracked by git: " + ", ".join(untracked))
     pack(f"{PREFIX}_Code.zip", code, {"README.md": CODE_README})
-    pack(f"{PREFIX}_Data.zip", [f for f in files if f.startswith("data/")])
+    with_data = "--with-data" in sys.argv[1:]
+    if with_data:
+        pack(f"{PREFIX}_Data.zip", [f for f in files if f.startswith("data/")])
     pack(f"{PREFIX}_Results.zip", [f for f in files if f.startswith("results/")])
     n_code = len(code_files(ROOT))
     rows = []
     for name in sorted(os.listdir(OUT)):
         p = os.path.join(OUT, name)
         rows.append(f"{name:34s} {os.path.getsize(p) / 1e6:8.1f} MB   sha256 {sha256(p)[:16]}")
+    data_entry = (f"""{PREFIX}_Data.zip      Experimental data: hourly Deribit Bitcoin option snapshots for 75 days, the hedging episodes
+                              built from them (with and without entry filters), S&P 500 daily prices. See data/README.md.
+""" if with_data else "")
+    data_note = ("The input data are in DSC6013_Group8_Data.zip (data/, described in data/README.md)." if with_data else
+                 """The input data are not attached; we downloaded them from public sources. Bitcoin options: the Deribit option
+chain on the first day of each month, January 2020 to July 2026 (75 days), free files from Tardis.dev
+(https://docs.tardis.dev/downloadable-csv-files); scripts/tardis_download.sh downloads them and
+scripts/build_btc_episodes.py turns them into hourly snapshots and hedging episodes. S&P 500: daily index levels
+from Yahoo Finance (ticker ^GSPC, via the yfinance package), used only in Appendix A.4. The processed files (data/,
+described in data/README.md) are in the public repository https://github.com/zhikangSu/dsc6013-deep-hedging; copy
+its data/ folder next to the extracted code, or work in a clone of the repository. The simulation experiments
+generate their own data.""")
     readme = f"""DSC 6013 Final Project, Group 8 (Su Zhikang, Luo Yincheng)
 Deep Hedging: Replication and Evidence from Bitcoin Options
 Package built from commit {commit} of the project repository (https://github.com/zhikangSu/dsc6013-deep-hedging, public).
@@ -104,13 +120,14 @@ FILES
                               scripts/ (simulation and real-data experiments, diagnostics), tests/, the environment
                               files and README.md with the reproduction guide and a map from the report's tables to
                               the result folders.
-{PREFIX}_Data.zip      Experimental data: hourly Deribit Bitcoin option snapshots for 75 days, the hedging episodes
-                              built from them (with and without entry filters), S&P 500 daily prices. See data/README.md.
-{PREFIX}_Results.zip   Every result file (metrics, paired comparisons, logs, trained model weights) from which the
+{data_entry}{PREFIX}_Results.zip   Every result file (metrics, paired comparisons, logs, trained model weights) from which the
                               report's tables and figures are generated.
 
+DATA
+{data_note}
+
 HOW TO USE
-Extract the three .zip files into the same directory; together they form the folder deep-hedging-project/.
+Extract the .zip files into the same directory; together they form the folder deep-hedging-project/.
 README.md, section "How to reproduce", gives the commands in three levels: environment and tests (5 minutes),
 the real-data experiments on a laptop CPU (1.5 minutes to re-evaluate the saved models, 20 minutes to retrain),
 and the simulation experiments (30 minutes for one run on a laptop CPU; GPU for all runs). Python 3.12; the

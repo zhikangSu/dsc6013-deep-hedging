@@ -137,6 +137,7 @@ Kumar 的负面结果可以重现（图 2，附录表 A8）。以逐小时 delta
 * Sepp, A. (2013). When you hedge discretely: optimization of Sharpe ratio for delta-hedging strategy under discrete hedging and transaction costs. *Journal of Investment Strategies* 3(1), 19–59.
 * Tardis.dev (2026). Downloadable CSV files: Deribit options chain, free first day of each month. https://docs.tardis.dev/downloadable-csv-files（2026 年 10 月访问）。
 * Whalley, A. E., Wilmott, P. (1997). An asymptotic analysis of an optimal hedging model for option pricing with transaction costs. *Mathematical Finance* 7(3), 307–324.
+* Yahoo Finance (2026). S&P 500 index (^GSPC), daily prices, downloaded with the yfinance package. https://finance.yahoo.com (accessed October 2026).
 
 ## 附录 A. 补充表格与图
 
@@ -264,7 +265,7 @@ Heston delta 比 Black–Scholes delta 还差，是因为 u_S 是"股票加方�
 
 **五个独立 Heston 市场的联合对冲（论文第 5.4 节），二次损失、p0 = 5q，网络宽度 60，3 个种子。** 单资产时网络在 8000 步内达到模型对冲均方误差的 1% 到 8% 以内（0.143 到 0.153 对 0.141 到 0.143）；五资产时同样的预算是模型对冲的 1.2 到 1.4 倍（0.86 到 1.03 对 0.71），24000 步把差距缩到 10%（0.782 对 0.712），99% 尾部一致（11.49 对 11.47）。方法可扩展，但高维需要更多迭代（论文用了 20 万步）。
 
-**S&P 500 实验（论文第 5.5 节，简化版）。** 从 2018 年 1 月到 2026 年 7 月，每隔十个交易日取一个 30 个交易日的窗口（216 个，彼此重叠）；对窗口之前五年的日收益拟合 GJR-GARCH(1,1)-t，在拟合模型的路径上训练一个深度对冲（ES 0.75，无成本），然后在随后的真实路径上与使用 GARCH 波动率预测的 Black–Scholes delta 对冲比较。真实路径上深度对冲的 ES 0.95 是 5.50，delta 对冲 5.90（低 7%），平均盈亏相当（−2.29 对 −2.21）。这个 ES 只是最坏 11 个窗口的平均，其中最坏的 5 个都在 2020 年 1 到 3 月；去掉 2020 年初的窗口，差距缩到约 4%；没有区间估计。只能说方向与论文报告的小幅改善一致。
+**S&P 500 实验（论文第 5.5 节，简化版）。** 数据是 Yahoo Finance 的 S&P 500 指数日数据（Yahoo Finance, 2026）。从 2018 年 1 月到 2026 年 7 月，每隔十个交易日取一个 30 个交易日的窗口（216 个，彼此重叠）；对窗口之前五年的日收益拟合 GJR-GARCH(1,1)-t，在拟合模型的路径上训练一个深度对冲（ES 0.75，无成本），然后在随后的真实路径上与使用 GARCH 波动率预测的 Black–Scholes delta 对冲比较。真实路径上深度对冲的 ES 0.95 是 5.50，delta 对冲 5.90（低 7%），平均盈亏相当（−2.29 对 −2.21）。这个 ES 只是最坏 11 个窗口的平均，其中最坏的 5 个都在 2020 年 1 到 3 月；去掉 2020 年初的窗口，差距缩到约 4%；没有区间估计。只能说方向与论文报告的小幅改善一致。
 
 ### A.5 真实数据的完整结果
 
@@ -495,7 +496,9 @@ Black–Scholes 模型中，论文、我们的网络、论文的训练设置和�
 
 ## 附录 B. 源代码
 
-本附录列出产生本报告结果的代码，分六组：论文方法的核心实现（B.1）、作为基准的定价公式、规则对冲与其他模型（B.2）、模拟实验（B.3）、真实数据处理与实验（B.4）、与论文差异分析用的诊断脚本（B.5）、表 A1 对应的测试（B.6）。表 B1 写明每个文件的用途；代码清单带行号。只用于排版本报告和幻灯片、或打包提交材料的脚本没有列出。项目附件包含全部文件，以及数据（`data/`）、全部结果文件（`results/`）和逐项复现的说明（`README.md` 的 "How to reproduce" 一节）。完整的项目仓库已公开：[https://github.com/zhikangSu/dsc6013-deep-hedging](https://github.com/zhikangSu/dsc6013-deep-hedging)。
+本附录列出产生本报告结果的代码，分六组：论文方法的核心实现（B.1）、作为基准的定价公式、规则对冲与其他模型（B.2）、模拟实验（B.3）、真实数据处理与实验（B.4）、与论文差异分析用的诊断脚本（B.5）、表 A1 对应的测试（B.6）。表 B1 写明每个文件的用途；代码清单带行号。只用于排版本报告和幻灯片、或打包提交材料的脚本没有列出。项目附件包含这些文件、全部结果文件（`results/`）和逐项复现的说明（`README.md` 的 "How to reproduce" 一节）。
+
+数据不随附件提交：Deribit 期权数据是 Tardis.dev 的免费文件（`scripts/tardis_download.sh` 下载，`scripts/build_btc_episodes.py` 整理成逐小时快照和对冲回合），S&P 500 价格来自 Yahoo Finance；整理好的数据在公开的项目仓库里（[https://github.com/zhikangSu/dsc6013-deep-hedging](https://github.com/zhikangSu/dsc6013-deep-hedging)），和代码、结果放在一起。
 
 **表 B1. 本附录列出的文件。**
 

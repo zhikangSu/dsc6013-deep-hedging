@@ -128,6 +128,7 @@ In each case the network exploited every regularity in its training environment,
 * Sepp, A. (2013). When you hedge discretely: optimization of Sharpe ratio for delta-hedging strategy under discrete hedging and transaction costs. *Journal of Investment Strategies* 3(1), 19–59.
 * Tardis.dev (2026). Downloadable CSV files: Deribit options chain, free first day of each month. https://docs.tardis.dev/downloadable-csv-files (accessed October 2026).
 * Whalley, A. E., Wilmott, P. (1997). An asymptotic analysis of an optimal hedging model for option pricing with transaction costs. *Mathematical Finance* 7(3), 307–324.
+* Yahoo Finance (2026). S&P 500 index (^GSPC), daily prices, downloaded with the yfinance package. https://finance.yahoo.com (accessed October 2026).
 
 ## Appendix A. Supplementary tables and figures
 
@@ -259,7 +260,7 @@ With jumps the Black–Scholes delta improves the tail only slightly (no hedge 1
 
 **Five independent Heston markets hedged jointly (paper Section 5.4), quadratic loss, p0 = 5q, width 60, 3 seeds.** With one asset the network reaches within 1% to 8% of the model hedge's mean squared error in 8,000 steps (0.143–0.153 vs 0.141–0.143); with five assets the same budget gives 1.2 to 1.4 times the model hedge (0.86–1.03 vs 0.71), and 24,000 steps narrow the gap to 10% (0.782 vs 0.712) with the same 99% tail (11.49 vs 11.47). The method scales, but higher dimension needs more iterations (the paper uses 200,000).
 
-**S&P 500 experiment (paper Section 5.5, simplified).** From January 2018 to July 2026 we take a 30-day window every ten trading days (216 overlapping windows), fit a GJR-GARCH(1,1)-t to the five preceding years of daily returns, train a deep hedge on paths of the fitted model (ES 0.75, no costs), and compare it on the realised path with a Black–Scholes delta hedge that uses the GARCH volatility forecast. On realised paths the ES 0.95 is 5.50 for the deep hedge and 5.90 for the delta hedge (7% lower), with similar mean P&L (−2.29 vs −2.21). This ES is the average of the 11 worst windows, the five worst of which all fall in January to March 2020; without early 2020 the gap shrinks to about 4%, and there are no interval estimates. The direction agrees with the small improvement the paper reports; no more can be said.
+**S&P 500 experiment (paper Section 5.5, simplified).** We use daily S&P 500 index levels from Yahoo Finance (2026). From January 2018 to July 2026 we take a 30-day window every ten trading days (216 overlapping windows), fit a GJR-GARCH(1,1)-t to the five preceding years of daily returns, train a deep hedge on paths of the fitted model (ES 0.75, no costs), and compare it on the realised path with a Black–Scholes delta hedge that uses the GARCH volatility forecast. On realised paths the ES 0.95 is 5.50 for the deep hedge and 5.90 for the delta hedge (7% lower), with similar mean P&L (−2.29 vs −2.21). This ES is the average of the 11 worst windows, the five worst of which all fall in January to March 2020; without early 2020 the gap shrinks to about 4%, and there are no interval estimates. The direction agrees with the small improvement the paper reports; no more can be said.
 
 ### A.5 Full real-data results
 
@@ -490,7 +491,9 @@ In sum, what we can confirm is that the prices the paper reports for the two ES 
 
 ## Appendix B. Source code
 
-This appendix lists the code that produces the results of this report, in six groups: the core implementation of the paper's method (B.1), the pricing formulas, rule-based hedges and other models used as benchmarks (B.2), the simulation experiments (B.3), the real-data pipeline and experiments (B.4), the diagnostics behind the discussion of differences from the paper (B.5) and the tests behind Table A1 (B.6). Table B1 states what each file does; the listings carry line numbers. Scripts that only typeset this report and the slides or assemble the submission are not listed. The project attachment contains all files together with the data (`data/`), every result file (`results/`) and a guide to reproducing each number (`README.md`, section "How to reproduce"). The complete project repository is public at [https://github.com/zhikangSu/dsc6013-deep-hedging](https://github.com/zhikangSu/dsc6013-deep-hedging).
+This appendix lists the code that produces the results of this report, in six groups: the core implementation of the paper's method (B.1), the pricing formulas, rule-based hedges and other models used as benchmarks (B.2), the simulation experiments (B.3), the real-data pipeline and experiments (B.4), the diagnostics behind the discussion of differences from the paper (B.5) and the tests behind Table A1 (B.6). Table B1 states what each file does; the listings carry line numbers. Scripts that only typeset this report and the slides or assemble the submission are not listed. The project attachment contains these files, every result file (`results/`) and a guide to reproducing each number (`README.md`, section "How to reproduce").
+
+The data are not attached. The Deribit option chains are free downloads from Tardis.dev (`scripts/tardis_download.sh` fetches them, `scripts/build_btc_episodes.py` turns them into hourly snapshots and hedging episodes) and the S&P 500 prices come from Yahoo Finance; the processed data are in the public project repository at [https://github.com/zhikangSu/dsc6013-deep-hedging](https://github.com/zhikangSu/dsc6013-deep-hedging), together with the code and the results.
 
 **Table B1. Files listed in this appendix.**
 

@@ -5,9 +5,15 @@ experiments of Buehler, Gonon, Teichmann and Wood, *Deep Hedging* (Quantitative 
 policies with tuned rule-based hedges in simulation, and tests the method on Deribit Bitcoin options against
 Kumar (2026). Appendix B of the report lists the same source files, each with a one-line description (Table B1).
 
-The submission has three archives that together form this folder: the code (this file, `deephedge/`, `experiments/`,
-`scripts/`, `tests/`), the data (`data/`, described in `data/README.md`) and the results (`results/`). Extract all
-three into the same directory. The complete project repository is public at https://github.com/zhikangSu/dsc6013-deep-hedging.
+The submission has two archives that together form this folder: the code (this file, `deephedge/`, `experiments/`,
+`scripts/`, `tests/`) and the results (`results/`). Extract both into the same directory.
+
+The data are not part of the submission. The Deribit option chains are free downloads from Tardis.dev (first day of
+each month) and the S&P 500 prices come from Yahoo Finance. The processed files (`data/`, described in `data/README.md`)
+are in the public project repository, https://github.com/zhikangSu/dsc6013-deep-hedging: copy its `data/` folder into
+this one, or simply work in a clone of the repository, which holds the code, the data and the results together.
+To rebuild them from the raw files instead: `bash scripts/tardis_download.sh` (daily download quota, 0.4 to 5.7 GB per
+day) and `python scripts/build_btc_episodes.py --watch`.
 
 ## Contents
 
@@ -32,7 +38,7 @@ scripts/              simulation experiments: make_jobs.py, launch.py (runs a jo
                       btc_classical_baselines.py, btc_sim_pretrain.py, btc_train.py and the btc_*.sh drivers
 scripts/diagnostics/  the analyses behind the differences from the paper and from Kumar (2026)
 tests/                checks against closed forms and published tables (Table A1 of the report)
-data/                 (data archive) hourly Deribit option snapshots of 75 days, hedging episodes, S&P 500 prices
+data/                 (from the repository) hourly Deribit option snapshots of 75 days, hedging episodes, S&P 500 prices
 results/              (results archive) one folder per experiment: configuration, metrics, trained weights, summaries
 ```
 
@@ -56,7 +62,7 @@ results/              (results archive) one folder per experiment: configuration
 
 ## How to reproduce
 
-Everything runs from this folder. The data and the results of every run are included, so each level can be done on its
+Everything runs from this folder, with `data/` in place (see above). The results of every run are included, so each level can be done on its
 own.
 
 | Level | What it checks | Needs | Time |
