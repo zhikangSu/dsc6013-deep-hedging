@@ -496,9 +496,9 @@ Black–Scholes 模型中，论文、我们的网络、论文的训练设置和�
 
 ## 附录 B. 源代码
 
-本附录列出产生本报告结果的代码，分六组：论文方法的核心实现（B.1）、作为基准的定价公式、规则对冲与其他模型（B.2）、模拟实验（B.3）、真实数据处理与实验（B.4）、与论文差异分析用的诊断脚本（B.5）、表 A1 对应的测试（B.6）。表 B1 写明每个文件的用途；代码清单带行号。只用于排版本报告和幻灯片、或打包提交材料的脚本没有列出。项目附件包含这些文件、全部结果文件（`results/`）和逐项复现的说明（`README.md` 的 "How to reproduce" 一节）。
+本附录列出产生本报告结果的代码，分六组：论文方法的核心实现（B.1）、作为基准的定价公式、规则对冲与其他模型（B.2）、模拟实验（B.3）、真实数据处理与实验（B.4）、与论文差异分析用的诊断脚本（B.5）、表 A1 对应的测试（B.6）。表 B1 写明每个文件的用途；代码清单带行号。只用于排版本报告和幻灯片、或打包提交材料的脚本没有列出。项目附件包含这些文件、数据（`data/`）、全部结果文件（`results/`）和逐项复现的说明（`README.md` 的 "How to reproduce" 一节）。
 
-数据不随附件提交：Deribit 期权数据是 Tardis.dev 的免费文件（`scripts/tardis_download.sh` 下载，`scripts/build_btc_episodes.py` 整理成逐小时快照和对冲回合），S&P 500 价格来自 Yahoo Finance；整理好的数据在公开的项目仓库里（[https://github.com/zhikangSu/dsc6013-deep-hedging](https://github.com/zhikangSu/dsc6013-deep-hedging)），和代码、结果放在一起。
+数据来自公开来源：Deribit 期权数据是 Tardis.dev 的免费文件（`scripts/tardis_download.sh` 下载，`scripts/build_btc_episodes.py` 整理成逐小时快照和对冲回合），S&P 500 价格来自 Yahoo Finance。整理好的数据也在公开的项目仓库里（[https://github.com/zhikangSu/dsc6013-deep-hedging](https://github.com/zhikangSu/dsc6013-deep-hedging)），和代码、结果放在一起。
 
 **表 B1. 本附录列出的文件。**
 
