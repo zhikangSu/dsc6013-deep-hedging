@@ -71,8 +71,12 @@ def main():
     commit = git("rev-parse", "--short", "HEAD").strip()
     files = [f for f in git("ls-files", "-z").split("\0") if f]          # -z: paths with non-ASCII characters unquoted
     os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        os.remove(os.path.join(OUT, f))
+    # remove only the files this script writes; anything else in submission/ (e.g. an extracted copy) is left alone
+    for name in ("Report.pdf", "Report.docx", "Slides.pdf", "Code.zip", "Data.zip", "Results.zip"):
+        if os.path.isfile(os.path.join(OUT, f"{PREFIX}_{name}")):
+            os.remove(os.path.join(OUT, f"{PREFIX}_{name}"))
+    if os.path.isfile(os.path.join(OUT, "README.txt")):
+        os.remove(os.path.join(OUT, "README.txt"))
     copies = {"report/report.pdf": f"{PREFIX}_Report.pdf", "report/report.docx": f"{PREFIX}_Report.docx", SLIDES: f"{PREFIX}_Slides.pdf"}
     for src, dst in copies.items():
         shutil.copy2(os.path.join(ROOT, src), os.path.join(OUT, dst))
@@ -88,7 +92,7 @@ def main():
     pack(f"{PREFIX}_Results.zip", [f for f in files if f.startswith("results/")])
     n_code = len(code_files(ROOT))
     rows = []
-    for name in sorted(os.listdir(OUT)):
+    for name in sorted(n for n in os.listdir(OUT) if n.startswith(PREFIX) and os.path.isfile(os.path.join(OUT, n))):
         p = os.path.join(OUT, name)
         rows.append(f"{name:34s} {os.path.getsize(p) / 1e6:8.1f} MB   sha256 {sha256(p)[:16]}")
     data_entry = (f"""{PREFIX}_Data.zip      Experimental data: hourly Deribit Bitcoin option snapshots for 75 days, the hedging episodes
