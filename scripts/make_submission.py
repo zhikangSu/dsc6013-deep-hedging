@@ -6,8 +6,8 @@ Writes
     DSC6013_Group8_Report.pdf / .docx    the written report (cover page with abstract, main body, references, Appendix A
                                          tables and figures, Appendix B source code); the PDF is the reference layout
     DSC6013_Group8_Slides.pdf            the presentation as given (English, without the backup slides)
-    DSC6013_Group8_Slides_Project Attachments.zip
-                                         the project attachments (name chosen by the group), holding
+    DSC6013_Group8_Project Attachments.zip
+                                         the project attachments, holding
         DSC6013_Group8_Code.zip          the replication code only: the files of Appendix B of the report, the package's
                                          __init__ files, the GPU job launcher, the environment files and a README with
                                          the reproduction guide (docs/README_code_package.md); no report or slide tooling
@@ -42,7 +42,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "submission")
 TOP = "deep-hedging-project"
 PREFIX = "DSC6013_Group8"
-BUNDLE = f"{PREFIX}_Slides_Project Attachments.zip"
+BUNDLE = f"{PREFIX}_Project Attachments.zip"
+OLD_BUNDLES = [f"{PREFIX}_Slides_Project Attachments.zip"]          # earlier name, removed when rebuilding
 REPO = "https://github.com/zhikangSu/dsc6013-deep-hedging"
 
 
@@ -77,7 +78,7 @@ def main():
     with_data = "--no-data" not in sys.argv[1:]
     os.makedirs(OUT, exist_ok=True)
     # remove only what this script writes (also the loose archives of earlier versions); leave anything else alone
-    for name in [f"{PREFIX}_{n}" for n in ("Report.pdf", "Report.docx", "Slides.pdf", "Code.zip", "Data.zip", "Results.zip")] + [BUNDLE, "README.txt"]:
+    for name in [f"{PREFIX}_{n}" for n in ("Report.pdf", "Report.docx", "Slides.pdf", "Code.zip", "Data.zip", "Results.zip")] + [BUNDLE, "README.txt"] + OLD_BUNDLES:
         if os.path.isfile(os.path.join(OUT, name)):
             os.remove(os.path.join(OUT, name))
     copies = {"report/report.pdf": f"{PREFIX}_Report.pdf", "report/report.docx": f"{PREFIX}_Report.docx", SLIDES: f"{PREFIX}_Slides.pdf"}
