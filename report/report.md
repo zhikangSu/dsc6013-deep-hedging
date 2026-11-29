@@ -4,7 +4,7 @@ Group members:
 Su Zhikang (59844749)
 Luo Yincheng (60735364)
 
-# Deep Hedging: A Replication and Three Findings on Simulated Benchmarks and Real Bitcoin Options
+# Deep Hedging: Replication and Evidence from Bitcoin Options
 
 November 29, 2026
 

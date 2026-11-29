@@ -4,7 +4,7 @@
 Su Zhikang（59844749）
 Luo Yincheng（60735364）
 
-# Deep Hedging 的复现与三项发现：模拟基准与 Bitcoin 期权真实数据
+# Deep Hedging 的复现与比特币期权实证
 
 2026 年 11 月 29 日
 

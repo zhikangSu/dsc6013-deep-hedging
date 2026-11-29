@@ -1,7 +1,6 @@
 # Deep Hedging: replication code (DSC 6013 final project, Group 8)
 
-This folder holds the code that produces the results of the report *Deep Hedging: A Replication and Three Findings on
-Simulated Benchmarks and Real Bitcoin Options* (Group 8: Su Zhikang, Luo Yincheng). It replicates the five main
+This folder holds the code that produces the results of the report *Deep Hedging: Replication and Evidence from Bitcoin Options* (Group 8: Su Zhikang, Luo Yincheng). It replicates the five main
 experiments of Buehler, Gonon, Teichmann and Wood, *Deep Hedging* (Quantitative Finance, 2019), compares the learned
 policies with tuned rule-based hedges in simulation, and tests the method on Deribit Bitcoin options against
 Kumar (2026). Appendix B of the report lists the same source files, each with a one-line description (Table B1).

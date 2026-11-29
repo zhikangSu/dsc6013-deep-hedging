@@ -88,7 +88,7 @@ def main():
         p = os.path.join(OUT, name)
         rows.append(f"{name:34s} {os.path.getsize(p) / 1e6:8.1f} MB   sha256 {sha256(p)[:16]}")
     readme = f"""DSC 6013 Final Project, Group 8 (Su Zhikang, Luo Yincheng)
-Deep Hedging: A Replication and Three Findings on Simulated Benchmarks and Real Bitcoin Options
+Deep Hedging: Replication and Evidence from Bitcoin Options
 Package built from commit {commit} of the project repository.
 
 FILES
