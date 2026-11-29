@@ -1,4 +1,5 @@
-"""The files listed in Appendix B of the report: the code that produces the results, in six groups.
+"""The files listed in Appendix B of the report: the code that produces the results, in six groups, the core
+implementation of the paper's method first.
 
 Each entry is (path, purpose in English, purpose in Chinese). The report builders (build_report_pdf.py,
 build_report_docx.py) replace
@@ -17,36 +18,32 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 GROUPS = [
-    ("B.1", "The deephedge package", "deephedge 包", [
+    ("B.1", "Core implementation of deep hedging", "深度对冲的核心实现", [
         ("deephedge/sim/heston.py", "Heston model paths with exact sampling of the variance (paper Section 5.2)", "Heston 模型路径，方差按精确转移分布抽样（论文 5.2 节）"),
-        ("deephedge/sim/bates.py", "Bates model (Heston with jumps) for the robustness benchmark", "Bates 模型（带跳的 Heston），用于稳健性基准"),
-        ("deephedge/pricing/bs.py", "Black–Scholes price, delta and gamma", "Black–Scholes 价格、delta 与 gamma"),
-        ("deephedge/pricing/heston_cf.py", "Heston call price and delta from the characteristic function (model hedge)", "用特征函数计算 Heston 期权价格与 delta（模型对冲）"),
         ("deephedge/instruments/payoffs.py", "Payoffs of the hedged options", "被对冲期权的到期支付"),
         ("deephedge/instruments/variance_swap.py", "Price process of the variance swap, the second hedging instrument", "方差互换的价格过程（第二个对冲工具）"),
         ("deephedge/risk/measures.py", "Expected shortfall and entropic risk, the training objectives", "训练目标：期望损失（ES）与熵风险"),
         ("deephedge/hedgers/deep.py", "Deep hedging network, one network per hedging date (paper Section 4)", "深度对冲网络，每个调仓日一个网络（论文第 4 节）"),
-        ("deephedge/hedgers/ntb.py", "No-transaction band network (Imaki et al., 2021)", "无交易带网络（Imaki 等，2021）"),
-        ("deephedge/hedgers/classical.py", "Rule-based hedges: model, Black–Scholes and minimum-variance deltas, bands, fixed intervals", "规则对冲：模型 delta、Black–Scholes delta、最小方差 delta、调仓带、固定间隔"),
-        ("deephedge/hedgers/shared.py", "Shared-weight networks for the real-data episodes, including Kumar's architectures", "真实数据用的共享权重网络，含 Kumar 的两种结构"),
-        ("deephedge/hedgers/sepp.py", "Sepp (2013) analytic framework for discrete delta hedging (Table A1)", "Sepp（2013）离散 delta 对冲的解析框架（表 A1）"),
         ("deephedge/train/loop.py", "Training and evaluation on simulated paths, including re-estimation of the batch-norm statistics", "模拟路径上的训练与评估，含批归一化统计量的重新估计"),
+        ("deephedge/run.py", "Command line: train and evaluate one configuration for one seed", "命令行入口：按一个配置、一个随机种子训练并评估"),
+        ("experiments/base_heston.yaml", "Paper Section 5.2: Heston, stock and variance swap, ES 0.5; the other replication runs override it", "论文 5.2 节：Heston、股票加方差互换、ES 0.5；其余复现实验在此基础上改参数"),
+    ]),
+    ("B.2", "Pricing, rule-based hedges and other models", "定价、规则对冲与其他模型", [
+        ("deephedge/pricing/bs.py", "Black–Scholes price, delta and gamma", "Black–Scholes 价格、delta 与 gamma"),
+        ("deephedge/pricing/heston_cf.py", "Heston call price and delta from the characteristic function (model hedge)", "用特征函数计算 Heston 期权价格与 delta（模型对冲）"),
+        ("deephedge/sim/bates.py", "Bates model (Heston with jumps) for the robustness benchmark", "Bates 模型（带跳的 Heston），用于稳健性基准"),
+        ("deephedge/hedgers/classical.py", "Rule-based hedges: model, Black–Scholes and minimum-variance deltas, bands, fixed intervals", "规则对冲：模型 delta、Black–Scholes delta、最小方差 delta、调仓带、固定间隔"),
+        ("deephedge/hedgers/ntb.py", "No-transaction band network (Imaki et al., 2021)", "无交易带网络（Imaki 等，2021）"),
+        ("deephedge/hedgers/sepp.py", "Sepp (2013) analytic framework for discrete delta hedging (Table A1)", "Sepp（2013）离散 delta 对冲的解析框架（表 A1）"),
         ("deephedge/eval/metrics.py", "Evaluation metrics shared by all strategies", "所有策略共用的评估指标"),
         ("deephedge/eval/tables.py", "Markdown tables in the result files", "结果文件中的 Markdown 表格"),
-        ("deephedge/data/tardis.py", "Hourly option-chain snapshots from the Tardis.dev Deribit files", "从 Tardis.dev 的 Deribit 文件提取每小时期权链快照"),
-        ("deephedge/data/episodes.py", "Hedging episodes from the hourly snapshots: filters, inputs and P&L", "由每小时快照构造对冲回合：筛选、输入与盈亏"),
-        ("deephedge/data/episodes_torch.py", "Episode files as padded tensors for training", "把回合文件读成训练用的张量"),
-        ("deephedge/run.py", "Command line: train and evaluate one configuration for one seed", "命令行入口：按一个配置、一个随机种子训练并评估"),
     ]),
-    ("B.2", "Experiment configurations", "实验配置", [
-        ("experiments/base_heston.yaml", "Paper Section 5.2: Heston, stock and variance swap, ES 0.5; the other replication runs override it", "论文 5.2 节：Heston、股票加方差互换、ES 0.5；其余复现实验在此基础上改参数"),
+    ("B.3", "Simulation experiments (Sections 4.1 to 4.3)", "模拟实验（4.1 至 4.3 节）", [
         ("experiments/base_bs.yaml", "Black–Scholes model for experiment 5", "实验 5 的 Black–Scholes 模型"),
         ("experiments/base_heston_multi.yaml", "Five Heston markets hedged jointly (paper Section 5.4)", "五个 Heston 市场联合对冲（论文 5.4 节）"),
         ("experiments/base_heston_stock.yaml", "Heston model with the stock as the only hedge (benchmark)", "只用股票对冲的 Heston 模型（基准）"),
         ("experiments/base_bates.yaml", "Bates model for the robustness benchmark", "稳健性基准用的 Bates 模型"),
         ("experiments/diag_heston_natural.yaml", "Variance swap in its natural unit (diagnostic)", "方差互换用自然单位（诊断）"),
-    ]),
-    ("B.3", "Simulation experiments (Sections 4.1 to 4.3)", "模拟实验（4.1 至 4.3 节）", [
         ("scripts/make_jobs.py", "Command lists for the replication runs and the simulation diagnosis", "生成复现与模拟诊断的全部运行命令"),
         ("scripts/analyze_replication.py", "Replication results of the five experiments (Figures A1, A2 and A4)", "五个复现实验的结果（图 A1、A2、A4）"),
         ("scripts/analyze_callspread.py", "Call-spread hedge against the model delta (Figure A5)", "价差期权的对冲与模型 delta 对比（图 A5）"),
@@ -56,6 +53,10 @@ GROUPS = [
         ("scripts/spx_experiment.py", "S&P 500 experiment with a GJR-GARCH market generator (paper Section 5.5, simplified)", "S&P 500 实验，用 GJR-GARCH 生成市场（论文 5.5 节的简化版）"),
     ]),
     ("B.4", "Real Bitcoin data and experiments (Section 4.4)", "真实比特币数据与实验（4.4 节）", [
+        ("deephedge/data/tardis.py", "Hourly option-chain snapshots from the Tardis.dev Deribit files", "从 Tardis.dev 的 Deribit 文件提取每小时期权链快照"),
+        ("deephedge/data/episodes.py", "Hedging episodes from the hourly snapshots: filters, inputs and P&L", "由每小时快照构造对冲回合：筛选、输入与盈亏"),
+        ("deephedge/data/episodes_torch.py", "Episode files as padded tensors for training", "把回合文件读成训练用的张量"),
+        ("deephedge/hedgers/shared.py", "Shared-weight networks for the real-data episodes, including Kumar's architectures", "真实数据用的共享权重网络，含 Kumar 的两种结构"),
         ("scripts/tardis_download.sh", "Download of the first-of-month Deribit files from Tardis.dev", "从 Tardis.dev 下载每月首日的 Deribit 数据"),
         ("scripts/build_btc_episodes.py", "Hourly snapshots and hedging episodes for every downloaded day", "为每个已下载日生成每小时快照与对冲回合"),
         ("scripts/build_episodes_kumar.py", "Episodes without our entry filters, as in Kumar (2026)", "不加我们的入场筛选、按 Kumar（2026）方式构造回合"),

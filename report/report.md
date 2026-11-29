@@ -18,9 +18,8 @@ We replicate the five main experiments of Deep Hedging (Buehler et al., 2019) an
 
 Keywords: deep hedging; transaction costs; expected shortfall; Heston model; replication; Bitcoin options
 
-Word count: 1,996 (abstract and Sections 1–5, including headings, tables and captions); references and appendices excluded.
 
-<!-- Condensed translation of report/report_zh.md (the Chinese is slightly fuller). Word budget for the abstract and the main body together: 2000 words (references and appendices excluded). Blocks between AUTO markers are written by scripts/fill_report.py from the result files. -->
+<!-- Condensed translation of report/report_zh.md (the Chinese is slightly fuller). Word budget for the abstract and the main body together: 2000 words (references and appendices excluded); python scripts/count_words.py checks it (the count is for our own check and is not printed in the report). Blocks between AUTO markers are written by scripts/fill_report.py from the result files. -->
 
 ## 1. Background and Introduction
 
@@ -489,7 +488,7 @@ In sum, what we can confirm is that the prices the paper reports for the two ES 
 
 ## Appendix B. Source code
 
-This appendix lists the code that produces the results of this report, in six groups: the `deephedge` package (B.1), the experiment configurations (B.2), the simulation experiments (B.3), the real-data pipeline and experiments (B.4), the diagnostics behind the discussion of differences from the paper (B.5) and the tests behind Table A1 (B.6). Table B1 states what each file does. Scripts that only typeset this report and the slides or assemble the submission are not listed. The project attachment contains all files together with the data (`data/`), every result file (`results/`) and a guide to reproducing each number (`README.md`, section "How to reproduce").
+This appendix lists the code that produces the results of this report, in six groups: the core implementation of the paper's method (B.1), the pricing formulas, rule-based hedges and other models used as benchmarks (B.2), the simulation experiments (B.3), the real-data pipeline and experiments (B.4), the diagnostics behind the discussion of differences from the paper (B.5) and the tests behind Table A1 (B.6). Table B1 states what each file does; the listings carry line numbers. Scripts that only typeset this report and the slides or assemble the submission are not listed. The project attachment contains all files together with the data (`data/`), every result file (`results/`) and a guide to reproducing each number (`README.md`, section "How to reproduce").
 
 **Table B1. Files listed in this appendix.**
 

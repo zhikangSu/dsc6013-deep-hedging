@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -84,7 +83,6 @@ def main():
     pack(f"{PREFIX}_Data.zip", [f for f in files if f.startswith("data/")])
     pack(f"{PREFIX}_Results.zip", [f for f in files if f.startswith("results/")])
     n_code = len(code_files(ROOT))
-    words = re.search(r"Word count: ([\d,]+)", open(os.path.join(ROOT, "report", "report.md"), encoding="utf-8").read()).group(1)
     rows = []
     for name in sorted(os.listdir(OUT)):
         p = os.path.join(OUT, name)
@@ -96,11 +94,10 @@ Package built from commit {commit} of the project repository.
 FILES
 {chr(10).join(rows)}
 
-{PREFIX}_Report.pdf    The written report. Abstract and main body (Sections 1-5, including headings, tables and
-                              captions): {words} words; references and appendices excluded. Appendix A holds the
-                              supplementary tables and figures, Appendix B the code that produces the results ({n_code}
-                              files in six groups, with an index). The PDF is the reference layout; the .docx has the
-                              same content.
+{PREFIX}_Report.pdf    The written report: cover page with the abstract, main body (Sections 1-5), references,
+                              Appendix A (supplementary tables and figures) and Appendix B (the code that produces the
+                              results: {n_code} files in six groups, the core implementation first, with an index). The PDF
+                              is the reference layout; the .docx has the same content.
 {PREFIX}_Slides.pdf    The presentation of 24 November 2026 as given (English, without the backup slides; one page
                               per slide in its final state).
 {PREFIX}_Code.zip      The replication code ({len(code)} files): the Python package deephedge/, experiments/,

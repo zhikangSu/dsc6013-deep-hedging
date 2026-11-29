@@ -18,11 +18,15 @@ import re
 import subprocess
 
 import markdown
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_for_filename
 
 from appendix_code import group, index_md
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+LOGO = os.path.join(ROOT, "slides", "deck", "cityu_logo.svg")      # university logo for the cover page (transparent vector)
 
 
 CSS_COMMON = """
@@ -33,7 +37,8 @@ CSS_COMMON = """
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; color: #141414; }
 .landscape { page: landscape; }
-.cover { break-after: page; padding-top: 14mm; }
+.cover { break-after: page; padding-top: 2mm; }
+.cover img.cover-logo { display: block; height: 15mm; margin: 0 0 17mm; }
 .cover p.group { font-size: 21pt; font-weight: 700; margin: 0 0 .45em; text-align: left; }
 .cover p.members { font-size: 10.6pt; line-height: 1.55; margin: 0 0 20mm; text-align: left; }
 .cover h1 { font-size: 23pt; line-height: 1.2; font-weight: 600; margin: 0 0 .7em; }
@@ -65,6 +70,19 @@ h3.srcgroup { font-size: 11.2pt; margin: 1.6em 0 .2em; padding-bottom: .2em; bor
 .src { break-inside: auto; }
 .src h4 { font-size: 8.4pt; margin: 1.1em 0 .25em; padding: 2px 5px; background: #eee; border-left: 3px solid #555; break-after: avoid; }
 pre { font-size: 6.5pt; line-height: 1.24; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .6em; }
+.src h4 .fd { font-weight: 400; color: #555; }
+/* listings: one block per source line, the line number hanging in the left margin */
+.lnrow { display: block; padding-left: 3.4em; text-indent: -3.4em; }
+.lnno { display: inline-block; width: 2.8em; margin-right: .6em; text-align: right; color: #a3a3a3; text-indent: 0; }
+/* syntax colours, chosen to stay readable in print */
+.src .k, .src .kn, .src .kd, .src .kc, .src .kr, .src .kp, .src .kt, .src .ow, .src .nb, .src .bp { color: #1d4f91; }
+.src .k, .src .kn, .src .kd, .src .kr, .src .ow { font-weight: 600; }
+.src .c, .src .c1, .src .cm, .src .ch, .src .cs, .src .cp, .src .cpf { color: #6b7780; font-style: italic; }
+.src .s, .src .s1, .src .s2, .src .sa, .src .sb, .src .sc, .src .se, .src .sh, .src .si, .src .sx, .src .sr, .src .ss, .src .dl { color: #a23b10; }
+.src .sd { color: #4f6f52; }
+.src .m, .src .mi, .src .mf, .src .mh, .src .mo, .src .mb, .src .il { color: #0b7a6e; }
+.src .nf, .src .fm, .src .nc { color: #6a3d9a; font-weight: 600; }
+.src .nd { color: #6a3d9a; }
 """
 CSS_EN = """
 body { font-family: Charter, "Bitstream Charter", Georgia, serif; font-size: 10.4pt; line-height: 1.42; }
@@ -78,6 +96,16 @@ p { text-align: justify; }
 h1, h2, h3, .cover p.group, .cover p.members, .cover p.date, .cover p.course, .cover p.wc, table, p.tcap, figcaption { font-family: "PingFang SC", "Heiti SC", sans-serif; }
 code, pre, .src h4 { font-family: Menlo, monospace; }
 """
+
+
+def listing_html(rel: str, src: str) -> str:
+    """Syntax-highlighted source, one block per line with its line number."""
+    lexer = get_lexer_for_filename(rel, stripnl=False)
+    lines = highlight(src, lexer, HtmlFormatter(nowrap=True)).split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    assert len(lines) == len(src.splitlines()), (rel, len(lines), len(src.splitlines()))
+    return "".join(f'<span class="lnrow"><span class="lnno">{i}</span>{line or " "}</span>' for i, line in enumerate(lines, 1))
 
 
 def md_to_html(md_path: str, lang: str) -> str:
@@ -102,7 +130,8 @@ def md_to_html(md_path: str, lang: str) -> str:
                    lambda m: '<p class="members">' + m.group(1).replace("\n", "<br>") + "</p>", cover, flags=re.S)
     cover = re.sub(r"(</h1>\s*)<p>([^<]*)</p>\s*<p>", r'\1<p class="date">\2</p>\n<p class="course">', cover, count=1)
     cover = re.sub(r"<p>((?:Word count|字数)[:：].*?)</p>", r'<p class="wc">\1</p>', cover, flags=re.S)
-    body = f'<section class="cover">{cover}</section>' + body[i:]
+    logo = f'<img class="cover-logo" src="file://{LOGO}" alt="City University of Hong Kong">' if os.path.exists(LOGO) else ""
+    body = f'<section class="cover">{logo}{cover}</section>' + body[i:]
     # captions of tables, and the layout of each table by its number of columns
     body = re.sub(r"<p><strong>((?:Table|表) [AB0-9]+[.．])([^<]*)</strong></p>", r'<p class="tcap"><strong>\1</strong>\2</p>', body)
 
@@ -130,10 +159,12 @@ def md_to_html(md_path: str, lang: str) -> str:
     def listing(m):
         gid, title_en, title_zh, files = group(m.group(1))
         parts = [f'<h3 class="srcgroup">{gid} {html.escape(title_zh if lang == "zh" else title_en)}</h3>']
-        for f, _, _ in files:
+        for f, en, zh in files:
             src = open(os.path.join(ROOT, f), encoding="utf-8").read()
             unit = "行" if lang == "zh" else "lines"
-            parts.append(f'<section class="src"><h4>{html.escape(f)} · {len(src.splitlines())} {unit}</h4><pre>{html.escape(src)}</pre></section>')
+            purpose = zh if lang == "zh" else en
+            parts.append(f'<section class="src"><h4>{html.escape(f)} · {len(src.splitlines())} {unit}<span class="fd"> · {html.escape(purpose)}</span></h4>'
+                         f'<pre>{listing_html(f, src)}</pre></section>')
         return "\n".join(parts)
     body = re.sub(r"<p>\[APPENDIX_CODE (B\.\d)\]</p>", listing, body)
     assert "[APPENDIX_CODE" not in body, "unfilled Appendix B placeholder"
@@ -156,7 +187,9 @@ def main():
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(page)
     out = os.path.abspath(a.out)
-    subprocess.run([a.chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=15000",
+    # --disable-pdf-tagging: Chrome's accessibility tags give every highlighted token of Appendix B its own structure
+    # element, which makes the PDF about ten times larger (17 MB instead of 2 MB)
+    subprocess.run([a.chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--disable-pdf-tagging", "--virtual-time-budget=15000",
                     f"--print-to-pdf={out}", "file://" + os.path.abspath(tmp)], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
     if not a.html:

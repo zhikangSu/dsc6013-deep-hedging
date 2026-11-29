@@ -19,7 +19,44 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.shared import Pt, Inches, RGBColor
 
+from pygments.lexers import get_lexer_for_filename
+from pygments.token import Token
+
 from appendix_code import ROOT, group, index_md
+
+LOGO_PNG = os.path.join(ROOT, "slides", "deck", "cityu_logo.png")   # Word cannot place the SVG; same logo, transparent PNG
+
+# syntax colours of the listings (the same as the PDF version): token type, RGB, bold, italic; first match wins
+CODE_STYLE = [(Token.Comment, (0x6b, 0x77, 0x80), False, True), (Token.Literal.String.Doc, (0x4f, 0x6f, 0x52), False, False),
+              (Token.Literal.String, (0xa2, 0x3b, 0x10), False, False), (Token.Literal.Number, (0x0b, 0x7a, 0x6e), False, False),
+              (Token.Keyword, (0x1d, 0x4f, 0x91), True, False), (Token.Operator.Word, (0x1d, 0x4f, 0x91), True, False),
+              (Token.Name.Builtin, (0x1d, 0x4f, 0x91), False, False), (Token.Name.Function, (0x6a, 0x3d, 0x9a), True, False),
+              (Token.Name.Class, (0x6a, 0x3d, 0x9a), True, False), (Token.Name.Decorator, (0x6a, 0x3d, 0x9a), False, False)]
+
+
+def code_style(ttype):
+    for t, rgb, bold, italic in CODE_STYLE:
+        if ttype in t:
+            return rgb, bold, italic
+    return None, False, False
+
+
+def code_lines(rel: str, src: str) -> list[list[tuple]]:
+    """Per source line, the runs (text, style) with neighbouring tokens of the same style merged."""
+    lines = [[]]
+    for ttype, value in get_lexer_for_filename(rel, stripnl=False).get_tokens(src):
+        for k, part in enumerate(value.split("\n")):
+            if k:
+                lines.append([])
+            if part:
+                st = code_style(ttype)
+                if lines[-1] and lines[-1][-1][1] == st:
+                    lines[-1][-1] = (lines[-1][-1][0] + part, st)
+                else:
+                    lines[-1].append((part, st))
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
 
 
 def set_cjk_font(doc: Document, font: str):
@@ -89,6 +126,9 @@ def add_table(doc, rows):
 
 def md_to_docx(md_path: str, doc: Document, base_dir: str, lang: str = "en"):
     lines = open(md_path, encoding="utf-8").read().replace("[APPENDIX_CODE_INDEX]", index_md(lang)).splitlines()
+    if os.path.exists(LOGO_PNG):                            # cover page: university logo above the group line
+        doc.add_picture(LOGO_PNG, width=Inches(2.9))
+        doc.paragraphs[-1].paragraph_format.space_after = Pt(28)
     i = 0
     in_comment = False
     cover = True                                            # until the first section heading
@@ -150,16 +190,30 @@ def add_code_group(doc: Document, gid: str, lang: str = "en"):
     """Heading and listings of one group of Appendix B (the same files as the PDF version)."""
     _, title_en, title_zh, files = group(gid)
     doc.add_heading(f"{gid} {title_zh if lang == 'zh' else title_en}", level=2)
-    for rel, _, _ in files:
-        code = open(os.path.join(ROOT, rel), encoding="utf-8").read().splitlines()
+    for rel, en, zh in files:
+        src = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         p = doc.add_paragraph()
-        r = p.add_run(f"{rel} · {len(code)} {'行' if lang == 'zh' else 'lines'}"); r.bold = True; r.font.name = "Consolas"; r.font.size = Pt(8.5)
+        r = p.add_run(f"{rel} · {len(src.splitlines())} {'行' if lang == 'zh' else 'lines'}"); r.bold = True; r.font.name = "Consolas"; r.font.size = Pt(8.5)
+        r = p.add_run(f" · {zh if lang == 'zh' else en}"); r.font.size = Pt(8.5); r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
         p.paragraph_format.space_before = Pt(8); p.paragraph_format.keep_with_next = True
-        for chunk_start in range(0, len(code), 60):
+        lines = code_lines(rel, src)
+        for chunk_start in range(0, len(lines), 60):
             p = doc.add_paragraph()
-            r = p.add_run("\n".join(code[chunk_start:chunk_start + 60]))
-            r.font.name = "Consolas"; r.font.size = Pt(7)
             p.paragraph_format.space_after = Pt(0)
+            for i, runs in enumerate(lines[chunk_start:chunk_start + 60], chunk_start + 1):
+                if i > chunk_start + 1:
+                    p.add_run().add_break()
+                r = p.add_run(f"{i:>4}  "); r.font.color.rgb = RGBColor(0xa3, 0xa3, 0xa3)
+                for text, (rgb, bold, italic) in runs:
+                    r = p.add_run(text)
+                    if rgb:
+                        r.font.color.rgb = RGBColor(*rgb)
+                    if bold:
+                        r.bold = True
+                    if italic:
+                        r.italic = True
+            for r in p.runs:
+                r.font.name = "Consolas"; r.font.size = Pt(7)
 
 
 def main():

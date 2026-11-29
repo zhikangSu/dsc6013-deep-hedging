@@ -13,7 +13,7 @@ Stage-by-stage notes (what was done, what matched the paper, what did not) are i
 | Speaker script | `slides/讲稿.md`, `slides/讲稿.html` | the Markdown renders on GitHub; the HTML is the same text for offline reading |
 | Speaker script, Chinese and English side by side | `slides/讲稿_中英对照.md`, `slides/讲稿_中英对照.html` | one table per slide, one row per click, with the estimated speaking time of each slide |
 | Data | `data/` | hourly snapshots and hedging episodes of 75 days of Deribit Bitcoin options, S&P 500 daily prices; described in `data/README.md` |
-| Report, English (the version to submit) | `report/report.pdf`, `report/report.docx` (source `report/report.md`) | cover page with group members and abstract; abstract and main body 1,993 words counting headings, tables and captions; appendix A with tables A1 to A17; appendix B lists the code that produces the results (62 files in six groups, index in Table B1, defined in `scripts/appendix_code.py`). The PDF is the reference layout |
+| Report, English (the version to submit) | `report/report.pdf`, `report/report.docx` (source `report/report.md`) | cover page with group members and abstract; abstract and main body 1,996 words counting headings, tables and captions (our own check with `scripts/count_words.py`, not printed in the report); appendix A with tables A1 to A17; appendix B lists the code that produces the results (62 files in six groups, the core implementation first, index in Table B1, defined in `scripts/appendix_code.py`; highlighted listings with line numbers). The PDF is the reference layout |
 | Report, Chinese | `report/report_zh.pdf`, `report/report_zh.md`, `report/report_zh.html` | paragraph-by-paragraph counterpart of the English report |
 | Report in plain language (Chinese) | `report/report_zh_plain.md`, `report/report_zh_plain.html` | the same content explained step by step |
 | Study handbook (Chinese, 14 chapters with a question bank) | `docs/study_guide/ch00` to `ch13`, `docs/study_guide/handbook.html` | the HTML is one self-contained page |
@@ -81,7 +81,7 @@ pricing formulas against closed forms, the martingale property of the instrument
 python scripts/deck/collect_data.py     # results/ and data/ -> slides/deck/data.json (every number on the slides)
 python scripts/fill_report.py           # rewrites the tables marked AUTO in report/report.md and report/report_zh.md
 git diff --stat report/ slides/deck/data.json    # prints nothing: the documents match the results
-python scripts/count_words.py           # abstract and main body of the English report: 1,993 words counting headings, tables and captions
+python scripts/count_words.py           # abstract and main body of the English report: 1,996 words counting headings, tables and captions
 ```
 
 ### B. Real Bitcoin options

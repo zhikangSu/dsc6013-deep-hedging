@@ -3,7 +3,8 @@ comments, references and appendices excluded).
 
 The strict count includes headings, prose, table and figure captions and every table cell, which is what a word
 processor reports for this text; the abstract (with its heading) is added so that the stated figure is an upper
-bound however the limit is read. It is the figure the report states on its cover page.
+bound however the limit is read. The figure is for our own check: the submitted report does not print it; --write
+puts it into the Chinese review copy only.
 
     python scripts/count_words.py [--git REV]
 """
@@ -18,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--git", default=None)
-    ap.add_argument("--write", action="store_true", help="write the strict count into the title blocks of report.md and report_zh.md")
+    ap.add_argument("--write", action="store_true", help="write the count into the Chinese review copy (report_zh.md)")
     a = ap.parse_args()
     s = subprocess.run(["git", "show", f"{a.git}:report/report.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout if a.git else open(os.path.join(ROOT, "report", "report.md"), encoding="utf-8").read()
     abstract = s[s.index("### Abstract"):s.index("### Article Info")]
@@ -46,8 +47,7 @@ def main():
     print(f"Sections 1-5, strict (headings, prose, captions and table cells): {words + caps + tabs}; abstract with its heading: {n_abstract}")
     print(f"stated count (abstract and Sections 1-5): {total}")
     if a.write and not a.git:
-        for fn, pat, rep in (("report.md", r"(Word count: )(?:\[WORDS\]|[\d,]+)( \(abstract and Sections 1–5)", f"{total:,}"),
-                             ("report_zh.md", r"(英文版摘要与第 1 至 5 节共 )(?:\[WORDS\]|[\d,]+)( 词)", f"{total}")):
+        for fn, pat, rep in (("report_zh.md", r"(英文版摘要与第 1 至 5 节共 )(?:\[WORDS\]|[\d,]+)( 词)", f"{total}"),):
             path = os.path.join(ROOT, "report", fn)
             t = open(path, encoding="utf-8").read()
             t2, n = re.subn(pat, lambda m: m.group(1) + rep + m.group(2), t)
