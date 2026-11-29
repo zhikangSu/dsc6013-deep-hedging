@@ -3,9 +3,13 @@
     python scripts/deck/collect_data.py     # results -> slides/deck/data.json
     python scripts/deck/build_deck.py       # sources + data -> slides/deck.html, slides/讲稿.md, slides/讲稿_中英对照.md
 
-Sources live in slides/deck/: template.html, deck.css, engine.js, viz_a.js, viz_b.js, slides.html, data.json.
-The output has no local dependencies: open slides/deck.html in any browser.
+Sources live in slides/deck/: template.html, deck.css, engine.js, viz_a.js, viz_b.js, slides.html, data.json,
+cityu_logo.svg. The output has no local dependencies: open slides/deck.html in any browser.
+
+The university logo (cityu_logo.svg, transparent background) is embedded once in the CSS and shown large at the top
+left of the title slide and small at the top right of every other slide.
 """
+import base64
 import html
 import os
 import re
@@ -76,11 +80,24 @@ def export_bilingual(slides_html: str) -> str:
     return "\n".join(top + main + ["## 备用页（问答时使用）", ""] + backup)
 
 
+def with_logo(slides_html: str, css: str) -> tuple[str, str]:
+    """Put a logo box at the start of every slide and the logo itself, as a data URI, into the CSS."""
+    path = os.path.join(SRC, "cityu_logo.svg")
+    if not os.path.exists(path):
+        return slides_html, css
+    uri = "data:image/svg+xml;base64," + base64.b64encode(open(path, "rb").read()).decode()
+    def box(m):
+        where = "on-title" if "s-title" in m.group(1) else "on-slide"
+        return m.group(0) + f'\n    <div class="brand {where}" role="img" aria-label="City University of Hong Kong"></div>'
+    return re.sub(r'<section class="slide([^"]*)"[^>]*>', box, slides_html), css.replace("__CITYU_LOGO__", uri)
+
+
 def main():
     page = read("template.html")
     slides = read("slides.html")
     js = "\n".join(read(f) for f in ("engine.js", "viz_a.js", "viz_b.js"))
-    page = page.replace("/*__CSS__*/", read("deck.css")).replace("<!--__SLIDES__-->", slides)
+    slides_logo, css = with_logo(slides, read("deck.css"))
+    page = page.replace("/*__CSS__*/", css).replace("<!--__SLIDES__-->", slides_logo)
     page = page.replace("/*__DATA__*/", read("data.json")).replace("/*__JS__*/", js)
     out = os.path.join(ROOT, "slides", "deck.html")
     with open(out, "w", encoding="utf-8") as f:

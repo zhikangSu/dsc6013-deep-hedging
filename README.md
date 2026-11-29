@@ -9,7 +9,7 @@ Stage-by-stage notes (what was done, what matched the paper, what did not) are i
 | What | File | How to open |
 |---|---|---|
 | Presentation (Chinese and English, switch with the language button) | `slides/deck.html` | download and open in a browser; arrow keys to step, `0` for the backup slides |
-| Presentation as PDF | `slides/deck_zh.pdf`, `slides/deck_en.pdf` | 24 pages each, animations in their final state |
+| Presentation as PDF | `slides/deck_en_main.pdf`, `slides/deck_zh_main.pdf` (as given, 15 pages; the English one is submitted); `slides/deck_en.pdf`, `slides/deck_zh.pdf` (with the 9 backup slides, 24 pages) | animations in their final state; CityU logo from `slides/deck/cityu_logo.svg` |
 | Speaker script | `slides/讲稿.md`, `slides/讲稿.html` | the Markdown renders on GitHub; the HTML is the same text for offline reading |
 | Speaker script, Chinese and English side by side | `slides/讲稿_中英对照.md`, `slides/讲稿_中英对照.html` | one table per slide, one row per click, with the estimated speaking time of each slide |
 | Data | `data/` | hourly snapshots and hedging episodes of 75 days of Deribit Bitcoin options, S&P 500 daily prices; described in `data/README.md` |
@@ -153,6 +153,7 @@ A run directory holds `config.yaml`, `metrics.json` (the price of the deep hedge
 python scripts/make_figures_w8.py                                  # figures of the report -> results/W8_figures
 python scripts/deck/collect_data.py && python scripts/deck/build_deck.py   # slides/deck.html, slides/讲稿.md, slides/讲稿_中英对照.md
 python scripts/deck/export_pdf.py --lang zh && python scripts/deck/export_pdf.py --lang en   # slides/deck_zh.pdf, slides/deck_en.pdf (Google Chrome)
+python scripts/deck/export_pdf.py --lang en --no_backup --out slides/deck_en_main.pdf   # the submitted version, without the backup slides
 python scripts/fill_report.py && python scripts/count_words.py --write
 python scripts/build_report_pdf.py --md report/report.md --out report/report.pdf
 python scripts/build_report_pdf.py --md report/report_zh.md --out report/report_zh.pdf --lang zh

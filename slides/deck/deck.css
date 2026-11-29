@@ -369,3 +369,20 @@ html[data-lang="en"] #s-why .panel > div:last-child { font-size: 24px !important
 .fn-row p { flex: 1; min-width: 0; }
 math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; }
 math.fm { flex: none; margin: 0; font-size: 26px; color: var(--ink); }
+
+/* ===========================================
+   UNIVERSITY LOGO (filled in by scripts/deck/build_deck.py)
+   Large at the top left of the title slide, small at the top right of the other slides, level with the kicker.
+   The logo has dark lettering, so the dark skin puts it on a light plate.
+   =========================================== */
+.brand {
+    position: absolute; z-index: 6; pointer-events: none;
+    aspect-ratio: 380.02 / 65.87;
+    background: url("__CITYU_LOGO__") center / contain no-repeat;
+}
+.brand.on-title { left: 104px; top: 84px; height: 96px; }
+.brand.on-slide { right: 104px; top: 66px; height: 44px; }
+html[data-skin="ink"] .brand {
+    background-color: #f4efe3; background-origin: content-box;
+    padding: 8px 14px; border-radius: 6px; box-sizing: content-box;
+}

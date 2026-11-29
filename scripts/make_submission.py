@@ -5,9 +5,10 @@
 Writes
     DSC6013_Group8_Report.pdf / .docx    the written report (cover page with abstract, main body, references, Appendix A
                                          tables and figures, Appendix B source code); the PDF is the reference layout
-    DSC6013_Group8_Slides.pdf            the presentation (English; the Chinese PDF and the HTML deck are in the code archive)
-    DSC6013_Group8_Code.zip              every tracked file except data/ and results/: source code, configurations, tests,
-                                         report and slide sources, documentation, README with the reproduction guide
+    DSC6013_Group8_Slides.pdf            the presentation as given (English, without the backup slides)
+    DSC6013_Group8_Code.zip              the replication code only: the files of Appendix B of the report, the package's
+                                         __init__ files, the GPU job launcher, the environment files and a README with
+                                         the reproduction guide (docs/README_code_package.md); no report or slide tooling
     DSC6013_Group8_Data.zip              data/: hourly Deribit snapshots, hedging episodes, S&P 500 prices (data/README.md)
     DSC6013_Group8_Results.zip           results/: every result file the report and the slides are built from
     README.txt                           what each file is and how to put the project back together
@@ -28,6 +29,11 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from appendix_code import code_files  # noqa: E402
 
+# Besides the files of Appendix B, the code archive needs these to install and run.
+CODE_EXTRA = ["scripts/launch.py", "pyproject.toml", "requirements.lock.txt"]
+CODE_README = "docs/README_code_package.md"          # becomes README.md of the code archive
+SLIDES = "slides/deck_en_main.pdf"                   # python scripts/deck/export_pdf.py --lang en --no_backup --out slides/deck_en_main.pdf
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "submission")
 TOP = "deep-hedging-project"
@@ -38,11 +44,14 @@ def git(*args) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
 
-def pack(name: str, files: list[str]) -> str:
+def pack(name: str, files: list[str], renamed: dict[str, str] | None = None) -> str:
+    """files are stored under their own path; renamed maps a stored path to its source file."""
     path = os.path.join(OUT, name)
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in files:
             z.write(os.path.join(ROOT, f), arcname=f"{TOP}/{f}")
+        for arc, src in (renamed or {}).items():
+            z.write(os.path.join(ROOT, src), arcname=f"{TOP}/{arc}")
     return path
 
 
@@ -63,14 +72,17 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         os.remove(os.path.join(OUT, f))
-    copies = {"report/report.pdf": f"{PREFIX}_Report.pdf", "report/report.docx": f"{PREFIX}_Report.docx", "slides/deck_en.pdf": f"{PREFIX}_Slides.pdf"}
+    copies = {"report/report.pdf": f"{PREFIX}_Report.pdf", "report/report.docx": f"{PREFIX}_Report.docx", SLIDES: f"{PREFIX}_Slides.pdf"}
     for src, dst in copies.items():
         shutil.copy2(os.path.join(ROOT, src), os.path.join(OUT, dst))
-    groups = {f"{PREFIX}_Code.zip": [f for f in files if not f.startswith(("data/", "results/"))],
-              f"{PREFIX}_Data.zip": [f for f in files if f.startswith("data/")],
-              f"{PREFIX}_Results.zip": [f for f in files if f.startswith("results/")]}
-    for name, fs in groups.items():
-        pack(name, fs)
+    code = sorted({os.path.relpath(f, ROOT) for f in code_files(ROOT)}
+                  | {f for f in files if f.startswith("deephedge/") and f.endswith("__init__.py")} | set(CODE_EXTRA))
+    untracked = [f for f in code + [CODE_README] if f not in files]
+    if untracked:
+        raise SystemExit("not tracked by git: " + ", ".join(untracked))
+    pack(f"{PREFIX}_Code.zip", code, {"README.md": CODE_README})
+    pack(f"{PREFIX}_Data.zip", [f for f in files if f.startswith("data/")])
+    pack(f"{PREFIX}_Results.zip", [f for f in files if f.startswith("results/")])
     n_code = len(code_files(ROOT))
     words = re.search(r"Word count: ([\d,]+)", open(os.path.join(ROOT, "report", "report.md"), encoding="utf-8").read()).group(1)
     rows = []
@@ -89,9 +101,12 @@ FILES
                               supplementary tables and figures, Appendix B the code that produces the results ({n_code}
                               files in six groups, with an index). The PDF is the reference layout; the .docx has the
                               same content.
-{PREFIX}_Slides.pdf    The presentation of 24 November 2026 (English; one page per slide in its final state).
-{PREFIX}_Code.zip      Source code (Python package deephedge/, scripts/, tests/, experiments/), report and slide
-                              sources, documentation, README.md.
+{PREFIX}_Slides.pdf    The presentation of 24 November 2026 as given (English, without the backup slides; one page
+                              per slide in its final state).
+{PREFIX}_Code.zip      The replication code ({len(code)} files): the Python package deephedge/, experiments/,
+                              scripts/ (simulation and real-data experiments, diagnostics), tests/, the environment
+                              files and README.md with the reproduction guide and a map from the report's tables to
+                              the result folders.
 {PREFIX}_Data.zip      Experimental data: hourly Deribit Bitcoin option snapshots for 75 days, the hedging episodes
                               built from them (with and without entry filters), S&P 500 daily prices. See data/README.md.
 {PREFIX}_Results.zip   Every result file (metrics, paired comparisons, logs, trained model weights) from which the
@@ -99,11 +114,10 @@ FILES
 
 HOW TO USE
 Extract the three .zip files into the same directory; together they form the folder deep-hedging-project/.
-README.md, section "How to reproduce", gives the commands in five levels: environment and tests (5 minutes),
-regenerating every number in the report from the saved results (10 seconds), the real-data experiments on a
-laptop CPU (1.5 minutes to re-evaluate, 20 minutes to retrain), the simulation experiments (30 minutes for one
-run on a laptop CPU; GPU for all runs) and the documents. Python 3.12; the environment is pinned in
-requirements.lock.txt.
+README.md, section "How to reproduce", gives the commands in three levels: environment and tests (5 minutes),
+the real-data experiments on a laptop CPU (1.5 minutes to re-evaluate the saved models, 20 minutes to retrain),
+and the simulation experiments (30 minutes for one run on a laptop CPU; GPU for all runs). Python 3.12; the
+environment is pinned in requirements.lock.txt.
 """
     with open(os.path.join(OUT, "README.txt"), "w", encoding="utf-8") as f:
         f.write(readme)
