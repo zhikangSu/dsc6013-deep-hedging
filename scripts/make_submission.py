@@ -89,7 +89,7 @@ def main():
         rows.append(f"{name:34s} {os.path.getsize(p) / 1e6:8.1f} MB   sha256 {sha256(p)[:16]}")
     readme = f"""DSC 6013 Final Project, Group 8 (Su Zhikang, Luo Yincheng)
 Deep Hedging: Replication and Evidence from Bitcoin Options
-Package built from commit {commit} of the project repository.
+Package built from commit {commit} of the project repository (https://github.com/zhikangSu/dsc6013-deep-hedging, public).
 
 FILES
 {chr(10).join(rows)}

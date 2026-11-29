@@ -7,7 +7,7 @@ Kumar (2026). Appendix B of the report lists the same source files, each with a 
 
 The submission has three archives that together form this folder: the code (this file, `deephedge/`, `experiments/`,
 `scripts/`, `tests/`), the data (`data/`, described in `data/README.md`) and the results (`results/`). Extract all
-three into the same directory.
+three into the same directory. The complete project repository is public at https://github.com/zhikangSu/dsc6013-deep-hedging.
 
 ## Contents
 

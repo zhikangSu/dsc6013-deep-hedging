@@ -83,6 +83,7 @@ ITALIC = r"(?<![*\w])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![*\w])"
 def add_runs(par, text):
     """Inline **bold**, *italic* and `code`; \\* is a literal asterisk."""
     text = text.replace("\\*", "\u2217")            # protect escaped asterisks from the emphasis patterns
+    text = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1", text)   # [text](url) -> text
     pos = 0
     for m in re.finditer(r"(\*\*[^*]+\*\*|`[^`]+`|" + ITALIC + ")", text):
         if m.start() > pos:

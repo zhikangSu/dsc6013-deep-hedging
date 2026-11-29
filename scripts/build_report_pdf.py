@@ -66,6 +66,7 @@ figure { margin: .7em 0 1.1em; break-inside: avoid; }
 figure img { width: 100%; display: block; }
 figcaption { font-size: 9pt; line-height: 1.35; margin-top: .35em; }
 code { font-size: .86em; }
+a { color: inherit; text-decoration: underline; text-decoration-color: #999; text-underline-offset: 2px; }
 h3.srcgroup { font-size: 11.2pt; margin: 1.6em 0 .2em; padding-bottom: .2em; border-bottom: .8pt solid #555; }
 .src { break-inside: auto; }
 .src h4 { font-size: 8.4pt; margin: 1.1em 0 .25em; padding: 2px 5px; background: #eee; border-left: 3px solid #555; break-after: avoid; }
