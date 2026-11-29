@@ -1,7 +1,9 @@
 """Command-line entry point: train one configuration for one seed, evaluate, save results.
 
-    python -m deephedge.run --config experiments/R1_heston_cvar50_nocost.yaml --seed 0 --device cuda:0 \
-        --out results/W2_R1/seed0 [--set cost_eps=0.01 --set model.use_prev=false]
+    python -m deephedge.run --config experiments/base_heston.yaml --seed 0 --device cuda:0 \
+        --out results/W2_R1_cvar50/seed0 [--set cost_eps=0.01 --set model.use_prev=false]
+
+scripts/make_jobs.py writes the full list of these commands for the replication.
 """
 from __future__ import annotations
 

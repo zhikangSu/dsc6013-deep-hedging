@@ -3,8 +3,8 @@
     python scripts/make_submission.py
 
 Writes
-    DSC6013_Group8_Report.pdf / .docx    the written report (main body, references, Appendix A tables and figures,
-                                         Appendix B source code); the PDF is the reference layout
+    DSC6013_Group8_Report.pdf / .docx    the written report (cover page with abstract, main body, references, Appendix A
+                                         tables and figures, Appendix B source code); the PDF is the reference layout
     DSC6013_Group8_Slides.pdf            the presentation (English; the Chinese PDF and the HTML deck are in the code archive)
     DSC6013_Group8_Code.zip              every tracked file except data/ and results/: source code, configurations, tests,
                                          report and slide sources, documentation, README with the reproduction guide
@@ -19,9 +19,14 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
+import sys
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from appendix_code import code_files  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "submission")
@@ -66,10 +71,8 @@ def main():
               f"{PREFIX}_Results.zip": [f for f in files if f.startswith("results/")]}
     for name, fs in groups.items():
         pack(name, fs)
-    import sys
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from build_report_pdf import code_files
     n_code = len(code_files(ROOT))
+    words = re.search(r"Word count: ([\d,]+)", open(os.path.join(ROOT, "report", "report.md"), encoding="utf-8").read()).group(1)
     rows = []
     for name in sorted(os.listdir(OUT)):
         p = os.path.join(OUT, name)
@@ -81,10 +84,11 @@ Package built from commit {commit} of the project repository.
 FILES
 {chr(10).join(rows)}
 
-{PREFIX}_Report.pdf    The written report. Main body (Sections 1-5, including headings, tables and captions):
-                              1,987 words; references and appendices excluded. Appendix A holds the supplementary tables
-                              and figures, Appendix B the source code ({n_code} files). The PDF is the reference layout; the
-                              .docx has the same content.
+{PREFIX}_Report.pdf    The written report. Abstract and main body (Sections 1-5, including headings, tables and
+                              captions): {words} words; references and appendices excluded. Appendix A holds the
+                              supplementary tables and figures, Appendix B the code that produces the results ({n_code}
+                              files in six groups, with an index). The PDF is the reference layout; the .docx has the
+                              same content.
 {PREFIX}_Slides.pdf    The presentation of 24 November 2026 (English; one page per slide in its final state).
 {PREFIX}_Code.zip      Source code (Python package deephedge/, scripts/, tests/, experiments/), report and slide
                               sources, documentation, README.md.

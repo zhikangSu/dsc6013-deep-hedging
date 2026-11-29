@@ -1,7 +1,9 @@
-"""Word count of the main body of report/report.md (Sections 1 to 5; title block, comments, references and appendices excluded).
+"""Word count of the abstract and the main body of report/report.md (Sections 1 to 5; the rest of the cover page,
+comments, references and appendices excluded).
 
 The strict count includes headings, prose, table and figure captions and every table cell, which is what a word
-processor reports for the main body; it is the figure the report states.
+processor reports for this text; the abstract (with its heading) is added so that the stated figure is an upper
+bound however the limit is read. It is the figure the report states on its cover page.
 
     python scripts/count_words.py [--git REV]
 """
@@ -19,6 +21,8 @@ def main():
     ap.add_argument("--write", action="store_true", help="write the strict count into the title blocks of report.md and report_zh.md")
     a = ap.parse_args()
     s = subprocess.run(["git", "show", f"{a.git}:report/report.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout if a.git else open(os.path.join(ROOT, "report", "report.md"), encoding="utf-8").read()
+    abstract = s[s.index("### Abstract"):s.index("### Article Info")]
+    n_abstract = len(re.findall(r"\S+", re.sub(r"[#*_`]", "", abstract)))
     body = s[s.index("## 1."):s.index("## References")]
     words = tabs = caps = 0; per = {}; sec = ""
     for line in body.split("\n"):
@@ -38,11 +42,12 @@ def main():
     for k, v in per.items():
         print(f"{v:5d}  {k}")
     print(f"prose: {words} words; table and figure captions: {caps}; prose + captions: {words + caps}; table cells: {tabs}")
-    total = words + caps + tabs
-    print(f"strict count (headings, prose, captions and table cells): {total}")
+    total = words + caps + tabs + n_abstract
+    print(f"Sections 1-5, strict (headings, prose, captions and table cells): {words + caps + tabs}; abstract with its heading: {n_abstract}")
+    print(f"stated count (abstract and Sections 1-5): {total}")
     if a.write and not a.git:
-        for fn, pat, rep in (("report.md", r"(Main body \(Sections 1–5, including headings, tables and captions\): )(?:\[WORDS\]|[\d,]+)( words)", f"{total:,}"),
-                             ("report_zh.md", r"(英文版正文（第 1 至 5 节，含标题、表格和图注）共 )(?:\[WORDS\]|[\d,]+)( 词)", f"{total}")):
+        for fn, pat, rep in (("report.md", r"(Word count: )(?:\[WORDS\]|[\d,]+)( \(abstract and Sections 1–5)", f"{total:,}"),
+                             ("report_zh.md", r"(英文版摘要与第 1 至 5 节共 )(?:\[WORDS\]|[\d,]+)( 词)", f"{total}")):
             path = os.path.join(ROOT, "report", fn)
             t = open(path, encoding="utf-8").read()
             t2, n = re.subn(pat, lambda m: m.group(1) + rep + m.group(2), t)

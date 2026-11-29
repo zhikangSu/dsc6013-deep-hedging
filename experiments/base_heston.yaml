@@ -1,5 +1,5 @@
 # Paper Section 5.2 setting: Heston, 30 daily steps, stock + variance swap, ATM call, CVaR(0.5), no cost.
-# Every other replication experiment is this file plus --set overrides (see scripts/run_replication.sh).
+# Every other replication experiment is this file plus --set overrides (see scripts/make_jobs.py).
 name: base_heston
 world:
   model: heston

@@ -4,13 +4,13 @@
 
 Supported markdown: #/##/### headings, paragraphs, '* ' / '- ' bullets, '1. ' numbered items,
 pipe tables, images ![caption](path), inline **bold**, *italic* and `code`, HTML comments (dropped).
-Appendix B is generated from the source tree (deephedge/ and scripts/), as the TA requires all
-source code to be included in the report appendix.
+Everything before the first section heading is the cover page: its lines keep their line breaks and a page
+break follows. Appendix B is filled from scripts/appendix_code.py, as in the PDF version:
+[APPENDIX_CODE_INDEX] becomes the index table, [APPENDIX_CODE B.n] the heading and listings of group B.n.
 """
 from __future__ import annotations
 
 import argparse
-import glob
 import os
 import re
 
@@ -18,6 +18,8 @@ from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.shared import Pt, Inches, RGBColor
+
+from appendix_code import ROOT, group, index_md
 
 
 def set_cjk_font(doc: Document, font: str):
@@ -85,10 +87,11 @@ def add_table(doc, rows):
     doc.add_paragraph()
 
 
-def md_to_docx(md_path: str, doc: Document, base_dir: str):
-    lines = open(md_path, encoding="utf-8").read().splitlines()
+def md_to_docx(md_path: str, doc: Document, base_dir: str, lang: str = "en"):
+    lines = open(md_path, encoding="utf-8").read().replace("[APPENDIX_CODE_INDEX]", index_md(lang)).splitlines()
     i = 0
     in_comment = False
+    cover = True                                            # until the first section heading
     while i < len(lines):
         line = lines[i]
         if "<!--" in line:
@@ -99,11 +102,17 @@ def md_to_docx(md_path: str, doc: Document, base_dir: str):
                 in_comment = False
             i += 1; continue
         s = line.rstrip()
-        if not s.strip() or s.strip() == "[APPENDIX_CODE]":      # the listing itself is appended by add_code_appendix
+        if not s.strip():
+            i += 1; continue
+        m = re.fullmatch(r"\[APPENDIX_CODE (B\.\d)\]", s.strip())
+        if m:
+            add_code_group(doc, m.group(1), lang)
             i += 1; continue
         if s.startswith("# "):
             h = doc.add_heading(s[2:].strip(), level=0)
         elif s.startswith("## "):
+            if cover:
+                doc.add_page_break(); cover = False
             doc.add_heading(s[3:].strip(), level=1)
         elif s.startswith("### "):
             doc.add_heading(s[4:].strip(), level=2)
@@ -133,16 +142,19 @@ def md_to_docx(md_path: str, doc: Document, base_dir: str):
             buf = [s.strip()]
             while i + 1 < len(lines) and lines[i + 1].strip() and not re.match(r"^(#|\||\s*[*-] |\s*\d+\. |\s*!\[)", lines[i + 1]):
                 i += 1; buf.append(lines[i].strip())
-            p = doc.add_paragraph(); add_runs(p, " ".join(buf))
+            p = doc.add_paragraph(); add_runs(p, ("\n" if cover else " ").join(buf))   # python-docx turns \n into a line break
         i += 1
 
 
-def add_code_appendix(doc: Document, root: str):
-    from build_report_pdf import code_files            # the same file list as the PDF version
-    for f in code_files(root):
-        rel = os.path.relpath(f, root)
-        doc.add_heading(f"{rel} · {len(open(f, encoding='utf-8').read().splitlines())} lines", level=2)
-        code = open(f, encoding="utf-8").read().splitlines()
+def add_code_group(doc: Document, gid: str, lang: str = "en"):
+    """Heading and listings of one group of Appendix B (the same files as the PDF version)."""
+    _, title_en, title_zh, files = group(gid)
+    doc.add_heading(f"{gid} {title_zh if lang == 'zh' else title_en}", level=2)
+    for rel, _, _ in files:
+        code = open(os.path.join(ROOT, rel), encoding="utf-8").read().splitlines()
+        p = doc.add_paragraph()
+        r = p.add_run(f"{rel} · {len(code)} {'行' if lang == 'zh' else 'lines'}"); r.bold = True; r.font.name = "Consolas"; r.font.size = Pt(8.5)
+        p.paragraph_format.space_before = Pt(8); p.paragraph_format.keep_with_next = True
         for chunk_start in range(0, len(code), 60):
             p = doc.add_paragraph()
             r = p.add_run("\n".join(code[chunk_start:chunk_start + 60]))
@@ -154,17 +166,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--md", default="report/report.md")
     ap.add_argument("--out", default="report/report.docx")
-    ap.add_argument("--no-code", action="store_true")
+    ap.add_argument("--lang", default=None, choices=["en", "zh"], help="default: zh if the file name ends in _zh.md")
     ap.add_argument("--cjk-font", default=None, help="East Asian font for a Chinese report, e.g. 'Microsoft YaHei'")
     args = ap.parse_args()
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    lang = args.lang or ("zh" if args.md.endswith("_zh.md") else "en")
     doc = Document()
     st = doc.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(10.5)
     if args.cjk_font:
         set_cjk_font(doc, args.cjk_font)
-    md_to_docx(args.md, doc, os.path.dirname(os.path.abspath(args.md)))
-    if not args.no_code:
-        add_code_appendix(doc, root)
+    md_to_docx(args.md, doc, os.path.dirname(os.path.abspath(args.md)), lang)
     doc.save(args.out)
     print("wrote", args.out)
 

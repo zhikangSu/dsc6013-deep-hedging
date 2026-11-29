@@ -3,14 +3,15 @@
     python scripts/build_report_pdf.py --md report/report.md --out report/report.pdf
     python scripts/build_report_pdf.py --md report/report_zh.md --out report/report_zh.pdf --lang zh
 
-Figures are placed at text width with their captions, tables with twelve or more columns get a landscape page,
-and the placeholder [APPENDIX_CODE] is replaced by a listing of the source files (the same set as the Word
-version, see code_files). Page numbers are CSS paged-media margin boxes (Chrome 131 or later).
+Everything before the first section heading becomes the cover page (group, members, title, date, abstract,
+keywords, word count). Figures are placed at text width with their captions, tables with twelve or more columns get
+a landscape page, and the placeholders of Appendix B are filled from scripts/appendix_code.py:
+[APPENDIX_CODE_INDEX] by the index table, [APPENDIX_CODE B.n] by the listing of group B.n (the same files as the
+Word version). Page numbers are CSS paged-media margin boxes (Chrome 131 or later).
 """
 from __future__ import annotations
 
 import argparse
-import glob
 import html
 import os
 import re
@@ -18,31 +19,28 @@ import subprocess
 
 import markdown
 
+from appendix_code import group, index_md
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-CODE_PATTERNS = ["deephedge/**/*.py", "scripts/*.py", "scripts/diagnostics/*.py", "scripts/deck/*.py", "scripts/*.sh",
-                 "experiments/*.yaml", "tests/*.py"]
-
-
-def code_files(root: str = ROOT) -> list[str]:
-    """Every source file listed in Appendix B, in a fixed order (package, scripts, drivers, configuration, tests)."""
-    out = []
-    for pat in CODE_PATTERNS:
-        out += sorted(f for f in glob.glob(os.path.join(root, pat), recursive=True)
-                      if os.path.getsize(f) > 0 and "__pycache__" not in f)
-    return out
 
 
 CSS_COMMON = """
 @page { size: A4; margin: 20mm 19mm 21mm 19mm;
         @bottom-center { content: counter(page); font-size: 8.5pt; color: #555; } }
+@page :first { @bottom-center { content: none; } }
 @page landscape { size: A4 landscape; margin: 14mm 15mm 16mm 15mm; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; color: #141414; }
 .landscape { page: landscape; }
-.titleblock { margin: 0 0 1.4em; padding-bottom: .9em; border-bottom: 1px solid #999; }
-.titleblock h1 { font-size: 18.5pt; line-height: 1.22; margin: 0 0 .55em; }
-.titleblock p { margin: .25em 0; font-size: 9.6pt; color: #333; text-align: left; }
+.cover { break-after: page; padding-top: 14mm; }
+.cover p.group { font-size: 21pt; font-weight: 700; margin: 0 0 .45em; text-align: left; }
+.cover p.members { font-size: 10.6pt; line-height: 1.55; margin: 0 0 20mm; text-align: left; }
+.cover h1 { font-size: 23pt; line-height: 1.2; font-weight: 600; margin: 0 0 .7em; }
+.cover p.date { font-weight: 700; margin: 0 0 .35em; text-align: left; }
+.cover p.course { font-size: 9.8pt; color: #333; margin: 0 0 14mm; text-align: left; }
+.cover h3 { font-size: 12.5pt; font-weight: 500; margin: 1.6em 0 .55em; }
+.cover p.wc { font-size: 9pt; color: #444; text-align: left; }
 h2 { font-size: 13.2pt; margin: 1.25em 0 .45em; break-after: avoid; }
 h3 { font-size: 11.2pt; margin: 1em 0 .35em; break-after: avoid; }
 h2.newpage { break-before: page; margin-top: 0; }
@@ -63,6 +61,7 @@ figure { margin: .7em 0 1.1em; break-inside: avoid; }
 figure img { width: 100%; display: block; }
 figcaption { font-size: 9pt; line-height: 1.35; margin-top: .35em; }
 code { font-size: .86em; }
+h3.srcgroup { font-size: 11.2pt; margin: 1.6em 0 .2em; padding-bottom: .2em; border-bottom: .8pt solid #555; }
 .src { break-inside: auto; }
 .src h4 { font-size: 8.4pt; margin: 1.1em 0 .25em; padding: 2px 5px; background: #eee; border-left: 3px solid #555; break-after: avoid; }
 pre { font-size: 6.5pt; line-height: 1.24; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .6em; }
@@ -70,13 +69,13 @@ pre { font-size: 6.5pt; line-height: 1.24; white-space: pre-wrap; overflow-wrap:
 CSS_EN = """
 body { font-family: Charter, "Bitstream Charter", Georgia, serif; font-size: 10.4pt; line-height: 1.42; }
 p { text-align: justify; hyphens: auto; }
-h1, h2, h3, .titleblock p, table, p.tcap, figcaption { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+h1, h2, h3, .cover p.group, .cover p.members, .cover p.date, .cover p.course, .cover p.wc, table, p.tcap, figcaption { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
 code, pre, .src h4 { font-family: Menlo, Consolas, monospace; }
 """
 CSS_ZH = """
 body { font-family: "Songti SC", "STSong", serif; font-size: 10.4pt; line-height: 1.62; }
 p { text-align: justify; }
-h1, h2, h3, .titleblock p, table, p.tcap, figcaption { font-family: "PingFang SC", "Heiti SC", sans-serif; }
+h1, h2, h3, .cover p.group, .cover p.members, .cover p.date, .cover p.course, .cover p.wc, table, p.tcap, figcaption { font-family: "PingFang SC", "Heiti SC", sans-serif; }
 code, pre, .src h4 { font-family: Menlo, monospace; }
 """
 
@@ -85,6 +84,7 @@ def md_to_html(md_path: str, lang: str) -> str:
     base = os.path.dirname(os.path.abspath(md_path))
     text = open(md_path, encoding="utf-8").read()
     text = re.sub(r"<!--.*?-->\n?", "", text, flags=re.S)
+    text = text.replace("[APPENDIX_CODE_INDEX]", index_md(lang))
 
     def figure(m):
         cap, src = m.group(1), m.group(2)
@@ -95,11 +95,16 @@ def md_to_html(md_path: str, lang: str) -> str:
     text = re.sub(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", figure, text, flags=re.M)
     body = markdown.markdown(text, extensions=["tables", "fenced_code"])
 
-    # title block: everything before the first section heading
+    # cover page: everything before the first section heading
     i = body.index("<h2")
-    body = f'<div class="titleblock">{body[:i]}</div>' + body[i:]
+    cover = re.sub(r"<p><strong>([^<]*)</strong></p>", r'<p class="group">\1</p>', body[:i], count=1)
+    cover = re.sub(r"<p>((?:Group members|小组成员)[:：].*?)</p>",
+                   lambda m: '<p class="members">' + m.group(1).replace("\n", "<br>") + "</p>", cover, flags=re.S)
+    cover = re.sub(r"(</h1>\s*)<p>([^<]*)</p>\s*<p>", r'\1<p class="date">\2</p>\n<p class="course">', cover, count=1)
+    cover = re.sub(r"<p>((?:Word count|字数)[:：].*?)</p>", r'<p class="wc">\1</p>', cover, flags=re.S)
+    body = f'<section class="cover">{cover}</section>' + body[i:]
     # captions of tables, and the layout of each table by its number of columns
-    body = re.sub(r"<p><strong>((?:Table|表) [A0-9]+[.．])([^<]*)</strong></p>", r'<p class="tcap"><strong>\1</strong>\2</p>', body)
+    body = re.sub(r"<p><strong>((?:Table|表) [AB0-9]+[.．])([^<]*)</strong></p>", r'<p class="tcap"><strong>\1</strong>\2</p>', body)
 
     def place(m):
         cap, tab = m.group(1) or "", m.group(2)
@@ -121,13 +126,17 @@ def md_to_html(md_path: str, lang: str) -> str:
         return re.sub(r"(?<=[A-Za-zΔδρσεπ²])_([A-Za-z0-9εδ]{1,3})(?![A-Za-z0-9_])", r"<sub>\1</sub>", t)
     pieces = re.split(r"(<code>.*?</code>|<pre>.*?</pre>|<a [^>]*>.*?</a>|<[^>]+>)", body, flags=re.S)
     body = "".join(x if (x.startswith("<") or "http" in x) else subs(x) for x in pieces)
-    # Appendix B: the source listing
-    parts = []
-    for f in code_files():
-        rel = os.path.relpath(f, ROOT)
-        src = open(f, encoding="utf-8").read()
-        parts.append(f'<section class="src"><h4>{html.escape(rel)} · {len(src.splitlines())} lines</h4><pre>{html.escape(src)}</pre></section>')
-    body = body.replace("<p>[APPENDIX_CODE]</p>", "\n".join(parts))
+    # Appendix B: one heading and the listings per group
+    def listing(m):
+        gid, title_en, title_zh, files = group(m.group(1))
+        parts = [f'<h3 class="srcgroup">{gid} {html.escape(title_zh if lang == "zh" else title_en)}</h3>']
+        for f, _, _ in files:
+            src = open(os.path.join(ROOT, f), encoding="utf-8").read()
+            unit = "行" if lang == "zh" else "lines"
+            parts.append(f'<section class="src"><h4>{html.escape(f)} · {len(src.splitlines())} {unit}</h4><pre>{html.escape(src)}</pre></section>')
+        return "\n".join(parts)
+    body = re.sub(r"<p>\[APPENDIX_CODE (B\.\d)\]</p>", listing, body)
+    assert "[APPENDIX_CODE" not in body, "unfilled Appendix B placeholder"
     css = CSS_COMMON + (CSS_ZH if lang == "zh" else CSS_EN)
     title = re.search(r"<h1>(.*?)</h1>", body).group(1)
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>{re.sub("<[^>]+>", "", title)}</title>'

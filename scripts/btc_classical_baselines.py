@@ -16,7 +16,7 @@ Two configurations are reported: ``spec`` (all episodes, 5 bps per trade) and ``
 4 steps dropped, 2.5 bps per trade = half of Kumar's 5 bps round trip, band computed with k = 5 bps),
 which is the closest reproduction of the paper's Table 1 setting.
 
-Usage (bendi):  cd ~/dh/repo && ~/dh/.venv/bin/python scripts/btc_classical_baselines.py
+Usage:  python scripts/btc_classical_baselines.py
 """
 from __future__ import annotations
 

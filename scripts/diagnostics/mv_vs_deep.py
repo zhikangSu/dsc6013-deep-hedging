@@ -1,7 +1,7 @@
 """Read-only diagnostic: trained deep hedgers vs minimum-variance-delta rules on the SAME test paths
 (stock-only Heston benchmark, CVaR 0.95).  Rules are tuned on a separate validation block."""
 import sys, os, glob, time, yaml, torch
-REPO = "/Users/meow/MSDS/6013/deep-hedging-project"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, REPO)
 from deephedge.train.loop import World, build_model
 from deephedge.pricing.heston_cf import heston_call

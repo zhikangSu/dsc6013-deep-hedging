@@ -17,9 +17,8 @@ concurrent builds, so the script can be re-run at any time.  With ``--watch`` it
 downloaded files until ``--max-wait-min`` is exceeded or the downloader's newest ``download*.log``
 contains DOWNLOAD_DONE / ALL_DONE and nothing is pending.
 
-Typical use on bendi:
-    cd ~/dh/repo && nohup ~/dh/.venv-data/bin/python scripts/build_btc_episodes.py --watch \
-        > ~/dh-data/build.nohup.out 2>&1 &
+Typical use, while scripts/tardis_download.sh is running:
+    nohup python scripts/build_btc_episodes.py --watch > ~/dh-data/build.nohup.out 2>&1 &
 """
 from __future__ import annotations
 

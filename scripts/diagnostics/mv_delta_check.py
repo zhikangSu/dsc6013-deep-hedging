@@ -1,7 +1,7 @@
 """Read-only diagnostic: how much of the learned policies' edge over the delta hedges in the stock-only
 Heston benchmark is explained by the minimum-variance delta (u_S + rho*sigma/S * u_V)?"""
-import sys, math, time, torch
-sys.path.insert(0, "/Users/meow/MSDS/6013/deep-hedging-project")
+import os, sys, math, time, torch
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from deephedge.sim.heston import PAPER_HESTON as p, simulate_heston
 from deephedge.pricing.heston_cf import heston_call
 from deephedge.pricing.bs import bs_delta
